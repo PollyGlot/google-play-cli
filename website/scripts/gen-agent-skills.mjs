@@ -36,11 +36,13 @@ function frontmatterField(text, key) {
     throw new Error(`multi-line value for frontmatter key: ${key}`);
   }
   const quoted = raw.match(/^(["'])(.*)\1$/);
-  if (!quoted && (/^["'#]/.test(raw) || / #/.test(raw))) {
+  if (!quoted && (/^["'#]/.test(raw) || /\s#/.test(raw))) {
     throw new Error(`unsupported value for frontmatter key: ${key}`);
   }
   const value = (quoted ? quoted[2] : raw).trim();
-  if (value === '') throw new Error(`empty frontmatter key: ${key}`);
+  if (value === '' || (!quoted && /^(null|~)$/i.test(value))) {
+    throw new Error(`empty frontmatter key: ${key}`);
+  }
   return value;
 }
 
