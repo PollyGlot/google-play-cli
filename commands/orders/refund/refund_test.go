@@ -195,6 +195,9 @@ func TestRun_tooOld_specificRefusal(t *testing.T) {
 	if !errors.As(err, &tooOld) {
 		t.Errorf("too-old refusal %q (%T) must be an orderscmd.RefundTooOldError, not a generic passthrough", err, err)
 	}
+	if !strings.Contains(err.Error(), "older than 3 years (this is a hard API limit, not a permission issue)") {
+		t.Errorf("too-old refusal %q must tell the user the 3-year limit is Google's, not a permission gap", err)
+	}
 }
 
 func TestRun_missingOrderID_exit2_noNetwork(t *testing.T) {
