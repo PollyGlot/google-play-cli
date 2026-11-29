@@ -157,7 +157,7 @@ func seed(t *testing.T, boot kernel.Boot, names ...string) {
 	for _, n := range names {
 		cfg.AddAccount(n)
 		if err := be.Save(n, []byte(`{"client_email":"`+n+`@x"}`)); err != nil {
-			t.Fatalf("be.Save(context.Background(), %s): %v", n, err)
+			t.Fatalf("be.Save(%s): %v", n, err)
 		}
 	}
 	if len(names) > 0 {
@@ -201,7 +201,7 @@ func TestLogout_existingAccount_clearsBothStores(t *testing.T) {
 		t.Fatalf("Select: %v", err)
 	}
 	if _, err := be.Load("beta"); !errors.Is(err, keystore.ErrNotFound) {
-		t.Errorf("be.Load(context.Background(), beta) = %v, want ErrNotFound", err)
+		t.Errorf("be.Load(beta) = %v, want ErrNotFound", err)
 	}
 	cfg, err := config.LoadGlobalOrEmpty(config.OSFS{}, boot.ConfigPath)
 	if err != nil {
