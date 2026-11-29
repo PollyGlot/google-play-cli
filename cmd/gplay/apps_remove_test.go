@@ -12,10 +12,12 @@ import (
 	"github.com/PollyGlot/google-play-cli/internal/config"
 	"github.com/PollyGlot/google-play-cli/internal/exit"
 	"github.com/PollyGlot/google-play-cli/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/internal/output"
 )
 
 func runAppsRemove(t *testing.T, cfgPath string, stdout, stderr *bytes.Buffer, args ...string) error {
 	t.Helper()
+	t.Setenv(output.EnvDefaultOutput, "")
 	root := newRootCmd(kernel.Boot{
 		Stdout:       stdout,
 		Stderr:       stderr,
@@ -54,8 +56,8 @@ func TestAppsRemove_rootPersistentFlags_accepted(t *testing.T) {
 		t.Run(flag, func(t *testing.T) {
 			var stdout, stderr bytes.Buffer
 			err := runAppsRemove(t, cfgPath, &stdout, &stderr, flag, "com.example.app")
-			if err != nil && strings.Contains(err.Error(), "unknown flag") {
-				t.Errorf("apps remove rejected root persistent flag %s: %v", flag, err)
+			if err != nil && exit.For(err) == 2 {
+				t.Errorf("apps remove rejected root persistent flag %s as misuse: %v", flag, err)
 			}
 		})
 	}
