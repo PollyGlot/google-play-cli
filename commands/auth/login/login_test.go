@@ -24,7 +24,7 @@ import (
 func TestRun_pureBusiness(t *testing.T) {
 	_, _, boot := newCmd(t)
 	saPath := writeSA(t, validSAJSON)
-	be, _, err := keystore.Select(context.Background(), keystore.SelectOptions{Keyring: boot.Keyring, FileRoot: boot.KeystoreRoot})
+	be, _, err := keystore.Select(keystore.SelectOptions{Keyring: boot.Keyring, FileRoot: boot.KeystoreRoot})
 	if err != nil {
 		t.Fatalf("Select: %v", err)
 	}
@@ -40,7 +40,7 @@ func TestRun_pureBusiness(t *testing.T) {
 	if r != nil {
 		t.Errorf("login.Run returned a Renderable; want nil")
 	}
-	cfg, err := config.LoadGlobalOrEmpty(context.Background(), config.OSFS{}, boot.ConfigPath)
+	cfg, err := config.LoadGlobalOrEmpty(config.OSFS{}, boot.ConfigPath)
 	if err != nil {
 		t.Fatalf("LoadGlobalOrEmpty: %v", err)
 	}
@@ -162,7 +162,7 @@ func TestLogin_validSA_persistsAndActivates(t *testing.T) {
 		t.Fatalf("Execute: %v", err)
 	}
 
-	cfg, err := config.LoadGlobalOrEmpty(context.Background(), config.OSFS{}, boot.ConfigPath)
+	cfg, err := config.LoadGlobalOrEmpty(config.OSFS{}, boot.ConfigPath)
 	if err != nil {
 		t.Fatalf("LoadGlobalOrEmpty: %v", err)
 	}
@@ -175,7 +175,7 @@ func TestLogin_validSA_persistsAndActivates(t *testing.T) {
 	}
 
 	be := keystore.NewFileBackend(boot.KeystoreRoot)
-	data, err := be.Load(context.Background(), "playci")
+	data, err := be.Load("playci")
 	if err != nil {
 		t.Fatalf("keystore.Load: %v", err)
 	}
@@ -219,7 +219,7 @@ func TestLogin_reloginSameName_overwritesCleanly(t *testing.T) {
 	}
 
 	be := keystore.NewFileBackend(boot.KeystoreRoot)
-	data, err := be.Load(context.Background(), "shared")
+	data, err := be.Load("shared")
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
@@ -230,11 +230,11 @@ func TestLogin_reloginSameName_overwritesCleanly(t *testing.T) {
 		t.Errorf("after re-login, stored content still contains v1KEY")
 	}
 
-	names, _ := be.List(context.Background())
+	names, _ := be.List()
 	if len(names) != 1 {
 		t.Errorf("List = %v, want exactly one entry", names)
 	}
-	cfg, err := config.LoadGlobalOrEmpty(context.Background(), config.OSFS{}, boot.ConfigPath)
+	cfg, err := config.LoadGlobalOrEmpty(config.OSFS{}, boot.ConfigPath)
 	if err != nil {
 		t.Fatalf("LoadGlobalOrEmpty: %v", err)
 	}
@@ -258,7 +258,7 @@ func TestLogin_activateFalse_onSecondAccount_keepsCurrentActive(t *testing.T) {
 		t.Fatalf("second login: %v", err)
 	}
 
-	cfg, err := config.LoadGlobalOrEmpty(context.Background(), config.OSFS{}, boot.ConfigPath)
+	cfg, err := config.LoadGlobalOrEmpty(config.OSFS{}, boot.ConfigPath)
 	if err != nil {
 		t.Fatalf("LoadGlobalOrEmpty: %v", err)
 	}
@@ -283,7 +283,7 @@ func TestLogin_activateFalse_onFirstAccount_stillActivates(t *testing.T) {
 		t.Fatalf("Execute: %v", err)
 	}
 
-	cfg, err := config.LoadGlobalOrEmpty(context.Background(), config.OSFS{}, boot.ConfigPath)
+	cfg, err := config.LoadGlobalOrEmpty(config.OSFS{}, boot.ConfigPath)
 	if err != nil {
 		t.Fatalf("LoadGlobalOrEmpty: %v", err)
 	}
@@ -303,7 +303,7 @@ func TestLogin_developerID_recordedOnAccount(t *testing.T) {
 	if err := runCmd(t, boot, stdout, stderr, "--service-account", saPath, "--developer-id", "4900000000000000000"); err != nil {
 		t.Fatalf("Execute: %v", err)
 	}
-	cfg, err := config.LoadGlobalOrEmpty(context.Background(), config.OSFS{}, boot.ConfigPath)
+	cfg, err := config.LoadGlobalOrEmpty(config.OSFS{}, boot.ConfigPath)
 	if err != nil {
 		t.Fatalf("LoadGlobalOrEmpty: %v", err)
 	}
@@ -332,7 +332,7 @@ func TestLogin_keyringBackend_writesToKeyringAndNotFile(t *testing.T) {
 	}
 
 	be := keystore.NewKeyringBackend(fk, keystore.KeyringService)
-	if _, err := be.Load(context.Background(), "playci"); err != nil {
+	if _, err := be.Load("playci"); err != nil {
 		t.Errorf("keyring backend: Load after login: %v", err)
 	}
 	if _, err := os.Stat(boot.KeystoreRoot); !os.IsNotExist(err) {

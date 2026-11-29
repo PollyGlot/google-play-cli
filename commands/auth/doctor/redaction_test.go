@@ -2,7 +2,6 @@ package doctor_test
 
 import (
 	"bytes"
-	"context"
 	"errors"
 	"strings"
 	"testing"
@@ -33,7 +32,7 @@ func TestDoctor_hintsAreRedactedOnStdout(t *testing.T) {
 			if err := cfg.SetActive("playci"); err != nil {
 				t.Fatalf("SetActive: %v", err)
 			}
-			if err := cfg.Save(context.Background(), config.OSFS{}, boot.ConfigPath); err != nil {
+			if err := cfg.Save(config.OSFS{}, boot.ConfigPath); err != nil {
 				t.Fatalf("cfg.Save: %v", err)
 			}
 

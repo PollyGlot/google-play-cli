@@ -1,7 +1,6 @@
 package resolver_test
 
 import (
-	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -129,7 +128,7 @@ func TestResolve_cascade(t *testing.T) {
 			deps, resolved, be := setup(t)
 			in := tc.setup(t, &deps, resolved, be)
 
-			sa, err := resolver.Resolve(context.Background(), deps, in)
+			sa, err := resolver.Resolve(deps, in)
 			if !tc.wantOK {
 				if !errors.Is(err, resolver.ErrNoSource) {
 					t.Errorf("err = %v, want ErrNoSource", err)
@@ -216,7 +215,7 @@ func TestResolve_precedence(t *testing.T) {
 				in.EnvAccount = ""
 			}
 
-			sa, err := resolver.Resolve(context.Background(), deps, in)
+			sa, err := resolver.Resolve(deps, in)
 			if err != nil {
 				t.Fatalf("Resolve: %v", err)
 			}
@@ -232,7 +231,7 @@ func TestResolve_emptyEnvVars_areIgnored(t *testing.T) {
 	mustSave(t, be, "active", fakeSAJSON)
 	resolved.ConfigAccount = "active"
 
-	sa, err := resolver.Resolve(context.Background(), deps, resolver.Inputs{})
+	sa, err := resolver.Resolve(deps, resolver.Inputs{})
 	if err != nil {
 		t.Fatalf("Resolve: %v", err)
 	}
@@ -245,7 +244,7 @@ func TestResolve_envServiceAccount_missingPath_failsLoudly(t *testing.T) {
 	deps, _, _ := setup(t)
 	missingPath := filepath.Join(t.TempDir(), "missing.json")
 
-	_, err := resolver.Resolve(context.Background(), deps, resolver.Inputs{EnvServiceAccount: missingPath})
+	_, err := resolver.Resolve(deps, resolver.Inputs{EnvServiceAccount: missingPath})
 	if err == nil {
 		t.Fatal("Resolve: expected error for nonexistent path, got nil")
 	}
@@ -256,7 +255,7 @@ func TestResolve_envServiceAccount_missingPath_failsLoudly(t *testing.T) {
 
 func TestResolve_noSourceHint(t *testing.T) {
 	deps, _, _ := setup(t)
-	_, err := resolver.Resolve(context.Background(), deps, resolver.Inputs{})
+	_, err := resolver.Resolve(deps, resolver.Inputs{})
 	if err == nil {
 		t.Fatal("expected error")
 	}
@@ -269,19 +268,19 @@ func TestResolve_noSourceHint(t *testing.T) {
 
 type explodingKeystore struct{ t *testing.T }
 
-func (e explodingKeystore) Save(context.Context, string, []byte) error {
+func (e explodingKeystore) Save(string, []byte) error {
 	e.t.Fatal("ResolveName must not call keystore.Save")
 	return nil
 }
-func (e explodingKeystore) Load(context.Context, string) ([]byte, error) {
+func (e explodingKeystore) Load(string) ([]byte, error) {
 	e.t.Fatal("ResolveName must not call keystore.Load")
 	return nil, nil
 }
-func (e explodingKeystore) Delete(context.Context, string) error {
+func (e explodingKeystore) Delete(string) error {
 	e.t.Fatal("ResolveName must not call keystore.Delete")
 	return nil
 }
-func (e explodingKeystore) List(context.Context) ([]string, error) {
+func (e explodingKeystore) List() ([]string, error) {
 	e.t.Fatal("ResolveName must not call keystore.List")
 	return nil, nil
 }
@@ -326,7 +325,7 @@ func mustWrite(t *testing.T, path, content string) {
 
 func mustSave(t *testing.T, be keystore.Backend, name, content string) {
 	t.Helper()
-	if err := be.Save(context.Background(), name, []byte(content)); err != nil {
+	if err := be.Save(name, []byte(content)); err != nil {
 		t.Fatal(err)
 	}
 }

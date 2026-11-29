@@ -30,7 +30,7 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 	if !in.Confirm {
 		return nil, confirmRequired()
 	}
-	cfg, err := config.LoadGlobalOrEmpty(rc.Ctx, rc.FS, rc.ConfigPath)
+	cfg, err := config.LoadGlobalOrEmpty(rc.FS, rc.ConfigPath)
 	if err != nil {
 		return nil, err
 	}
@@ -42,7 +42,7 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 		return nil, err
 	}
 
-	if err := cfg.Save(rc.Ctx, rc.FS, rc.ConfigPath); err != nil {
+	if err := cfg.Save(rc.FS, rc.ConfigPath); err != nil {
 		return nil, err
 	}
 
@@ -70,7 +70,7 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 func deleteEverywhere(rc *kernel.RunContext, be keystore.Backend, name string) ([]string, error) {
 	var removed []string
 	selected, isFile := be.(*keystore.FileBackend)
-	if err := be.Delete(rc.Ctx, name); err == nil {
+	if err := be.Delete(name); err == nil {
 		if isFile {
 			removed = append(removed, selected.Path(name))
 		} else {
@@ -83,7 +83,7 @@ func deleteEverywhere(rc *kernel.RunContext, be keystore.Backend, name string) (
 		return removed, nil
 	}
 	file := keystore.NewFileBackend(rc.KeystoreRoot)
-	if err := file.Delete(rc.Ctx, name); err == nil {
+	if err := file.Delete(name); err == nil {
 		removed = append(removed, file.Path(name))
 	} else if !errors.Is(err, keystore.ErrNotFound) {
 		return nil, err

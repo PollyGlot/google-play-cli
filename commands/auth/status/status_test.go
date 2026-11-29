@@ -113,14 +113,14 @@ func newBoot(t *testing.T, kr keystore.KeyringAPI) kernel.Boot {
 
 func seedActiveAccount(t *testing.T, boot kernel.Boot) {
 	t.Helper()
-	be, _, err := keystore.Select(context.Background(), keystore.SelectOptions{
+	be, _, err := keystore.Select(keystore.SelectOptions{
 		Keyring:  boot.Keyring,
 		FileRoot: boot.KeystoreRoot,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := be.Save(context.Background(), "playci", []byte(validSAJSON)); err != nil {
+	if err := be.Save("playci", []byte(validSAJSON)); err != nil {
 		t.Fatal(err)
 	}
 	cfg := &config.Global{}
@@ -128,21 +128,21 @@ func seedActiveAccount(t *testing.T, boot kernel.Boot) {
 	if err := cfg.SetActive("playci"); err != nil {
 		t.Fatal(err)
 	}
-	if err := cfg.Save(context.Background(), config.OSFS{}, boot.ConfigPath); err != nil {
+	if err := cfg.Save(config.OSFS{}, boot.ConfigPath); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func seedCorruptAccount(t *testing.T, boot kernel.Boot, badBytes []byte) {
 	t.Helper()
-	be, _, err := keystore.Select(context.Background(), keystore.SelectOptions{
+	be, _, err := keystore.Select(keystore.SelectOptions{
 		Keyring:  boot.Keyring,
 		FileRoot: boot.KeystoreRoot,
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := be.Save(context.Background(), "playci", badBytes); err != nil {
+	if err := be.Save("playci", badBytes); err != nil {
 		t.Fatal(err)
 	}
 	cfg := &config.Global{}
@@ -150,7 +150,7 @@ func seedCorruptAccount(t *testing.T, boot kernel.Boot, badBytes []byte) {
 	if err := cfg.SetActive("playci"); err != nil {
 		t.Fatal(err)
 	}
-	if err := cfg.Save(context.Background(), config.OSFS{}, boot.ConfigPath); err != nil {
+	if err := cfg.Save(config.OSFS{}, boot.ConfigPath); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -272,7 +272,7 @@ func TestStatus_keyringBackend_jsonOmitsPath(t *testing.T) {
 func TestStatus_keyringBackend_warnsOnStrayPlaintextFiles(t *testing.T) {
 	boot := newBoot(t, newFakeKeyring(false))
 	seedActiveAccount(t, boot)
-	if err := keystore.NewFileBackend(boot.KeystoreRoot).Save(context.Background(), "old", []byte(`{}`)); err != nil {
+	if err := keystore.NewFileBackend(boot.KeystoreRoot).Save("old", []byte(`{}`)); err != nil {
 		t.Fatalf("file Save: %v", err)
 	}
 	var stdout, stderr bytes.Buffer
@@ -528,7 +528,7 @@ func TestStatus_loggedOutActiveAccount_staysExitZero(t *testing.T) {
 	if err := cfg.SetActive("playci"); err != nil {
 		t.Fatal(err)
 	}
-	if err := cfg.Save(context.Background(), config.OSFS{}, boot.ConfigPath); err != nil {
+	if err := cfg.Save(config.OSFS{}, boot.ConfigPath); err != nil {
 		t.Fatal(err)
 	}
 	var stdout, stderr bytes.Buffer

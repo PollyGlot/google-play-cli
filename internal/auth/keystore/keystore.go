@@ -1,7 +1,6 @@
 package keystore
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -15,10 +14,10 @@ import (
 var ErrNotFound = errors.New("keystore: credential not found")
 
 type Backend interface {
-	Save(ctx context.Context, name string, data []byte) error
-	Load(ctx context.Context, name string) ([]byte, error)
-	Delete(ctx context.Context, name string) error
-	List(ctx context.Context) ([]string, error)
+	Save(name string, data []byte) error
+	Load(name string) ([]byte, error)
+	Delete(name string) error
+	List() ([]string, error)
 }
 
 type FileBackend struct {
@@ -43,7 +42,7 @@ func (b *FileBackend) Path(name string) string {
 	return b.path(name)
 }
 
-func (b *FileBackend) Save(_ context.Context, name string, data []byte) error {
+func (b *FileBackend) Save(name string, data []byte) error {
 	if err := validName(name); err != nil {
 		return err
 	}
@@ -68,7 +67,7 @@ func (b *FileBackend) Save(_ context.Context, name string, data []byte) error {
 	return f.Close()
 }
 
-func (b *FileBackend) Load(_ context.Context, name string) ([]byte, error) {
+func (b *FileBackend) Load(name string) ([]byte, error) {
 	if err := validName(name); err != nil {
 		return nil, err
 	}
@@ -79,7 +78,7 @@ func (b *FileBackend) Load(_ context.Context, name string) ([]byte, error) {
 	return data, err
 }
 
-func (b *FileBackend) Delete(_ context.Context, name string) error {
+func (b *FileBackend) Delete(name string) error {
 	if validName(name) != nil {
 		return ErrNotFound
 	}
@@ -90,7 +89,7 @@ func (b *FileBackend) Delete(_ context.Context, name string) error {
 	return err
 }
 
-func (b *FileBackend) List(_ context.Context) ([]string, error) {
+func (b *FileBackend) List() ([]string, error) {
 	entries, err := os.ReadDir(b.root)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil
@@ -116,8 +115,8 @@ func WarnFileFallback(w io.Writer, path string) {
 	_, _ = fmt.Fprintf(w, "warning: OS keyring unavailable; credential stored in plaintext file %s (mode 0600)\n", path)
 }
 
-func WarnStrayFiles(ctx context.Context, w io.Writer, root string) {
-	names, err := NewFileBackend(root).List(ctx)
+func WarnStrayFiles(w io.Writer, root string) {
+	names, err := NewFileBackend(root).List()
 	if err != nil || len(names) == 0 {
 		return
 	}

@@ -23,7 +23,7 @@ func captureTypeOnce(rc *kernel.RunContext, id string) {
 	if rc.AccountName == "" || rc.ConfigPath == "" {
 		return
 	}
-	g, err := config.LoadGlobalOrEmpty(rc.Ctx, fsOrDefault(rc), rc.ConfigPath)
+	g, err := config.LoadGlobalOrEmpty(fsOrDefault(rc), rc.ConfigPath)
 	if err != nil {
 		return
 	}
@@ -35,7 +35,7 @@ func captureTypeOnce(rc *kernel.RunContext, id string) {
 			return
 		}
 		g.Accounts[i].DeveloperID = id
-		if err := g.Save(rc.Ctx, fsOrDefault(rc), rc.ConfigPath); err != nil {
+		if err := g.Save(fsOrDefault(rc), rc.ConfigPath); err != nil {
 			rc.Warnf("could not persist developer-id to Account %q: %v", rc.AccountName, err)
 			return
 		}

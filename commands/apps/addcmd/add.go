@@ -57,7 +57,7 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 		if err := addOne(rc, hc, g, account, pkgs[0], in.NoVerify); err != nil {
 			return nil, err
 		}
-		if err := g.Save(rc.Ctx, fsOrDefault(rc), rc.ConfigPath); err != nil {
+		if err := g.Save(fsOrDefault(rc), rc.ConfigPath); err != nil {
 			return nil, err
 		}
 		printAdded(rc, pkgs[0], account, in.NoVerify)
@@ -75,7 +75,7 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 	}
 
 	if addedAny {
-		if err := g.Save(rc.Ctx, fsOrDefault(rc), rc.ConfigPath); err != nil {
+		if err := g.Save(fsOrDefault(rc), rc.ConfigPath); err != nil {
 			for i := range results {
 				if results[i].err == nil {
 					results[i].err = err
@@ -120,7 +120,7 @@ func resolveAccount(rc *kernel.RunContext) (string, *config.Global, error) {
 	}
 	account := rc.AccountName
 
-	g, err := config.LoadGlobalOrEmpty(rc.Ctx, fsOrDefault(rc), rc.ConfigPath)
+	g, err := config.LoadGlobalOrEmpty(fsOrDefault(rc), rc.ConfigPath)
 	if err != nil {
 		return "", nil, err
 	}

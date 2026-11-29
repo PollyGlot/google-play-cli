@@ -1,7 +1,6 @@
 package config_test
 
 import (
-	"context"
 	"errors"
 	"io/fs"
 	"os"
@@ -17,7 +16,7 @@ func TestInit_writesConfigJSON_withPackagePin(t *testing.T) {
 	repo := t.TempDir()
 	home := t.TempDir()
 
-	if err := config.Init(context.Background(), config.OSFS{}, repo, home, "com.example.app"); err != nil {
+	if err := config.Init(config.OSFS{}, repo, home, "com.example.app"); err != nil {
 		t.Fatalf("Init: %v", err)
 	}
 	cfgPath := filepath.Join(repo, ".gplay", "config.json")
@@ -34,7 +33,7 @@ func TestInit_writesGitignore_excludingLocalAndEditFiles(t *testing.T) {
 	repo := t.TempDir()
 	home := t.TempDir()
 
-	if err := config.Init(context.Background(), config.OSFS{}, repo, home, "com.example.app"); err != nil {
+	if err := config.Init(config.OSFS{}, repo, home, "com.example.app"); err != nil {
 		t.Fatalf("Init: %v", err)
 	}
 	giPath := filepath.Join(repo, ".gplay", ".gitignore")
@@ -51,7 +50,7 @@ func TestInit_writesGitignore_excludingLocalAndEditFiles(t *testing.T) {
 
 func TestInit_inHomeDir_isRejected(t *testing.T) {
 	home := t.TempDir()
-	err := config.Init(context.Background(), config.OSFS{}, home, home, "com.example.app")
+	err := config.Init(config.OSFS{}, home, home, "com.example.app")
 	if err == nil {
 		t.Fatal("Init in $HOME: expected error, got nil")
 	}
@@ -66,7 +65,7 @@ func TestInit_inHomeDir_isRejected(t *testing.T) {
 func TestInit_emptyPackage_isRejected(t *testing.T) {
 	repo := t.TempDir()
 	home := t.TempDir()
-	err := config.Init(context.Background(), config.OSFS{}, repo, home, "")
+	err := config.Init(config.OSFS{}, repo, home, "")
 	if err == nil {
 		t.Fatal("Init with empty package: expected error, got nil")
 	}
@@ -75,7 +74,7 @@ func TestInit_emptyPackage_isRejected(t *testing.T) {
 func TestInit_packageWithoutDot_isRejected(t *testing.T) {
 	repo := t.TempDir()
 	home := t.TempDir()
-	err := config.Init(context.Background(), config.OSFS{}, repo, home, "notapackage")
+	err := config.Init(config.OSFS{}, repo, home, "notapackage")
 	if err == nil {
 		t.Fatal("Init with dot-less package: expected error, got nil")
 	}
@@ -88,7 +87,7 @@ func TestInit_isIdempotent_onSecondCall(t *testing.T) {
 	repo := t.TempDir()
 	home := t.TempDir()
 
-	if err := config.Init(context.Background(), config.OSFS{}, repo, home, "com.example.app"); err != nil {
+	if err := config.Init(config.OSFS{}, repo, home, "com.example.app"); err != nil {
 		t.Fatalf("Init first: %v", err)
 	}
 	giPath := filepath.Join(repo, ".gplay", ".gitignore")
@@ -96,7 +95,7 @@ func TestInit_isIdempotent_onSecondCall(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if err := config.Init(context.Background(), config.OSFS{}, repo, home, "com.example.app2"); err != nil {
+	if err := config.Init(config.OSFS{}, repo, home, "com.example.app2"); err != nil {
 		t.Fatalf("Init second: %v", err)
 	}
 
@@ -122,7 +121,7 @@ func TestInit_configJSON_modeIsWorldReadable(t *testing.T) {
 	repo := t.TempDir()
 	home := t.TempDir()
 
-	if err := config.Init(context.Background(), config.OSFS{}, repo, home, "com.example.app"); err != nil {
+	if err := config.Init(config.OSFS{}, repo, home, "com.example.app"); err != nil {
 		t.Fatalf("Init: %v", err)
 	}
 	info, err := os.Stat(filepath.Join(repo, ".gplay", "config.json"))
@@ -148,7 +147,7 @@ func appendLine(path, content string) error {
 
 func TestInit_inHomeDir_writesNoFiles(t *testing.T) {
 	home := t.TempDir()
-	_ = config.Init(context.Background(), config.OSFS{}, home, home, "com.example.app")
+	_ = config.Init(config.OSFS{}, home, home, "com.example.app")
 
 	if _, err := os.Stat(filepath.Join(home, ".gplay", "config.json")); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("Init in $HOME must not create files; stat err = %v", err)
@@ -182,7 +181,7 @@ func TestInit_refusesToWriteThroughCommittedSymlink(t *testing.T) {
 				}
 				runGit(t, repo, "add", "-A")
 
-				err := config.Init(context.Background(), config.OSFS{}, repo, t.TempDir(), "com.example.app")
+				err := config.Init(config.OSFS{}, repo, t.TempDir(), "com.example.app")
 				var ue *exit.UsageError
 				if !errors.As(err, &ue) {
 					t.Errorf("want a usage error (exit 2), got %T: %v", err, err)
@@ -201,7 +200,7 @@ func TestInit_refusesSymlinkedGplayDirOutsideRepo(t *testing.T) {
 	if err := os.Symlink(elsewhere, filepath.Join(repo, ".gplay")); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
-	err := config.Init(context.Background(), config.OSFS{}, repo, t.TempDir(), "com.example.app")
+	err := config.Init(config.OSFS{}, repo, t.TempDir(), "com.example.app")
 	var ue *exit.UsageError
 	if !errors.As(err, &ue) {
 		t.Errorf("want a usage error (exit 2), got %T: %v", err, err)

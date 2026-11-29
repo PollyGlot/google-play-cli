@@ -41,7 +41,7 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 		return nil, kernel.NoAccountError()
 	}
 
-	g, err := config.LoadGlobalOrEmpty(rc.Ctx, fsOrDefault(rc), rc.ConfigPath)
+	g, err := config.LoadGlobalOrEmpty(fsOrDefault(rc), rc.ConfigPath)
 	if err != nil {
 		return nil, err
 	}
@@ -56,7 +56,7 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 		return nil, nil
 	}
 	_ = registry.Remove(&g.Accounts, rc.AccountName, in.Package)
-	if err := g.Save(rc.Ctx, fsOrDefault(rc), rc.ConfigPath); err != nil {
+	if err := g.Save(fsOrDefault(rc), rc.ConfigPath); err != nil {
 		return nil, err
 	}
 	rc.Confirmf("removed %q from Account %q", in.Package, rc.AccountName)

@@ -86,7 +86,7 @@ func newRC(t *testing.T, rt http.RoundTripper) *kernel.RunContext {
 	root := t.TempDir()
 	cfgPath := filepath.Join(root, "config.json")
 	g := &config.Global{Accounts: []config.Account{{Name: "playci", Active: true}}}
-	if err := g.Save(ctx, config.OSFS{}, cfgPath); err != nil {
+	if err := g.Save(config.OSFS{}, cfgPath); err != nil {
 		t.Fatalf("seed Save: %v", err)
 	}
 
@@ -118,7 +118,7 @@ func TestRun_noVerify_skipsAPIAndRecordsAnyway(t *testing.T) {
 		t.Fatalf("Run: %v", err)
 	}
 
-	g, err := config.LoadGlobalOrEmpty(rc.Ctx, config.OSFS{}, rc.ConfigPath)
+	g, err := config.LoadGlobalOrEmpty(config.OSFS{}, rc.ConfigPath)
 	if err != nil {
 		t.Fatalf("LoadGlobalOrEmpty: %v", err)
 	}
@@ -138,7 +138,7 @@ func TestRun_invalidPackage_rejectsClientSide(t *testing.T) {
 		t.Errorf("exit.For = %d, want 20 (client-side validation); err = %v", got, err)
 	}
 
-	g, err := config.LoadGlobalOrEmpty(rc.Ctx, config.OSFS{}, rc.ConfigPath)
+	g, err := config.LoadGlobalOrEmpty(config.OSFS{}, rc.ConfigPath)
 	if err != nil {
 		t.Fatalf("LoadGlobalOrEmpty: %v", err)
 	}
@@ -150,12 +150,12 @@ func TestRun_invalidPackage_rejectsClientSide(t *testing.T) {
 func TestRun_persistsUnderAccountThatActuallyRanProbe(t *testing.T) {
 	rc := newRC(t, probeFake("edit-misattrib", nil))
 
-	g, err := config.LoadGlobalOrEmpty(rc.Ctx, config.OSFS{}, rc.ConfigPath)
+	g, err := config.LoadGlobalOrEmpty(config.OSFS{}, rc.ConfigPath)
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
 	g.AddAccount("altname")
-	if err := g.Save(rc.Ctx, config.OSFS{}, rc.ConfigPath); err != nil {
+	if err := g.Save(config.OSFS{}, rc.ConfigPath); err != nil {
 		t.Fatalf("Save seed: %v", err)
 	}
 
@@ -165,7 +165,7 @@ func TestRun_persistsUnderAccountThatActuallyRanProbe(t *testing.T) {
 		t.Fatalf("Run: %v", err)
 	}
 
-	g, err = config.LoadGlobalOrEmpty(rc.Ctx, config.OSFS{}, rc.ConfigPath)
+	g, err = config.LoadGlobalOrEmpty(config.OSFS{}, rc.ConfigPath)
 	if err != nil {
 		t.Fatalf("LoadGlobalOrEmpty: %v", err)
 	}
@@ -204,7 +204,7 @@ func TestRun_apiError_doesNotPersistPackage(t *testing.T) {
 		t.Errorf("exit.For = %d, want 11 (authorization); err = %v", got, err)
 	}
 
-	g, err := config.LoadGlobalOrEmpty(rc.Ctx, config.OSFS{}, rc.ConfigPath)
+	g, err := config.LoadGlobalOrEmpty(config.OSFS{}, rc.ConfigPath)
 	if err != nil {
 		t.Fatalf("LoadGlobalOrEmpty: %v", err)
 	}
@@ -221,7 +221,7 @@ func TestRun_happyPath_validatesAndPersists(t *testing.T) {
 		t.Fatalf("Run: %v", err)
 	}
 
-	g, err := config.LoadGlobalOrEmpty(rc.Ctx, config.OSFS{}, rc.ConfigPath)
+	g, err := config.LoadGlobalOrEmpty(config.OSFS{}, rc.ConfigPath)
 	if err != nil {
 		t.Fatalf("LoadGlobalOrEmpty: %v", err)
 	}
@@ -239,7 +239,7 @@ func TestRun_malformedInlineCredential_exits10NotRegistered(t *testing.T) {
 	root := t.TempDir()
 	cfgPath := filepath.Join(root, "config.json")
 	g := &config.Global{Accounts: []config.Account{{Name: "playci", Active: true}}}
-	if err := g.Save(context.Background(), config.OSFS{}, cfgPath); err != nil {
+	if err := g.Save(config.OSFS{}, cfgPath); err != nil {
 		t.Fatalf("seed Save: %v", err)
 	}
 
@@ -260,7 +260,7 @@ func TestRun_malformedInlineCredential_exits10NotRegistered(t *testing.T) {
 	if !strings.Contains(runErr.Error(), "invalid character") {
 		t.Errorf("error should preserve the underlying JSON parse cause; got %q", runErr.Error())
 	}
-	g2, err := config.LoadGlobalOrEmpty(context.Background(), config.OSFS{}, cfgPath)
+	g2, err := config.LoadGlobalOrEmpty(config.OSFS{}, cfgPath)
 	if err != nil {
 		t.Fatalf("reload: %v", err)
 	}

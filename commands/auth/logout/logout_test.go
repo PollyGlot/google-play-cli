@@ -23,7 +23,7 @@ import (
 func TestRun_pureBusiness(t *testing.T) {
 	boot := newBoot(t, newFakeKeyring(true))
 	seed(t, boot, "alpha", "beta")
-	be, _, err := keystore.Select(context.Background(), keystore.SelectOptions{Keyring: boot.Keyring, FileRoot: boot.KeystoreRoot})
+	be, _, err := keystore.Select(keystore.SelectOptions{Keyring: boot.Keyring, FileRoot: boot.KeystoreRoot})
 	if err != nil {
 		t.Fatalf("Select: %v", err)
 	}
@@ -38,7 +38,7 @@ func TestRun_pureBusiness(t *testing.T) {
 	if r != nil {
 		t.Errorf("logout.Run returned a Renderable; want nil")
 	}
-	cfg, err := config.LoadGlobalOrEmpty(context.Background(), config.OSFS{}, boot.ConfigPath)
+	cfg, err := config.LoadGlobalOrEmpty(config.OSFS{}, boot.ConfigPath)
 	if err != nil {
 		t.Fatalf("LoadGlobalOrEmpty: %v", err)
 	}
@@ -52,7 +52,7 @@ func TestRun_pureBusiness(t *testing.T) {
 func TestRun_withoutConfirm_refusesExit3(t *testing.T) {
 	boot := newBoot(t, newFakeKeyring(true))
 	seed(t, boot, "alpha", "beta")
-	be, _, err := keystore.Select(context.Background(), keystore.SelectOptions{Keyring: boot.Keyring, FileRoot: boot.KeystoreRoot})
+	be, _, err := keystore.Select(keystore.SelectOptions{Keyring: boot.Keyring, FileRoot: boot.KeystoreRoot})
 	if err != nil {
 		t.Fatalf("Select: %v", err)
 	}
@@ -71,7 +71,7 @@ func TestRun_withoutConfirm_refusesExit3(t *testing.T) {
 		t.Errorf("Flag = %q, want %q (feeds requires[] in the JSON envelope)", safety.Flag, "confirm")
 	}
 
-	cfg, err := config.LoadGlobalOrEmpty(context.Background(), config.OSFS{}, boot.ConfigPath)
+	cfg, err := config.LoadGlobalOrEmpty(config.OSFS{}, boot.ConfigPath)
 	if err != nil {
 		t.Fatalf("LoadGlobalOrEmpty: %v", err)
 	}
@@ -146,7 +146,7 @@ func newBoot(t *testing.T, kr keystore.KeyringAPI) kernel.Boot {
 
 func seed(t *testing.T, boot kernel.Boot, names ...string) {
 	t.Helper()
-	be, _, err := keystore.Select(context.Background(), keystore.SelectOptions{
+	be, _, err := keystore.Select(keystore.SelectOptions{
 		Keyring:  boot.Keyring,
 		FileRoot: boot.KeystoreRoot,
 	})
@@ -156,7 +156,7 @@ func seed(t *testing.T, boot kernel.Boot, names ...string) {
 	cfg := &config.Global{}
 	for _, n := range names {
 		cfg.AddAccount(n)
-		if err := be.Save(context.Background(), n, []byte(`{"client_email":"`+n+`@x"}`)); err != nil {
+		if err := be.Save(n, []byte(`{"client_email":"`+n+`@x"}`)); err != nil {
 			t.Fatalf("be.Save(context.Background(), %s): %v", n, err)
 		}
 	}
@@ -165,7 +165,7 @@ func seed(t *testing.T, boot kernel.Boot, names ...string) {
 			t.Fatalf("SetActive: %v", err)
 		}
 	}
-	if err := cfg.Save(context.Background(), config.OSFS{}, boot.ConfigPath); err != nil {
+	if err := cfg.Save(config.OSFS{}, boot.ConfigPath); err != nil {
 		t.Fatalf("cfg.Save: %v", err)
 	}
 }
@@ -193,17 +193,17 @@ func TestLogout_existingAccount_clearsBothStores(t *testing.T) {
 		t.Fatalf("Execute: %v", err)
 	}
 
-	be, _, err := keystore.Select(context.Background(), keystore.SelectOptions{
+	be, _, err := keystore.Select(keystore.SelectOptions{
 		Keyring:  boot.Keyring,
 		FileRoot: boot.KeystoreRoot,
 	})
 	if err != nil {
 		t.Fatalf("Select: %v", err)
 	}
-	if _, err := be.Load(context.Background(), "beta"); !errors.Is(err, keystore.ErrNotFound) {
+	if _, err := be.Load("beta"); !errors.Is(err, keystore.ErrNotFound) {
 		t.Errorf("be.Load(context.Background(), beta) = %v, want ErrNotFound", err)
 	}
-	cfg, err := config.LoadGlobalOrEmpty(context.Background(), config.OSFS{}, boot.ConfigPath)
+	cfg, err := config.LoadGlobalOrEmpty(config.OSFS{}, boot.ConfigPath)
 	if err != nil {
 		t.Fatalf("LoadOrEmpty: %v", err)
 	}
@@ -237,7 +237,7 @@ func TestLogout_activeAccount_leavesRegistryWithoutActive(t *testing.T) {
 		t.Fatalf("Execute: %v", err)
 	}
 
-	cfg, err := config.LoadGlobalOrEmpty(context.Background(), config.OSFS{}, boot.ConfigPath)
+	cfg, err := config.LoadGlobalOrEmpty(config.OSFS{}, boot.ConfigPath)
 	if err != nil {
 		t.Fatalf("LoadOrEmpty: %v", err)
 	}
@@ -282,7 +282,7 @@ func TestLogout_bothStores_removesBothAndNamesThem(t *testing.T) {
 	boot := newBoot(t, kr)
 	seed(t, boot, "alpha", "beta")
 	kr.unavailable = false
-	if err := keystore.NewKeyringBackend(kr, keystore.KeyringService).Save(context.Background(), "beta", []byte(`{}`)); err != nil {
+	if err := keystore.NewKeyringBackend(kr, keystore.KeyringService).Save("beta", []byte(`{}`)); err != nil {
 		t.Fatalf("keyring Save: %v", err)
 	}
 
@@ -290,7 +290,7 @@ func TestLogout_bothStores_removesBothAndNamesThem(t *testing.T) {
 	if err := runCmd(t, boot, &stdout, &stderr, "beta", "--confirm"); err != nil {
 		t.Fatalf("Execute: %v", err)
 	}
-	if _, err := keystore.NewKeyringBackend(kr, keystore.KeyringService).Load(context.Background(), "beta"); !errors.Is(err, keystore.ErrNotFound) {
+	if _, err := keystore.NewKeyringBackend(kr, keystore.KeyringService).Load("beta"); !errors.Is(err, keystore.ErrNotFound) {
 		t.Errorf("keyring Load after logout = %v, want ErrNotFound", err)
 	}
 	path := filepath.Join(boot.KeystoreRoot, "beta.json")
@@ -308,7 +308,7 @@ func TestLogout_noStoredCredential_reachableKeyring_idempotent(t *testing.T) {
 	kr := newFakeKeyring(false)
 	boot := newBoot(t, kr)
 	seed(t, boot, "alpha", "beta")
-	if err := keystore.NewKeyringBackend(kr, keystore.KeyringService).Delete(context.Background(), "beta"); err != nil {
+	if err := keystore.NewKeyringBackend(kr, keystore.KeyringService).Delete("beta"); err != nil {
 		t.Fatalf("pre-delete: %v", err)
 	}
 
@@ -322,7 +322,7 @@ func TestLogout_noStoredCredential_reachableKeyring_idempotent(t *testing.T) {
 	if strings.Contains(stderr.String(), "credential deleted from") {
 		t.Errorf("stderr claims a deletion that did not happen: %q", stderr.String())
 	}
-	cfg, lerr := config.LoadGlobalOrEmpty(context.Background(), config.OSFS{}, boot.ConfigPath)
+	cfg, lerr := config.LoadGlobalOrEmpty(config.OSFS{}, boot.ConfigPath)
 	if lerr != nil {
 		t.Fatalf("LoadGlobalOrEmpty: %v", lerr)
 	}
