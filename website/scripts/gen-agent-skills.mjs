@@ -28,14 +28,18 @@ function frontmatterField(text, key) {
   const at = lines.findIndex((l) => l.startsWith(`${key}:`));
   if (at < 0) throw new Error(`missing frontmatter key: ${key}`);
   const raw = lines[at].slice(key.length + 1).trim();
-  if (/^[>|][+-]?\d*(\s+#.*)?$/.test(raw)) {
+  if (/^[>|]/.test(raw)) {
     throw new Error(`unsupported block scalar for frontmatter key: ${key}`);
   }
   const next = lines.slice(at + 1).find((l) => l.trim() !== '');
-  if (next !== undefined && /^\s/.test(next) && !next.trim().startsWith('#')) {
+  if (next !== undefined && /^\s/.test(next)) {
     throw new Error(`multi-line value for frontmatter key: ${key}`);
   }
-  const value = raw.replace(/^["']|["']$/g, '').trim();
+  const quoted = raw.match(/^(["'])(.*)\1$/);
+  if (!quoted && (/^["'#]/.test(raw) || / #/.test(raw))) {
+    throw new Error(`unsupported value for frontmatter key: ${key}`);
+  }
+  const value = (quoted ? quoted[2] : raw).trim();
   if (value === '') throw new Error(`empty frontmatter key: ${key}`);
   return value;
 }
