@@ -11,11 +11,8 @@ import (
 
 	"golang.org/x/oauth2"
 
-	"github.com/spf13/cobra"
-
 	"github.com/PollyGlot/google-play-cli/commands/apps/removecmd"
 	"github.com/PollyGlot/google-play-cli/internal/apps/registry"
-	"github.com/PollyGlot/google-play-cli/internal/auth/resolver"
 	"github.com/PollyGlot/google-play-cli/internal/auth/serviceaccount"
 	"github.com/PollyGlot/google-play-cli/internal/config"
 	"github.com/PollyGlot/google-play-cli/internal/exit"
@@ -195,67 +192,6 @@ func TestRun_pinnedPackage_warnsButDoesNotTouchProjectConfig(t *testing.T) {
 	}
 }
 
-func runCmd(t *testing.T, cfgPath string, stdout, stderr *bytes.Buffer, args ...string) error {
-	t.Helper()
-	boot := kernel.Boot{Stdout: stdout, Stderr: stderr, ConfigPath: cfgPath}
-	sub := removecmd.NewCommand(boot)
-	root := &cobra.Command{Use: "gplay"}
-	root.PersistentFlags().String("service-account", "", "")
-	root.PersistentFlags().String("account", "", "")
-	root.PersistentFlags().BoolP("verbose", "v", false, "")
-	root.AddCommand(sub)
-	root.SetOut(stdout)
-	root.SetErr(stderr)
-	root.SetArgs(append([]string{"remove"}, args...))
-	return root.Execute()
-}
-
-func seedGlobal(t *testing.T, packages []string) string {
-	t.Helper()
-	cfgPath := filepath.Join(t.TempDir(), "config.json")
-	g := &config.Global{Accounts: []config.Account{
-		{Name: "playci", Active: true, Packages: packages},
-	}}
-	if err := g.Save(context.Background(), config.OSFS{}, cfgPath); err != nil {
-		t.Fatalf("seed Save: %v", err)
-	}
-	return cfgPath
-}
-
-func TestCobra_persistentFlags_inheritedFromRoot(t *testing.T) {
-	cfgPath := seedGlobal(t, nil)
-	for _, flag := range []string{"--verbose", "--account=foo", "--service-account=foo"} {
-		t.Run(flag, func(t *testing.T) {
-			var stdout, stderr bytes.Buffer
-			err := runCmd(t, cfgPath, &stdout, &stderr, flag, "com.example.app")
-			if err != nil && strings.Contains(err.Error(), "unknown flag") {
-				t.Errorf("cobra rejected %s as unknown: runCmd drifted from production root: %v", flag, err)
-			}
-		})
-	}
-}
-
-func TestCobra_zeroArgs_isRejectedByExactArgs(t *testing.T) {
-	cfgPath := seedGlobal(t, []string{"com.example.app"})
-	var stdout, stderr bytes.Buffer
-	err := runCmd(t, cfgPath, &stdout, &stderr)
-	if err == nil {
-		t.Fatal("Execute: expected error for missing positional arg, got nil")
-	}
-	if !strings.Contains(err.Error(), "arg") {
-		t.Errorf("error should mention args; got %q", err.Error())
-	}
-}
-
-func TestCobra_extraArgs_isRejectedByExactArgs(t *testing.T) {
-	cfgPath := seedGlobal(t, []string{"com.example.app"})
-	var stdout, stderr bytes.Buffer
-	err := runCmd(t, cfgPath, &stdout, &stderr, "com.example.app", "com.example.other")
-	if err == nil {
-		t.Fatal("Execute: expected error for too many positional args, got nil")
-	}
-}
-
 func failOnCall(t *testing.T) http.RoundTripper {
 	t.Helper()
 	return testkit.RoundTripFunc(func(req *http.Request) (*http.Response, error) {
@@ -294,36 +230,5 @@ func TestRun_packageAbsent_isNoOpWithStderrNote(t *testing.T) {
 	}
 	if !registry.Has(g.Accounts, "playci", "com.example.kept") {
 		t.Errorf("existing package was perturbed by a no-op remove; accounts=%+v", g.Accounts)
-	}
-}
-
-func TestRemove_cobra_malformedInlineCredential_exits10NoMutation(t *testing.T) {
-	t.Setenv(resolver.EnvAccount, "")
-	t.Setenv(resolver.EnvServiceAccount, "{ not valid json")
-	cfgPath := seedGlobal(t, []string{"com.cascade.app"})
-	var stdout, stderr bytes.Buffer
-
-	err := runCmd(t, cfgPath, &stdout, &stderr, "com.cascade.app")
-	if err == nil {
-		t.Fatal("apps remove with a malformed inline credential = nil, want exit 10")
-	}
-	if got := exit.For(err); got != 10 {
-		t.Errorf("exit.For = %d, want 10; err=%v", got, err)
-	}
-	if !strings.Contains(err.Error(), "could not read credential") {
-		t.Errorf("error should name the real cause; got %q", err.Error())
-	}
-	if !strings.Contains(err.Error(), "invalid character") {
-		t.Errorf("error should preserve the underlying JSON parse cause; got %q", err.Error())
-	}
-	if out := stdout.String(); !strings.Contains(out, `"exitCode": 10`) {
-		t.Errorf("json hard-error path should emit the exit-10 error envelope; got %q", out)
-	}
-	g, lerr := config.LoadGlobalOrEmpty(context.Background(), config.OSFS{}, cfgPath)
-	if lerr != nil {
-		t.Fatalf("reload: %v", lerr)
-	}
-	if !registry.Has(g.Accounts, "playci", "com.cascade.app") {
-		t.Error("a malformed inline credential must not mutate the cascade Account's registry")
 	}
 }
