@@ -133,11 +133,6 @@
     opacity: 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .demo-cursor {
-    animation: none;
-  }
-}
 
 .hero-glow {
   background:

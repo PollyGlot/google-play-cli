@@ -24,9 +24,18 @@ const FOUNDATION = 'gplay-cli-usage';
 function frontmatterField(text, key) {
   const fm = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   if (!fm) throw new Error('missing frontmatter');
-  const line = fm[1].match(new RegExp(`^${key}:\\s*(.+)$`, 'm'));
-  if (!line) throw new Error(`missing frontmatter key: ${key}`);
-  return line[1].trim().replace(/^["']|["']$/g, '');
+  const lines = fm[1].split(/\r?\n/);
+  const at = lines.findIndex((l) => l.startsWith(`${key}:`));
+  if (at < 0) throw new Error(`missing frontmatter key: ${key}`);
+  const value = lines[at].slice(key.length + 1).trim();
+  if (value === '') throw new Error(`empty frontmatter key: ${key}`);
+  if (/^[>|][+-]?\d*$/.test(value)) {
+    throw new Error(`unsupported block scalar for frontmatter key: ${key}`);
+  }
+  if (/^\s/.test(lines[at + 1] ?? '')) {
+    throw new Error(`multi-line value for frontmatter key: ${key}`);
+  }
+  return value.replace(/^["']|["']$/g, '');
 }
 
 function main() {
@@ -50,10 +59,17 @@ function main() {
     const file = join(SKILLS_DIR, name, 'SKILL.md');
     const content = readFileSync(file);
     const hex = createHash('sha256').update(content).digest('hex');
+    let description;
+    try {
+      description = frontmatterField(content.toString('utf8'), 'description');
+    } catch (err) {
+      console.error(`gen-agent-skills: ${file}: ${err.message}`);
+      process.exit(1);
+    }
     return {
       name,
       type: 'skill-md',
-      description: frontmatterField(content.toString('utf8'), 'description'),
+      description,
       url: `${RAW_BASE}/${name}/SKILL.md`,
       digest: `sha256:${hex}`,
     };
