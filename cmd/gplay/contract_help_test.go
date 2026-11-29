@@ -5,6 +5,7 @@ import (
 	"maps"
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -231,7 +232,7 @@ func shellWords(line string) ([]shellWord, error) {
 				return nil, fmt.Errorf("unterminated single quote at column %d", i+1)
 			}
 			quoted := line[i+1 : i+1+j]
-			if strings.Contains(quoted, "$") {
+			if strings.Contains(quoted, "$") && !slices.ContainsFunc(words, func(w shellWord) bool { return w.op }) {
 				return nil, fmt.Errorf("'%s' holds a $ inside single quotes, which the shell never expands: use double quotes or drop the $", quoted)
 			}
 			w.WriteString(quoted)
@@ -315,7 +316,7 @@ func TestExampleParser_selfCheck(t *testing.T) {
 	for _, bad := range []string{
 		`gplay reviews reply --reply 'unterminated`,
 		`gplay reviews reply --reply "unterminated`,
-		`gplay tracks list --output json | jq '$HOME'`,
+		`gplay reviews reply --reply '$HOME'`,
 		`gplay tracks list --output json a|b`,
 		`gplay tracks list --output json >out.json`,
 		`gplay tracks list --output json;echo done`,
@@ -324,7 +325,7 @@ func TestExampleParser_selfCheck(t *testing.T) {
 			t.Errorf("exampleRuns(%q) = %+v, nil; want an error", bad, runs)
 		}
 	}
-	quoted, err := exampleInvocations(`gplay reviews reply --review-id 'a|b' --reply "x > y" 2>&1 | jq "$Q"`)
+	quoted, err := exampleInvocations(`gplay reviews reply --review-id 'a|b' --reply "x > y" 2>&1 | jq --arg v x '$v'`)
 	if wantQuoted := [][]string{{"reviews", "reply", "--review-id", "a|b", "--reply", "x > y"}}; err != nil || !reflect.DeepEqual(quoted, wantQuoted) {
 		t.Errorf("exampleInvocations(quoted operators) = %q, %v; want %q, nil", quoted, err, wantQuoted)
 	}
