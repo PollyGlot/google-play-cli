@@ -35,7 +35,11 @@ func TestExamples_writeCommandsRunAgainstTheConstraints(t *testing.T) {
 		if !kernel.IsMutating(c) {
 			continue
 		}
-		runs := exampleRuns(c.Example)
+		runs, err := exampleRuns(c.Example)
+		if err != nil {
+			t.Errorf("%q Example does not parse: %v", leafKey(c), err)
+			continue
+		}
 		if len(runs) == 0 {
 			t.Errorf("%q writes to Play but its Example has no gplay line: give it one, it is what users copy", leafKey(c))
 		}
