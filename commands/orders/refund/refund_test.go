@@ -13,6 +13,7 @@ import (
 
 	"golang.org/x/oauth2"
 
+	"github.com/PollyGlot/google-play-cli/commands/orders/orderscmd"
 	refundcmd "github.com/PollyGlot/google-play-cli/commands/orders/refund"
 	"github.com/PollyGlot/google-play-cli/internal/auth/serviceaccount"
 	"github.com/PollyGlot/google-play-cli/internal/exit"
@@ -190,8 +191,9 @@ func TestRun_tooOld_specificRefusal(t *testing.T) {
 	rc := newRC(t, fake)
 	_, err := refundcmd.Run(rc, refundcmd.Input{Package: "com.example.app", OrderID: "GPA.old", Confirm: true})
 	assertExit(t, err, 30)
-	if !strings.Contains(err.Error(), "hard API limit, not a permission issue") {
-		t.Errorf("too-old refusal %q must be the gplay-specific refundTooOldError, not a generic passthrough", err.Error())
+	var tooOld *orderscmd.RefundTooOldError
+	if !errors.As(err, &tooOld) {
+		t.Errorf("too-old refusal %q (%T) must be an orderscmd.RefundTooOldError, not a generic passthrough", err, err)
 	}
 }
 

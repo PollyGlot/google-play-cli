@@ -87,15 +87,15 @@ func (e *refundForbiddenError) Error() string {
 }
 func (e *refundForbiddenError) Unwrap() error { return e.cause }
 
-type refundTooOldError struct {
+type RefundTooOldError struct {
 	orderID string
 	cause   error
 }
 
-func (e *refundTooOldError) Error() string {
+func (e *RefundTooOldError) Error() string {
 	return fmt.Sprintf("order %q cannot be refunded: Google does not allow refunding orders older than 3 years (this is a hard API limit, not a permission issue): %v", e.orderID, e.cause)
 }
-func (e *refundTooOldError) Unwrap() error { return e.cause }
+func (e *RefundTooOldError) Unwrap() error { return e.cause }
 
 func ClassifyRefund(pkg, orderID string, err error) error {
 	var apiErr *api.Error
@@ -107,7 +107,7 @@ func ClassifyRefund(pkg, orderID string, err error) error {
 			return &orderNotFoundError{orderID: orderID, cause: err}
 		default:
 			if apiErr.StatusCode >= 400 && apiErr.StatusCode < 500 && mentionsRefundTooOld(apiErr) {
-				return &refundTooOldError{orderID: orderID, cause: err}
+				return &RefundTooOldError{orderID: orderID, cause: err}
 			}
 		}
 	}
