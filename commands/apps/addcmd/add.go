@@ -4,11 +4,11 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"strings"
 	"time"
 
 	"github.com/spf13/cobra"
 
+	"github.com/PollyGlot/google-play-cli/commands/apps/appscmd"
 	"github.com/PollyGlot/google-play-cli/internal/apps/registry"
 	"github.com/PollyGlot/google-play-cli/internal/config"
 	"github.com/PollyGlot/google-play-cli/internal/exit"
@@ -28,11 +28,6 @@ type authError struct{ msg string }
 
 func (e *authError) Error() string { return e.msg }
 func (e *authError) ExitCode() int { return 10 }
-
-type validationError struct{ msg string }
-
-func (e *validationError) Error() string { return e.msg }
-func (e *validationError) ExitCode() int { return 20 }
 
 func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 	pkgs := dedup(in.Packages)
@@ -95,7 +90,7 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 }
 
 func addOne(rc *kernel.RunContext, hc *http.Client, g *config.Global, account, pkg string, noVerify bool) error {
-	if err := validatePackage(pkg); err != nil {
+	if err := appscmd.ValidatePackage("apps add", pkg); err != nil {
 		return err
 	}
 	if !noVerify {
@@ -124,7 +119,7 @@ func resolveAccount(rc *kernel.RunContext) (string, *config.Global, error) {
 	if err != nil {
 		return "", nil, err
 	}
-	if !accountInGlobal(g, account) {
+	if !appscmd.AccountIn(g.Accounts, account) {
 		return "", nil, &authError{msg: fmt.Sprintf(
 			"apps add: Account %q is not in the global config (keystore-only Accounts are unsupported); run `gplay auth login` to register it",
 			account,
@@ -177,30 +172,11 @@ func reportBatch(rc *kernel.RunContext, results []pkgResult, account string, noV
 	rc.Logf("apps add: %d registered, %d failed", ok, failed)
 }
 
-func validatePackage(pkg string) error {
-	if pkg == "" {
-		return &exit.UsageError{Msg: "apps add: <package> argument is required"}
-	}
-	if !strings.Contains(pkg, ".") {
-		return &validationError{msg: fmt.Sprintf("apps add: %q is not a valid Android package name (must contain a dot, e.g. com.example.myapp)", pkg)}
-	}
-	return nil
-}
-
 func fsOrDefault(rc *kernel.RunContext) config.FS {
 	if rc.FS != nil {
 		return rc.FS
 	}
 	return config.OSFS{}
-}
-
-func accountInGlobal(g *config.Global, name string) bool {
-	for _, a := range g.Accounts {
-		if a.Name == name {
-			return true
-		}
-	}
-	return false
 }
 
 func NewCommand(boot kernel.Boot) *cobra.Command {

@@ -3,12 +3,13 @@ package listcmd
 import (
 	"fmt"
 	"io"
+	"strings"
 	"text/tabwriter"
 
 	"github.com/spf13/cobra"
 
+	"github.com/PollyGlot/google-play-cli/commands/apps/appscmd"
 	"github.com/PollyGlot/google-play-cli/internal/apps/registry"
-	"github.com/PollyGlot/google-play-cli/internal/config"
 	"github.com/PollyGlot/google-play-cli/internal/exit"
 	"github.com/PollyGlot/google-play-cli/internal/kernel"
 	"github.com/PollyGlot/google-play-cli/internal/output"
@@ -49,7 +50,7 @@ func Run(rc *kernel.RunContext, _ Input) (output.Renderable, error) {
 	if account == "" {
 		return nil, kernel.NoAccountError()
 	}
-	if !accountInResolved(rc.Resolved.Accounts, account) {
+	if !appscmd.AccountIn(rc.Resolved.Accounts, account) {
 		return nil, &authError{msg: fmt.Sprintf(
 			"apps list: Account %q is not in the global config (keystore-only Accounts are unsupported); run `gplay auth login` to register it",
 			account,
@@ -61,15 +62,6 @@ func Run(rc *kernel.RunContext, _ Input) (output.Renderable, error) {
 		rows = append(rows, AppRow{Package: p, Pinned: p == rc.Resolved.Pin})
 	}
 	return Payload{Apps: rows}, nil
-}
-
-func accountInResolved(accounts []config.Account, name string) bool {
-	for _, a := range accounts {
-		if a.Name == name {
-			return true
-		}
-	}
-	return false
 }
 
 func (p Payload) Renderers() output.Renderers {
@@ -105,7 +97,7 @@ func renderTable(w io.Writer, rows []AppRow) error {
 
 func renderMarkdown(w io.Writer, rows []AppRow) error {
 	if len(rows) == 0 {
-		_, err := fmt.Fprintf(w, "_No packages registered. Run `gplay apps add <package>` to register one._\n")
+		_, err := fmt.Fprintf(w, "_%s%s._\n", strings.ToUpper(emptyHint[:1]), emptyHint[1:])
 		return err
 	}
 	cells := make([][]string, 0, len(rows))
