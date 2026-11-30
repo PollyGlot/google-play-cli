@@ -58,16 +58,11 @@ func Render(w io.Writer, requested Format, r Renderers) error {
 	if err != nil {
 		return err
 	}
-	var fn func(io.Writer) error
-	switch f {
-	case FormatTable:
-		fn = r.Table
-	case FormatJSON:
-		fn = r.JSON
-	case FormatMarkdown:
-		fn = r.Markdown
-	case FormatAuto:
-	}
+	fn := map[Format]func(io.Writer) error{
+		FormatTable:    r.Table,
+		FormatJSON:     r.JSON,
+		FormatMarkdown: r.Markdown,
+	}[f]
 	if fn == nil {
 		return unsupportedFormat(f)
 	}

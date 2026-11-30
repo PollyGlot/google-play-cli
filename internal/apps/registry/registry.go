@@ -53,7 +53,7 @@ func Has(accounts []config.Account, account, pkg string) bool {
 	return false
 }
 
-func Remove(accounts *[]config.Account, account, pkg string) error {
+func Remove(accounts *[]config.Account, account, pkg string) {
 	for i := range *accounts {
 		if (*accounts)[i].Name != account {
 			continue
@@ -67,11 +67,10 @@ func Remove(accounts *[]config.Account, account, pkg string) error {
 			next = append(next, pkgs[:j]...)
 			next = append(next, pkgs[j+1:]...)
 			(*accounts)[i].Packages = next
-			return nil
+			return
 		}
-		return nil
+		return
 	}
-	return nil
 }
 
 func List(accounts []config.Account, account string) []string {

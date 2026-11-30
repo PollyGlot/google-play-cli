@@ -50,7 +50,7 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 		rc.Logf("%q not in registry, nothing to do", in.Package)
 		return nil, nil
 	}
-	_ = registry.Remove(&g.Accounts, rc.AccountName, in.Package)
+	registry.Remove(&g.Accounts, rc.AccountName, in.Package)
 	if err := g.Save(fsOrDefault(rc), rc.ConfigPath); err != nil {
 		return nil, err
 	}

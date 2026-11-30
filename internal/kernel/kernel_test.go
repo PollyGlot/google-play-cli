@@ -258,6 +258,9 @@ func TestRun_noAccount_callsFnWithNilAccount(t *testing.T) {
 		if rc.Account != nil {
 			t.Errorf("rc.Account = %+v, want nil when nothing resolves", rc.Account)
 		}
+		if rc.Resolved == nil {
+			t.Error("rc.Resolved is nil with nothing configured, want an empty Resolved")
+		}
 		return nil, nil
 	})
 	if err != nil {
