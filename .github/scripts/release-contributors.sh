@@ -17,8 +17,9 @@ args=(-f "tag_name=$tag")
 notes=$(gh api -X POST "repos/$REPO/releases/generate-notes" "${args[@]}" --jq .body)
 
 prs=$(printf '%s\n' "$notes" | awk '
-  /^\* / && match($0, / by @[A-Za-z0-9-]+ in https:\/\/[^ ]*\/pull\/[0-9]+$/) {
+  /^\* / && match($0, / by @[A-Za-z0-9-]+(\[bot\])? in https:\/\/[^ ]*\/pull\/[0-9]+$/) {
     split(substr($0, RSTART + 5), f, " in ")
+    if (f[1] ~ /\[bot\]$/) next
     print f[1] "\t" f[2]
   }')
 
