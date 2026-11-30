@@ -2,7 +2,7 @@
 # from rotting: every workflow action is pinned to a full commit SHA (with a
 # trailing version comment) so a hijacked or force-moved tag cannot compromise
 # CI or the release pipeline. Dependabot proposes updates (new SHA + refreshed
-# comment) on a weekly cadence.
+# comment) on the 1st and 15th of each month.
 # See PRD #206 / .github/workflows/* and the CONTRIBUTING pinning note.
 version: 2
 updates:
@@ -13,7 +13,9 @@ updates:
       - "/"
       - "/.github/actions/*"
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: "0 5 1,15 * *"
+      timezone: Europe/Paris
     # Wait a week before proposing a freshly published release: a hijacked or
     # broken action version is usually yanked within days, before the pin moves
     # to it. Security updates are not delayed by a cooldown.
@@ -34,14 +36,16 @@ updates:
   # Go modules: without this entry nothing proposed module bumps, and go.mod
   # sat on oauth2 v0.27.0 / x/sys v0.28.0 for months. The golang.org/x/* repos
   # release in lockstep and share a dependency graph, so they land as one PR.
-  # Prefix is `chore(deps)`: a routine weekly bump must not cut a release on
+  # Prefix is `chore(deps)`: a routine bump must not cut a release on
   # its own (release-please reads the commit type). When a bump fixes a
   # vulnerability that reaches the binary, retitle the PR `fix(deps): ...`
   # before squash-merging so it ships.
   - package-ecosystem: gomod
     directory: "/"
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: "0 5 1,15 * *"
+      timezone: Europe/Paris
     # Same week of cooldown as the actions and npm: non-major module bumps
     # merge without a human, so a freshly hijacked release must not land the
     # day it is published.
@@ -65,7 +69,9 @@ updates:
   - package-ecosystem: npm
     directory: "/website"
     schedule:
-      interval: weekly
+      interval: cron
+      cronjob: "0 5 1,15 * *"
+      timezone: Europe/Paris
     cooldown:
       default-days: 7
     labels:

@@ -5,18 +5,19 @@ name: Dependabot merge
 # major and has its required checks green on an up-to-date head is squash-merged
 # through scripts/merge-pr.sh, the rest stay open with the reason in the job
 # summary. One merge per run (a merge puts the other PRs behind main), so a
-# Monday batch of three lands over three runs.
+# batch of three lands over three runs.
 #
 # A schedule rather than an event on the PR: workflows triggered by Dependabot
 # run without repository secrets, and the merge needs the gplay App token (a
 # ruleset bypass actor, like the Discovery auto-merge). To stop it, disable the
 # workflow (gh workflow disable dependabot-merge.yml).
 #
-# Dependabot opens its weekly batch on Monday morning, hence the half-hourly
-# Monday runs. Security updates arrive any day, hence one daily run.
+# Dependabot opens its batch on the 1st and 15th of each month at 05:00 Paris
+# time, hence the half-hourly runs on those days (cron hours are UTC).
+# Security updates arrive any day, hence one daily run.
 on:
   schedule:
-    - cron: '*/30 7-18 * * 1'
+    - cron: '*/30 5-18 1,15 * *'
     - cron: '0 7 * * *'
   workflow_dispatch:
 
