@@ -40,7 +40,7 @@ jobs:
       # The App token, not GITHUB_TOKEN: an update-branch pushed with
       # GITHUB_TOKEN starts no CI, and only the App may bypass the review rule.
       # workflows:write because an actions bump edits .github/workflows/.
-      - uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+      - uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: app-token
         with:
           client-id: ${{ vars.GPLAY_APP_CLIENT_ID }}
