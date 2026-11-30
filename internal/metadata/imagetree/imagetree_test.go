@@ -335,3 +335,25 @@ func TestRead_upperCaseExtensionIsRecognised(t *testing.T) {
 		t.Errorf("icon.PNG not recognised, got %v", summarize(got))
 	}
 }
+
+func TestWrite_replacesSingularWithMixedCaseExtension(t *testing.T) {
+	dir := t.TempDir()
+	imgDir := filepath.Join(dir, "en-US", "images")
+	if err := os.MkdirAll(imgDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(imgDir, "icon.pNG"), pngBytes("stale"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := imagetree.Write(dir, imagetree.Tree{"en-US": {images.Icon: {jpgBytes("fresh")}}}); err != nil {
+		t.Fatalf("Write: %v", err)
+	}
+	got, err := imagetree.Read(dir)
+	if err != nil {
+		t.Fatalf("Read: %v", err)
+	}
+	seq := got["en-US"][images.Icon]
+	if len(seq) != 1 || !bytes.Equal(seq[0], jpgBytes("fresh")) {
+		t.Errorf("icon should read back the image just written, got %q", seq)
+	}
+}
