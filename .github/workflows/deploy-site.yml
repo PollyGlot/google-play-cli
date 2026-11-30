@@ -75,7 +75,7 @@ jobs:
       # cache entry is writable by any workflow running on main. A poisoned
       # entry would ship straight into the install script users pipe into sh.
       # The price is a cold `go build` and `npm ci`, paid on deploys only.
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         if: steps.changes.outputs.deploy == 'true'
         with:
           go-version-file: go.mod

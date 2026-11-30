@@ -64,7 +64,7 @@ jobs:
 
       # Same living cache as the `test` shards (see there), under its own key:
       # golangci-lint spends most of its time compiling the project's packages.
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         if: steps.scope.outputs.code == 'true'
         id: go
         with:
@@ -154,7 +154,7 @@ jobs:
       # setup-go's own cache is keyed on go.sum only and is never rewritten once
       # the key exists, so it never holds the project's compiled packages or
       # test results. The explicit cache below replaces it.
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         if: steps.scope.outputs.code == 'true'
         id: go
         with:
@@ -281,7 +281,7 @@ jobs:
       - uses: ./.github/actions/change-scope
         id: scope
 
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         if: steps.scope.outputs.code == 'true'
         id: go
         with:
