@@ -19,10 +19,11 @@ func TestAggregateError_codeComesFromTheFailures(t *testing.T) {
 		errs []error
 		want int
 	}{
-		"no Coder in the chain exits 1": {[]error{errors.New("boom")}, 1},
-		"non-retryable wins":            {[]error{codedError(50), errors.New("boom")}, 1},
-		"first retryable, 50 then 40":   {[]error{nil, codedError(50), codedError(40)}, 50},
-		"first retryable, 40 then 50":   {[]error{codedError(40), nil, codedError(50)}, 40},
+		"no Coder in the chain exits 1":     {[]error{errors.New("boom")}, 1},
+		"a Coder reporting 0 still exits 1": {[]error{codedError(0)}, 1},
+		"non-retryable wins":                {[]error{codedError(50), errors.New("boom")}, 1},
+		"first retryable, 50 then 40":       {[]error{nil, codedError(50), codedError(40)}, 50},
+		"first retryable, 40 then 50":       {[]error{codedError(40), nil, codedError(50)}, 40},
 	} {
 		t.Run(name, func(t *testing.T) {
 			results := make([]pkgResult, 0, len(tc.errs))
