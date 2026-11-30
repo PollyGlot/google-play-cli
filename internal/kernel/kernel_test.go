@@ -160,13 +160,13 @@ func newBoot(t *testing.T) kernel.Boot {
 
 func seedActiveAccount(t *testing.T, boot kernel.Boot) {
 	t.Helper()
-	be, _, err := keystore.Select(context.Background(), keystore.SelectOptions{
+	be, _, err := keystore.Select(keystore.SelectOptions{
 		Keyring: boot.Keyring, FileRoot: boot.KeystoreRoot,
 	})
 	if err != nil {
 		t.Fatalf("Select: %v", err)
 	}
-	if err := be.Save(context.Background(), "ci", []byte(fakeSAJSON)); err != nil {
+	if err := be.Save("ci", []byte(fakeSAJSON)); err != nil {
 		t.Fatalf("Save: %v", err)
 	}
 	cfg := &config.Global{}
@@ -174,7 +174,7 @@ func seedActiveAccount(t *testing.T, boot kernel.Boot) {
 	if err := cfg.SetActive("ci"); err != nil {
 		t.Fatalf("SetActive: %v", err)
 	}
-	if err := cfg.Save(context.Background(), config.OSFS{}, boot.ConfigPath); err != nil {
+	if err := cfg.Save(config.OSFS{}, boot.ConfigPath); err != nil {
 		t.Fatalf("cfg.Save: %v", err)
 	}
 }
@@ -186,7 +186,7 @@ func seedActiveConfigOnly(t *testing.T, boot kernel.Boot) {
 	if err := cfg.SetActive("ci"); err != nil {
 		t.Fatalf("SetActive: %v", err)
 	}
-	if err := cfg.Save(context.Background(), config.OSFS{}, boot.ConfigPath); err != nil {
+	if err := cfg.Save(config.OSFS{}, boot.ConfigPath); err != nil {
 		t.Fatalf("cfg.Save: %v", err)
 	}
 }

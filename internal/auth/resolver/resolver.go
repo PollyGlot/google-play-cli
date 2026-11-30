@@ -1,8 +1,6 @@
 package resolver
 
 import (
-	"context"
-
 	"github.com/PollyGlot/google-play-cli/internal/auth/keystore"
 	"github.com/PollyGlot/google-play-cli/internal/auth/serviceaccount"
 	"github.com/PollyGlot/google-play-cli/internal/config"
@@ -36,19 +34,19 @@ type Inputs struct {
 	EnvAccount         string
 }
 
-func Resolve(ctx context.Context, deps Deps, in Inputs) (*serviceaccount.ServiceAccount, error) {
-	sa, _, err := ResolveWithName(ctx, deps, in)
+func Resolve(deps Deps, in Inputs) (*serviceaccount.ServiceAccount, error) {
+	sa, _, err := ResolveWithName(deps, in)
 	return sa, err
 }
 
-func ResolveWithName(ctx context.Context, deps Deps, in Inputs) (*serviceaccount.ServiceAccount, string, error) {
+func ResolveWithName(deps Deps, in Inputs) (*serviceaccount.ServiceAccount, string, error) {
 	if in.ServiceAccountFlag != "" {
 		sa, err := loadServiceAccount("--service-account", in.ServiceAccountFlag)
 		return sa, "", err
 	}
 
 	if in.AccountFlag != "" {
-		sa, err := loadStoredAccount(ctx, deps.Keystore, in.AccountFlag)
+		sa, err := loadStoredAccount(deps.Keystore, in.AccountFlag)
 		if err != nil {
 			return nil, "", err
 		}
@@ -61,7 +59,7 @@ func ResolveWithName(ctx context.Context, deps Deps, in Inputs) (*serviceaccount
 	}
 
 	if in.EnvAccount != "" {
-		sa, err := loadStoredAccount(ctx, deps.Keystore, in.EnvAccount)
+		sa, err := loadStoredAccount(deps.Keystore, in.EnvAccount)
 		if err != nil {
 			return nil, "", err
 		}
@@ -71,7 +69,7 @@ func ResolveWithName(ctx context.Context, deps Deps, in Inputs) (*serviceaccount
 	if deps.Resolved == nil || deps.Resolved.ConfigAccount == "" {
 		return nil, "", ErrNoSource
 	}
-	sa, err := loadStoredAccount(ctx, deps.Keystore, deps.Resolved.ConfigAccount)
+	sa, err := loadStoredAccount(deps.Keystore, deps.Resolved.ConfigAccount)
 	if err != nil {
 		return nil, "", err
 	}
@@ -95,8 +93,8 @@ func ResolveName(deps Deps, in Inputs) string {
 	}
 }
 
-func loadStoredAccount(ctx context.Context, ks keystore.Backend, name string) (*serviceaccount.ServiceAccount, error) {
-	data, err := ks.Load(ctx, name)
+func loadStoredAccount(ks keystore.Backend, name string) (*serviceaccount.ServiceAccount, error) {
+	data, err := ks.Load(name)
 	if err != nil {
 		return nil, err
 	}

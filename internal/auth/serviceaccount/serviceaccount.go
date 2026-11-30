@@ -1,7 +1,6 @@
 package serviceaccount
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -35,14 +34,6 @@ type ServiceAccount struct {
 
 func Load(path string) (*ServiceAccount, error) {
 	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-	return Parse(data)
-}
-
-func LoadFromFS(_ context.Context, fr FileReader, path string) (*ServiceAccount, error) {
-	data, err := fr.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}

@@ -322,7 +322,7 @@ func buildRunContext(boot Boot, in Inputs) (*RunContext, error) {
 		return nil, err
 	}
 
-	resolved, err := config.LoadFromEnv(ctx, fsys, boot.ConfigPath)
+	resolved, err := config.LoadFromEnv(fsys, boot.ConfigPath)
 	if err != nil {
 		return nil, err
 	}
@@ -384,7 +384,7 @@ func (rc *RunContext) Backend() (keystore.Backend, error) {
 	if !rc.lazy || rc.backendDone {
 		return rc.Keystore, nil
 	}
-	be, label, err := keystore.Select(rc.Ctx, keystore.SelectOptions{
+	be, label, err := keystore.Select(keystore.SelectOptions{
 		Keyring:  rc.keyring,
 		FileRoot: rc.KeystoreRoot,
 	})
@@ -405,7 +405,7 @@ func (rc *RunContext) EnsureAccount() error {
 		return rc.accountErr
 	}
 	rc.accountDone = true
-	sa, err := resolver.Resolve(rc.Ctx, resolver.Deps{
+	sa, err := resolver.Resolve(resolver.Deps{
 		Resolved: rc.Resolved,
 		Keystore: resolverKeystore{rc: rc},
 	}, rc.resolverInputs)
@@ -428,36 +428,36 @@ func (e *credentialError) Unwrap() error { return e.cause }
 
 type resolverKeystore struct{ rc *RunContext }
 
-func (k resolverKeystore) Load(ctx context.Context, name string) ([]byte, error) {
+func (k resolverKeystore) Load(name string) ([]byte, error) {
 	be, err := k.rc.Backend()
 	if err != nil {
 		return nil, err
 	}
-	return be.Load(ctx, name)
+	return be.Load(name)
 }
 
-func (k resolverKeystore) Save(ctx context.Context, name string, data []byte) error {
+func (k resolverKeystore) Save(name string, data []byte) error {
 	be, err := k.rc.Backend()
 	if err != nil {
 		return err
 	}
-	return be.Save(ctx, name, data)
+	return be.Save(name, data)
 }
 
-func (k resolverKeystore) Delete(ctx context.Context, name string) error {
+func (k resolverKeystore) Delete(name string) error {
 	be, err := k.rc.Backend()
 	if err != nil {
 		return err
 	}
-	return be.Delete(ctx, name)
+	return be.Delete(name)
 }
 
-func (k resolverKeystore) List(ctx context.Context) ([]string, error) {
+func (k resolverKeystore) List() ([]string, error) {
 	be, err := k.rc.Backend()
 	if err != nil {
 		return nil, err
 	}
-	return be.List(ctx)
+	return be.List()
 }
 
 const defaultControlPlaneTimeout = 60 * time.Second

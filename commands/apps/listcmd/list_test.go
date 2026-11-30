@@ -311,7 +311,7 @@ func seedGlobal(t *testing.T, packages []string) string {
 	t.Helper()
 	cfgPath := filepath.Join(t.TempDir(), "config.json")
 	g := &config.Global{Accounts: []config.Account{{Name: "playci", Active: true, Packages: packages}}}
-	if err := g.Save(context.Background(), config.OSFS{}, cfgPath); err != nil {
+	if err := g.Save(config.OSFS{}, cfgPath); err != nil {
 		t.Fatalf("seed Save: %v", err)
 	}
 	return cfgPath

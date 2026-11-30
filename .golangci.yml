@@ -61,6 +61,12 @@ linters:
               desc: "links the GCE metadata client and log/slog into the binary; build a golang.org/x/oauth2/jwt Config from the parsed key (internal/auth/token)"
             - pkg: cloud.google.com/go/compute/metadata
               desc: "gplay authenticates with a key file, never the GCE metadata server"
+        test-helpers:
+          files:
+            - "!$test"
+          deny:
+            - pkg: github.com/PollyGlot/google-play-cli/internal/artifacttest
+              desc: "test fixture builders; only _test.go files may import them"
     exhaustive:
       default-signifies-exhaustive: true
     thelper:

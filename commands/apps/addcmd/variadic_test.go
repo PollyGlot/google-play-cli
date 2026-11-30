@@ -28,7 +28,7 @@ func TestRun_variadic_allSucceed_registersAll(t *testing.T) {
 		t.Fatalf("Run: %v", err)
 	}
 
-	g, err := config.LoadGlobalOrEmpty(rc.Ctx, config.OSFS{}, rc.ConfigPath)
+	g, err := config.LoadGlobalOrEmpty(config.OSFS{}, rc.ConfigPath)
 	if err != nil {
 		t.Fatalf("LoadGlobalOrEmpty: %v", err)
 	}
@@ -54,7 +54,7 @@ func TestRun_variadic_partialFailure_registersSuccessesAndAggregates(t *testing.
 		t.Errorf("aggregate error should name the failed package; got %q", err.Error())
 	}
 
-	g, err2 := config.LoadGlobalOrEmpty(rc.Ctx, config.OSFS{}, rc.ConfigPath)
+	g, err2 := config.LoadGlobalOrEmpty(config.OSFS{}, rc.ConfigPath)
 	if err2 != nil {
 		t.Fatalf("LoadGlobalOrEmpty: %v", err2)
 	}
@@ -118,7 +118,7 @@ func TestRun_variadic_dedupProbesOnce(t *testing.T) {
 		t.Errorf("com.example.a probed %d times, want 1 (dedup)", got)
 	}
 
-	g, err := config.LoadGlobalOrEmpty(rc.Ctx, config.OSFS{}, rc.ConfigPath)
+	g, err := config.LoadGlobalOrEmpty(config.OSFS{}, rc.ConfigPath)
 	if err != nil {
 		t.Fatalf("LoadGlobalOrEmpty: %v", err)
 	}
@@ -190,7 +190,7 @@ func TestRun_variadic_noVerify_registersAllOffline(t *testing.T) {
 		t.Fatalf("Run: %v", err)
 	}
 
-	g, err := config.LoadGlobalOrEmpty(rc.Ctx, config.OSFS{}, rc.ConfigPath)
+	g, err := config.LoadGlobalOrEmpty(config.OSFS{}, rc.ConfigPath)
 	if err != nil {
 		t.Fatalf("LoadGlobalOrEmpty: %v", err)
 	}

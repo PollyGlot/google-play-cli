@@ -1,7 +1,6 @@
 package config
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -20,7 +19,7 @@ const (
 edit-*.json`
 )
 
-func Init(_ context.Context, fsys FS, repoRoot, homeDir, pkg string) error {
+func Init(fsys FS, repoRoot, homeDir, pkg string) error {
 	if repoRoot == "" {
 		return fmt.Errorf("config init: repoRoot is empty")
 	}

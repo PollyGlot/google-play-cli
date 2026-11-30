@@ -1,7 +1,6 @@
 package config
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -31,7 +30,7 @@ func (unknownAccountError) ExitCode() int { return 2 }
 
 var ErrUnknownAccount error = unknownAccountError{}
 
-func LoadGlobalOrEmpty(_ context.Context, fsys FS, path string) (*Global, error) {
+func LoadGlobalOrEmpty(fsys FS, path string) (*Global, error) {
 	data, err := fsys.ReadFile(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return &Global{}, nil
@@ -46,7 +45,7 @@ func LoadGlobalOrEmpty(_ context.Context, fsys FS, path string) (*Global, error)
 	return &g, nil
 }
 
-func (g *Global) Save(_ context.Context, fsys FS, path string) error {
+func (g *Global) Save(fsys FS, path string) error {
 	dir := filepath.Dir(path)
 	if err := fsys.MkdirAll(dir, 0o700); err != nil {
 		return err
@@ -158,13 +157,13 @@ type projectLocal struct {
 	DeveloperID string `json:"developerId"`
 }
 
-func Load(ctx context.Context, fsys FS, opts LoadOptions) (*Resolved, error) {
+func Load(fsys FS, opts LoadOptions) (*Resolved, error) {
 	if opts.HomeDir == "" {
 		return nil, fmt.Errorf("config: LoadOptions.HomeDir is required")
 	}
 	r := &Resolved{GlobalPath: opts.GlobalPath}
 
-	g, err := LoadGlobalOrEmpty(ctx, fsys, opts.GlobalPath)
+	g, err := LoadGlobalOrEmpty(fsys, opts.GlobalPath)
 	if err != nil {
 		return nil, err
 	}
@@ -246,7 +245,7 @@ func foreignProject(fsys FS, gplayDir, startDir string) (bool, error) {
 	return !ok || startOwner != owner, nil
 }
 
-func LoadFromEnv(ctx context.Context, fsys FS, globalPath string) (*Resolved, error) {
+func LoadFromEnv(fsys FS, globalPath string) (*Resolved, error) {
 	cwd, err := fsys.Getwd()
 	if err != nil {
 		return nil, err
@@ -255,7 +254,7 @@ func LoadFromEnv(ctx context.Context, fsys FS, globalPath string) (*Resolved, er
 	if err != nil {
 		return nil, err
 	}
-	return Load(ctx, fsys, LoadOptions{GlobalPath: globalPath, StartDir: cwd, HomeDir: home})
+	return Load(fsys, LoadOptions{GlobalPath: globalPath, StartDir: cwd, HomeDir: home})
 }
 
 func readProjectShared(fsys FS, path string) (*projectShared, error) {

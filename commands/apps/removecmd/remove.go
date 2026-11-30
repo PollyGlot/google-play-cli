@@ -2,10 +2,10 @@ package removecmd
 
 import (
 	"fmt"
-	"strings"
 
 	"github.com/spf13/cobra"
 
+	"github.com/PollyGlot/google-play-cli/commands/apps/appscmd"
 	"github.com/PollyGlot/google-play-cli/internal/apps/registry"
 	"github.com/PollyGlot/google-play-cli/internal/config"
 	"github.com/PollyGlot/google-play-cli/internal/exit"
@@ -22,13 +22,8 @@ type authError struct{ msg string }
 func (e *authError) Error() string { return e.msg }
 func (e *authError) ExitCode() int { return 10 }
 
-type validationError struct{ msg string }
-
-func (e *validationError) Error() string { return e.msg }
-func (e *validationError) ExitCode() int { return 20 }
-
 func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
-	if err := validatePackage(in.Package); err != nil {
+	if err := appscmd.ValidatePackage("apps remove", in.Package); err != nil {
 		return nil, err
 	}
 	if rc.AccountName == "" {
@@ -41,11 +36,11 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 		return nil, kernel.NoAccountError()
 	}
 
-	g, err := config.LoadGlobalOrEmpty(rc.Ctx, fsOrDefault(rc), rc.ConfigPath)
+	g, err := config.LoadGlobalOrEmpty(fsOrDefault(rc), rc.ConfigPath)
 	if err != nil {
 		return nil, err
 	}
-	if !accountInGlobal(g, rc.AccountName) {
+	if !appscmd.AccountIn(g.Accounts, rc.AccountName) {
 		return nil, &authError{msg: fmt.Sprintf(
 			"apps remove: Account %q is not in the global config (keystore-only Accounts are unsupported); run `gplay auth login` to register it",
 			rc.AccountName,
@@ -56,7 +51,7 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 		return nil, nil
 	}
 	_ = registry.Remove(&g.Accounts, rc.AccountName, in.Package)
-	if err := g.Save(rc.Ctx, fsOrDefault(rc), rc.ConfigPath); err != nil {
+	if err := g.Save(fsOrDefault(rc), rc.ConfigPath); err != nil {
 		return nil, err
 	}
 	rc.Confirmf("removed %q from Account %q", in.Package, rc.AccountName)
@@ -68,30 +63,11 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 	return nil, nil
 }
 
-func validatePackage(pkg string) error {
-	if pkg == "" {
-		return &exit.UsageError{Msg: "apps remove: <package> argument is required"}
-	}
-	if !strings.Contains(pkg, ".") {
-		return &validationError{msg: fmt.Sprintf("apps remove: %q is not a valid Android package name (must contain a dot, e.g. com.example.myapp)", pkg)}
-	}
-	return nil
-}
-
 func fsOrDefault(rc *kernel.RunContext) config.FS {
 	if rc.FS != nil {
 		return rc.FS
 	}
 	return config.OSFS{}
-}
-
-func accountInGlobal(g *config.Global, name string) bool {
-	for _, a := range g.Accounts {
-		if a.Name == name {
-			return true
-		}
-	}
-	return false
 }
 
 func NewCommand(boot kernel.Boot) *cobra.Command {

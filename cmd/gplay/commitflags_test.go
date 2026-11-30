@@ -11,30 +11,31 @@ import (
 )
 
 func TestCommitFlags_onEveryEditCommittingLeaf(t *testing.T) {
-	committing := [][]string{
-		{"edits", "commit"},
-		{"releases", "upload"},
-		{"releases", "promote"},
-		{"releases", "rollout"},
-		{"releases", "halt"},
-		{"releases", "resume"},
-		{"releases", "complete"},
-		{"releases", "mappings", "upload"},
-		{"releases", "expansion-files", "upload"},
-		{"releases", "expansion-files", "set"},
-		{"tracks", "create"},
-		{"testers", "set"},
-		{"apps", "details", "set"},
-		{"metadata", "apply"},
-		{"metadata", "images", "apply"},
+	committing := []string{
+		"edits commit",
+		"releases upload",
+		"releases promote",
+		"releases rollout",
+		"releases halt",
+		"releases resume",
+		"releases complete",
+		"releases mappings upload",
+		"releases expansion-files upload",
+		"releases expansion-files set",
+		"tracks create",
+		"testers set",
+		"apps details set",
+		"metadata apply",
+		"metadata images apply",
 	}
 	root := newRootCmd(kernel.Boot{ConfigPath: "/tmp/x", KeystoreRoot: "/tmp/x"})
 
 	listed := map[string]bool{}
-	for _, path := range committing {
+	for _, leaf := range committing {
+		path := strings.Fields(leaf)
 		cmd, _, err := root.Find(path)
 		if err != nil || cmd == nil || cmd.Name() != path[len(path)-1] {
-			t.Errorf("%v resolves to no leaf (renamed or removed?)", path)
+			t.Errorf("%q resolves to no leaf (renamed or removed?)", leaf)
 			continue
 		}
 		listed[cmd.CommandPath()] = true

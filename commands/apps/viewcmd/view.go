@@ -4,10 +4,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"strings"
 
 	"github.com/spf13/cobra"
 
+	"github.com/PollyGlot/google-play-cli/commands/apps/appscmd"
 	"github.com/PollyGlot/google-play-cli/internal/kernel"
 	"github.com/PollyGlot/google-play-cli/internal/output"
 	"github.com/PollyGlot/google-play-cli/internal/play/details"
@@ -15,18 +15,6 @@ import (
 
 type Input struct {
 	Package string
-}
-
-type validationError struct{ msg string }
-
-func (e *validationError) Error() string { return e.msg }
-func (e *validationError) ExitCode() int { return 20 }
-
-func validatePackage(pkg string) error {
-	if !strings.Contains(pkg, ".") {
-		return &validationError{msg: fmt.Sprintf("apps view: %q is not a valid Android package name (must contain a dot, e.g. com.example.myapp)", pkg)}
-	}
-	return nil
 }
 
 type Payload struct {
@@ -89,7 +77,7 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := validatePackage(pkg); err != nil {
+	if err := appscmd.ValidatePackage("apps view", pkg); err != nil {
 		return nil, err
 	}
 

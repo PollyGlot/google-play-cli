@@ -140,14 +140,14 @@ func signedSAJSON(t *testing.T) []byte {
 
 func seedActiveAccount(t *testing.T, boot kernel.Boot, saBytes []byte) {
 	t.Helper()
-	be, _, err := keystore.Select(context.Background(), keystore.SelectOptions{
+	be, _, err := keystore.Select(keystore.SelectOptions{
 		Keyring:  boot.Keyring,
 		FileRoot: boot.KeystoreRoot,
 	})
 	if err != nil {
 		t.Fatalf("keystore.Select: %v", err)
 	}
-	if err := be.Save(context.Background(), "playci", saBytes); err != nil {
+	if err := be.Save("playci", saBytes); err != nil {
 		t.Fatalf("keystore.Save: %v", err)
 	}
 	cfg := &config.Global{}
@@ -155,7 +155,7 @@ func seedActiveAccount(t *testing.T, boot kernel.Boot, saBytes []byte) {
 	if err := cfg.SetActive("playci"); err != nil {
 		t.Fatalf("SetActive: %v", err)
 	}
-	if err := cfg.Save(context.Background(), config.OSFS{}, boot.ConfigPath); err != nil {
+	if err := cfg.Save(config.OSFS{}, boot.ConfigPath); err != nil {
 		t.Fatalf("cfg.Save: %v", err)
 	}
 }
@@ -281,17 +281,17 @@ func TestDoctor_markdownOutput_emitsTaskList(t *testing.T) {
 func TestDoctor_markdownOutput_failingCheckAndSkipped(t *testing.T) {
 	boot := newBoot(t)
 	bad := []byte(`{"type":"service_account","client_email":"","private_key":"","token_uri":""}`)
-	be, _, err := keystore.Select(context.Background(), keystore.SelectOptions{Keyring: boot.Keyring, FileRoot: boot.KeystoreRoot})
+	be, _, err := keystore.Select(keystore.SelectOptions{Keyring: boot.Keyring, FileRoot: boot.KeystoreRoot})
 	if err != nil {
 		t.Fatalf("Select: %v", err)
 	}
-	if err := be.Save(context.Background(), "playci", bad); err != nil {
+	if err := be.Save("playci", bad); err != nil {
 		t.Fatalf("Save: %v", err)
 	}
 	cfg := &config.Global{}
 	cfg.AddAccount("playci")
 	_ = cfg.SetActive("playci")
-	_ = cfg.Save(context.Background(), config.OSFS{}, boot.ConfigPath)
+	_ = cfg.Save(config.OSFS{}, boot.ConfigPath)
 
 	var stdout, stderr bytes.Buffer
 	runErr := runCmd(t, boot, ctxWithRT(successRT()), &stdout, &stderr, "--output", "markdown")
@@ -329,14 +329,14 @@ func TestDoctor_unknownOutput_returnsErrorMentioningValidSet(t *testing.T) {
 func TestDoctor_malformedSA_failsCheck1_skipsRest(t *testing.T) {
 	boot := newBoot(t)
 	bad := []byte(`{"type":"service_account","client_email":"","private_key":"","token_uri":""}`)
-	be, _, err := keystore.Select(context.Background(), keystore.SelectOptions{
+	be, _, err := keystore.Select(keystore.SelectOptions{
 		Keyring:  boot.Keyring,
 		FileRoot: boot.KeystoreRoot,
 	})
 	if err != nil {
 		t.Fatalf("Select: %v", err)
 	}
-	if err := be.Save(context.Background(), "playci", bad); err != nil {
+	if err := be.Save("playci", bad); err != nil {
 		t.Fatalf("keystore.Save: %v", err)
 	}
 	cfg := &config.Global{}
@@ -344,7 +344,7 @@ func TestDoctor_malformedSA_failsCheck1_skipsRest(t *testing.T) {
 	if err := cfg.SetActive("playci"); err != nil {
 		t.Fatalf("SetActive: %v", err)
 	}
-	if err := cfg.Save(context.Background(), config.OSFS{}, boot.ConfigPath); err != nil {
+	if err := cfg.Save(config.OSFS{}, boot.ConfigPath); err != nil {
 		t.Fatalf("cfg.Save: %v", err)
 	}
 
@@ -396,14 +396,14 @@ func TestDoctor_jsonOutput_passesThroughCheckResults(t *testing.T) {
 func TestDoctor_jsonOutput_failingCheck_includesSkippedRest(t *testing.T) {
 	boot := newBoot(t)
 	bad := []byte(`{"type":"service_account","client_email":"","private_key":"","token_uri":""}`)
-	be, _, err := keystore.Select(context.Background(), keystore.SelectOptions{
+	be, _, err := keystore.Select(keystore.SelectOptions{
 		Keyring:  boot.Keyring,
 		FileRoot: boot.KeystoreRoot,
 	})
 	if err != nil {
 		t.Fatalf("Select: %v", err)
 	}
-	if err := be.Save(context.Background(), "playci", bad); err != nil {
+	if err := be.Save("playci", bad); err != nil {
 		t.Fatalf("keystore.Save: %v", err)
 	}
 	cfg := &config.Global{}
@@ -411,7 +411,7 @@ func TestDoctor_jsonOutput_failingCheck_includesSkippedRest(t *testing.T) {
 	if err := cfg.SetActive("playci"); err != nil {
 		t.Fatalf("SetActive: %v", err)
 	}
-	if err := cfg.Save(context.Background(), config.OSFS{}, boot.ConfigPath); err != nil {
+	if err := cfg.Save(config.OSFS{}, boot.ConfigPath); err != nil {
 		t.Fatalf("cfg.Save: %v", err)
 	}
 

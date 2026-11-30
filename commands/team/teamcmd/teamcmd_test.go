@@ -17,7 +17,7 @@ func rcWithAccount(t *testing.T, accountName, existingDevID string) (*kernel.Run
 	dir := t.TempDir()
 	cfgPath := filepath.Join(dir, "config.json")
 	g := &config.Global{Accounts: []config.Account{{Name: accountName, Active: true, DeveloperID: existingDevID}}}
-	if err := g.Save(context.Background(), config.OSFS{}, cfgPath); err != nil {
+	if err := g.Save(config.OSFS{}, cfgPath); err != nil {
 		t.Fatalf("seed config: %v", err)
 	}
 	rc := kernel.NewForTest(context.Background(), kernel.Boot{ConfigPath: cfgPath}, kernel.Inputs{})
@@ -31,7 +31,7 @@ func rcWithAccount(t *testing.T, accountName, existingDevID string) (*kernel.Run
 
 func devIDOnDisk(t *testing.T, cfgPath, accountName string) string {
 	t.Helper()
-	g, err := config.LoadGlobalOrEmpty(context.Background(), config.OSFS{}, cfgPath)
+	g, err := config.LoadGlobalOrEmpty(config.OSFS{}, cfgPath)
 	if err != nil {
 		t.Fatalf("reload config: %v", err)
 	}

@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"context"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -36,7 +35,7 @@ func seedAppsRemoveGlobal(t *testing.T, packages []string) string {
 	g := &config.Global{Accounts: []config.Account{
 		{Name: "playci", Active: true, Packages: packages},
 	}}
-	if err := g.Save(context.Background(), config.OSFS{}, cfgPath); err != nil {
+	if err := g.Save(config.OSFS{}, cfgPath); err != nil {
 		t.Fatalf("seed Save: %v", err)
 	}
 	return cfgPath
@@ -112,7 +111,7 @@ func TestAppsRemove_malformedInlineCredential_exits10NoMutation(t *testing.T) {
 	if out := stdout.String(); !strings.Contains(out, `"exitCode": 10`) {
 		t.Errorf("json hard-error path should emit the exit-10 error envelope; got %q", out)
 	}
-	g, lerr := config.LoadGlobalOrEmpty(context.Background(), config.OSFS{}, cfgPath)
+	g, lerr := config.LoadGlobalOrEmpty(config.OSFS{}, cfgPath)
 	if lerr != nil {
 		t.Fatalf("reload: %v", lerr)
 	}

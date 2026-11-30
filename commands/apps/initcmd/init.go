@@ -57,7 +57,7 @@ func run(cmd *cobra.Command, opts Options, pkg string) error {
 	if err != nil {
 		return err
 	}
-	if err := config.Init(cmd.Context(), config.OSFS{}, repoRoot, home, pkg); err != nil {
+	if err := config.Init(config.OSFS{}, repoRoot, home, pkg); err != nil {
 		return err
 	}
 	log := kernel.LoggerFor(cmd)

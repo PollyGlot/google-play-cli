@@ -9,6 +9,7 @@ import (
 	"errors"
 	"net/http"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
@@ -39,6 +40,7 @@ type customRT struct {
 	calls     []string
 	tokenHits int
 	uploadURL string
+	initBody  []byte
 }
 
 func (r *customRT) serve(req *http.Request) (*http.Response, error) {
@@ -52,6 +54,7 @@ func (r *customRT) serve(req *http.Request) (*http.Response, error) {
 	r.calls = append(r.calls, req.Method+" "+req.URL.Path)
 	if req.Method == http.MethodPost && strings.Contains(req.URL.Host, "playcustomapp") {
 		r.uploadURL = req.URL.String()
+		r.initBody = testkit.ReadBody(req)
 		status := r.status
 		if status == 0 {
 			status = 200
@@ -305,17 +308,19 @@ func TestRun_organizations_threadedToRequest(t *testing.T) {
 	rc, _ := newRC(t, rt)
 
 	in := validInput(writeArtifact(t, "app.aab"))
-	in.Organizations = []string{"org-1", "org-2"}
-	r, err := createcmd.Run(rc, in)
-	if err != nil {
+	in.Organizations = []string{"org-1", " ", "org-2"}
+	if _, err := createcmd.Run(rc, in); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
-	var jsonOut bytes.Buffer
-	if err := r.Renderers().JSON(&jsonOut); err != nil {
-		t.Fatalf("JSON render: %v", err)
+	var meta struct {
+		Organizations []map[string]string `json:"organizations"`
 	}
-	if rt.uploadURL == "" {
-		t.Errorf("expected an upload POST; calls=%v", rt.calls)
+	if err := json.Unmarshal(rt.initBody, &meta); err != nil {
+		t.Fatalf("initiate body %q: %v", rt.initBody, err)
+	}
+	want := []map[string]string{{"organizationId": "org-1"}, {"organizationId": "org-2"}}
+	if !reflect.DeepEqual(meta.Organizations, want) {
+		t.Errorf("initiate body organizations = %v, want %v; body=%s", meta.Organizations, want, rt.initBody)
 	}
 }
 

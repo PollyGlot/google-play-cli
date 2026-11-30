@@ -3,7 +3,6 @@
 package config_test
 
 import (
-	"context"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -44,7 +43,7 @@ func TestLoad_foreignProjectDir_isNotAdopted(t *testing.T) {
 	gplayDir := filepath.Dir(f.sharedPath)
 	fsys := ownersFS{owners: map[string]int{gplayDir: os.Geteuid() + 1}}
 
-	r, err := config.Load(context.Background(), fsys, f.loadOpts())
+	r, err := config.Load(fsys, f.loadOpts())
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
@@ -71,7 +70,7 @@ func TestLoad_projectDirOwnedLikeTheWorkingDir_isAdopted(t *testing.T) {
 	host := os.Geteuid() + 1
 	fsys := ownersFS{owners: map[string]int{filepath.Dir(f.sharedPath): host, f.cwd: host}}
 
-	r, err := config.Load(context.Background(), fsys, f.loadOpts())
+	r, err := config.Load(fsys, f.loadOpts())
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
@@ -88,7 +87,7 @@ func TestLoad_worldWritableProjectDir_isNotAdopted(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	r, err := config.Load(context.Background(), config.OSFS{}, f.loadOpts())
+	r, err := config.Load(config.OSFS{}, f.loadOpts())
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
