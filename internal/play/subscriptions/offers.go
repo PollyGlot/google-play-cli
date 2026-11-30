@@ -96,7 +96,7 @@ func CreateOffer(ctx context.Context, hc *http.Client, pkg, productID, basePlanI
 	q.Set("regionsVersion.version", regionsVersion)
 	return api.Do(ctx, hc, api.Call{
 		Method: mOffersCreate, Op: opOffersCreate, Target: pkg,
-		Params: offerScope(pkg, productID, basePlanID),
+		Params: basePlanScope(pkg, productID, basePlanID),
 		Query:  q,
 		Body:   body,
 	})
@@ -128,13 +128,13 @@ func SetBasePlanState(ctx context.Context, hc *http.Client, pkg, productID, base
 	if activate {
 		m, op = mBasePlanActivate, opBasePlanActivate
 	}
-	return postState(ctx, hc, m, op, pkg, offerScope(pkg, productID, basePlanID), lt)
+	return postState(ctx, hc, m, op, pkg, basePlanScope(pkg, productID, basePlanID), lt)
 }
 
 func DeleteBasePlan(ctx context.Context, hc *http.Client, pkg, productID, basePlanID string) error {
 	_, err := api.Do(ctx, hc, api.Call{
 		Method: mBasePlanDelete, Op: opBasePlanDelete, Target: pkg,
-		Params: offerScope(pkg, productID, basePlanID),
+		Params: basePlanScope(pkg, productID, basePlanID),
 	})
 	return err
 }
@@ -170,16 +170,18 @@ type MigrateBasePlanPricesRequest struct {
 func MigrateBasePlanPrices(ctx context.Context, hc *http.Client, pkg, productID, basePlanID string, request MigrateBasePlanPricesRequest) (json.RawMessage, error) {
 	return api.Do(ctx, hc, api.Call{
 		Method: mMigratePrices, Op: opMigratePrices, Target: pkg,
-		Params: offerScope(pkg, productID, basePlanID),
+		Params: basePlanScope(pkg, productID, basePlanID),
 		Body:   request,
 	})
 }
 
-func offerScope(pkg, productID, basePlanID string, offerID ...string) map[string]string {
-	p := map[string]string{"packageName": pkg, "productId": productID, "basePlanId": basePlanID}
-	if len(offerID) == 1 {
-		p["offerId"] = offerID[0]
-	}
+func basePlanScope(pkg, productID, basePlanID string) map[string]string {
+	return map[string]string{"packageName": pkg, "productId": productID, "basePlanId": basePlanID}
+}
+
+func offerScope(pkg, productID, basePlanID, offerID string) map[string]string {
+	p := basePlanScope(pkg, productID, basePlanID)
+	p["offerId"] = offerID
 	return p
 }
 

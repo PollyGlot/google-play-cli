@@ -6,19 +6,11 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/PollyGlot/google-play-cli/internal/discovery"
 	"github.com/PollyGlot/google-play-cli/internal/schemaindex"
 )
 
-var (
-	snapshotPaths = []string{
-		filepath.Join("..", "..", "docs", "discovery", "androidpublisher_v3.json"),
-		filepath.Join("..", "..", "docs", "discovery", "playdeveloperreporting_v1beta1.json"),
-		filepath.Join("..", "..", "docs", "discovery", "gamesConfiguration_v1configuration.json"),
-		filepath.Join("..", "..", "docs", "discovery", "playcustomapp_v1.json"),
-		filepath.Join("..", "..", "docs", "discovery", "gamesManagement_v1management.json"),
-	}
-	indexPath = filepath.Join("schema_index.json")
-)
+var indexPath = filepath.Join("schema_index.json")
 
 const methodFloor = 120
 
@@ -35,7 +27,9 @@ var sentinelMethods = []string{
 
 func TestEmbeddedIndexMatchesSnapshot(t *testing.T) {
 	var snapshots [][]byte
-	for _, p := range snapshotPaths {
+	docsDir := filepath.Join("..", "..", "docs", "discovery")
+	for _, svc := range discovery.Services {
+		p := filepath.Join(docsDir, svc.SnapshotFilename())
 		snap, err := os.ReadFile(p)
 		if err != nil {
 			t.Fatalf("read snapshot %s: %v (run `make discovery-update`)", p, err)
