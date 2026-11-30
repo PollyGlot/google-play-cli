@@ -1,6 +1,8 @@
 package batch
 
 import (
+	"encoding/csv"
+	"errors"
 	"strings"
 	"testing"
 )
@@ -25,6 +27,10 @@ func FuzzParse(f *testing.F) {
 	f.Fuzz(func(t *testing.T, in string) {
 		lines := Parse(strings.NewReader(in))
 		for _, ln := range lines {
+			var pe *csv.ParseError
+			if errors.As(ln.Err, &pe) {
+				t.Errorf("Parse(%q) raised a csv.ParseError, which LazyQuotes and FieldsPerRecord = -1 rule out: %v", in, ln.Err)
+			}
 			if ln.Err != nil {
 				continue
 			}

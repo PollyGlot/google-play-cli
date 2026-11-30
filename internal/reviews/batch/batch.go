@@ -33,7 +33,7 @@ func Parse(r io.Reader) []Line {
 			break
 		}
 		if err != nil {
-			lines = append(lines, Line{Num: parseErrLine(err), Err: err})
+			lines = append(lines, Line{Err: err})
 			continue
 		}
 		num, _ := cr.FieldPos(0)
@@ -56,12 +56,4 @@ func Parse(r io.Reader) []Line {
 		lines = append(lines, Line{Num: num, Record: Record{ReviewID: id, Reply: rec[1]}})
 	}
 	return lines
-}
-
-func parseErrLine(err error) int {
-	var pe *csv.ParseError
-	if errors.As(err, &pe) {
-		return pe.Line
-	}
-	return 0
 }

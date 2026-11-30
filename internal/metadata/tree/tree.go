@@ -172,13 +172,9 @@ func Write(dir string, tr listing.Tree) error {
 		if err := osMkdirAll(localeDir, dirPerm); err != nil {
 			return err
 		}
-		for _, f := range listing.Fields() {
-			v, managed := l.Get(f)
+		for _, spec := range listing.Specs() {
+			v, managed := l.Get(spec.Field)
 			if !managed {
-				continue
-			}
-			spec, ok := listing.SpecOf(f)
-			if !ok {
 				continue
 			}
 			var b []byte
