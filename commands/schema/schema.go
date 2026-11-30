@@ -297,8 +297,8 @@ func (p Payload) renderRefSchema(w io.Writer, f renderFormat, label, name string
 	if _, err := fmt.Fprintf(w, "\n%s\n", label); err != nil {
 		return err
 	}
-	s, ok := p.Index.Schemas[name]
-	if !ok || len(s.Properties) == 0 {
+	s := p.Index.Schemas[name]
+	if len(s.Properties) == 0 {
 		return nil
 	}
 	shown[name] = true

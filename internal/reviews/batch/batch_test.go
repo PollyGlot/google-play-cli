@@ -1,8 +1,10 @@
 package batch
 
 import (
+	"errors"
 	"strings"
 	"testing"
+	"testing/iotest"
 )
 
 func TestParse_records(t *testing.T) {
@@ -133,5 +135,18 @@ func TestParse_leadingUnterminatedQuoteAbsorbsRest(t *testing.T) {
 	}
 	if !strings.Contains(lines[0].Record.Reply, "r2") {
 		t.Errorf("the absorbed reply should contain the following rows verbatim, got %q", lines[0].Record.Reply)
+	}
+}
+
+func TestParse_readFailure_isALineWithoutNumber(t *testing.T) {
+	lines := Parse(iotest.TimeoutReader(strings.NewReader("r1\thi\n")))
+	if len(lines) != 2 {
+		t.Fatalf("got %d lines, want the record then the read failure: %+v", len(lines), lines)
+	}
+	if lines[0].Err != nil || lines[0].Record != (Record{"r1", "hi"}) {
+		t.Errorf("line 0 = %+v, want the r1 record", lines[0])
+	}
+	if !errors.Is(lines[1].Err, iotest.ErrTimeout) || lines[1].Num != 0 {
+		t.Errorf("line 1 = %+v, want Num 0 and the reader's error", lines[1])
 	}
 }

@@ -21,6 +21,23 @@ func TestEmbeddedCarriesBothServices(t *testing.T) {
 	}
 }
 
+func TestEmbeddedMethodBodiesNameIndexedSchemas(t *testing.T) {
+	idx, err := schemaindex.Embedded()
+	if err != nil {
+		t.Fatalf("Embedded: %v", err)
+	}
+	for id, m := range idx.Methods {
+		for _, name := range []string{m.Request, m.Response} {
+			if name == "" {
+				continue
+			}
+			if _, ok := idx.Schemas[name]; !ok {
+				t.Errorf("method %q names schema %q, which the index does not carry", id, name)
+			}
+		}
+	}
+}
+
 func TestRenderAllMergesServices(t *testing.T) {
 	a := []byte(`{"name":"svca","version":"v1","revision":"1","resources":{"r":{"methods":{"get":{"id":"svca.r.get","httpMethod":"GET","flatPath":"v1/a"}}}},"schemas":{"A":{"properties":{"x":{"type":"string"}}}}}`)
 	b := []byte(`{"name":"svcb","version":"v2","revision":"2","resources":{"r":{"methods":{"list":{"id":"svcb.r.list","httpMethod":"GET","flatPath":"v2/b"}}}},"schemas":{"B":{"properties":{"y":{"type":"string"}}}}}`)

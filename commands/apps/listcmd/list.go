@@ -34,9 +34,6 @@ func (e *authError) Error() string { return e.msg }
 func (e *authError) ExitCode() int { return 10 }
 
 func Run(rc *kernel.RunContext, _ Input) (output.Renderable, error) {
-	if rc.Resolved == nil {
-		return nil, &authError{msg: "apps list: no resolved config; run `gplay auth login` to register an Account"}
-	}
 	account := rc.AccountName
 	if account == "" {
 		if err := rc.EnsureAccount(); err != nil {

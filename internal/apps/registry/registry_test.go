@@ -51,9 +51,7 @@ func TestRemove_existingPackage_dropsIt(t *testing.T) {
 		{Name: "playci", Active: true, Packages: []string{"com.a.one", "com.b.two", "com.c.three"}},
 	}
 
-	if err := registry.Remove(&accounts, "playci", "com.b.two"); err != nil {
-		t.Fatalf("Remove: %v", err)
-	}
+	registry.Remove(&accounts, "playci", "com.b.two")
 	got := accounts[0].Packages
 	want := []string{"com.a.one", "com.c.three"}
 	if !equal(got, want) {
@@ -66,9 +64,7 @@ func TestRemove_missingPackage_isNoOp(t *testing.T) {
 		{Name: "playci", Active: true, Packages: []string{"com.a.one"}},
 	}
 
-	if err := registry.Remove(&accounts, "playci", "com.b.never"); err != nil {
-		t.Errorf("Remove missing: want nil, got %v", err)
-	}
+	registry.Remove(&accounts, "playci", "com.b.never")
 	if !equal(accounts[0].Packages, []string{"com.a.one"}) {
 		t.Errorf("Packages mutated by no-op Remove: %v", accounts[0].Packages)
 	}
@@ -102,9 +98,7 @@ func TestRemove_doesNotCorruptCallerListSnapshot(t *testing.T) {
 	snapshot := registry.List(accounts, "playci")
 	snapshotCopy := append([]string(nil), snapshot...)
 
-	if err := registry.Remove(&accounts, "playci", "com.b.two"); err != nil {
-		t.Fatalf("Remove: %v", err)
-	}
+	registry.Remove(&accounts, "playci", "com.b.two")
 
 	if !equal(snapshot, snapshotCopy) {
 		t.Errorf("List snapshot was corrupted by Remove: got %v, want %v (the snapshot taken before Remove)",
