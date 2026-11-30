@@ -144,7 +144,7 @@ jobs:
       # token (a ruleset bypass actor that can auto-merge), and setup-go's
       # cache is main-scoped, i.e. writable by any workflow that runs on main.
       # A poisoned entry restored here would run next to that token.
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
           cache: false
