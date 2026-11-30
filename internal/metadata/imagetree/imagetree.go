@@ -179,7 +179,7 @@ func writeSingular(root, imgDir string, ty images.Type, data blob) error {
 		return err
 	}
 	for _, e := range entries {
-		if stem, ext := splitExt(e.Name()); e.IsDir() || stem != string(ty) || !recognizedExts[ext] {
+		if stem, ext := splitExt(e.Name()); e.IsDir() || e.Name() == name || stem != string(ty) || !recognizedExts[ext] {
 			continue
 		}
 		if info, err := e.Info(); err == nil && os.SameFile(info, written) {
