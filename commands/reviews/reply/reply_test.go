@@ -448,3 +448,20 @@ func TestRun_batch_readError_usageErrorAndNoStdout(t *testing.T) {
 		t.Errorf("stdout must stay empty when the batch cannot be read; got %q", stdout.String())
 	}
 }
+
+func TestRun_batch_directory_exit2NamingPath(t *testing.T) {
+	rt := &replyRT{t: t}
+	rc, stdout, _ := newRC(t, testkit.RoundTripFunc(rt.serve), output.FormatJSON, nil)
+
+	dir := t.TempDir()
+	err := Run(rc, Input{Package: "com.example.app", BatchSet: true, Batch: dir, DryRun: true})
+	if code := exitCodeOf(t, err); code != 2 {
+		t.Errorf("exit = %d, want 2", code)
+	}
+	if !strings.Contains(err.Error(), dir) {
+		t.Errorf("error should name the --batch path %q; got %q", dir, err.Error())
+	}
+	if stdout.Len() != 0 {
+		t.Errorf("stdout must stay empty; got %q", stdout.String())
+	}
+}

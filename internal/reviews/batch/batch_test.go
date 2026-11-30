@@ -2,13 +2,23 @@ package batch
 
 import (
 	"errors"
+	"io"
 	"strings"
 	"testing"
 	"testing/iotest"
 )
 
+func mustParse(t *testing.T, r io.Reader) []Line {
+	t.Helper()
+	lines, err := Parse(r)
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	return lines
+}
+
 func TestParse_records(t *testing.T) {
-	lines := Parse(strings.NewReader("r1\thello\nr2\tworld\n"))
+	lines := mustParse(t, strings.NewReader("r1\thello\nr2\tworld\n"))
 	if len(lines) != 2 {
 		t.Fatalf("got %d lines, want 2: %+v", len(lines), lines)
 	}
@@ -33,7 +43,7 @@ func TestParse_skipsBlankAndComments(t *testing.T) {
 		"   \n" +
 		"# another comment\n" +
 		"r2\tyo\n"
-	lines := Parse(strings.NewReader(in))
+	lines := mustParse(t, strings.NewReader(in))
 	if len(lines) != 2 {
 		t.Fatalf("got %d lines, want 2 (comments + blanks skipped): %+v", len(lines), lines)
 	}
@@ -54,7 +64,7 @@ func TestParse_quoting(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			lines := Parse(strings.NewReader(tc.in))
+			lines := mustParse(t, strings.NewReader(tc.in))
 			if len(lines) != 1 || lines[0].Err != nil {
 				t.Fatalf("got %+v, want one clean record", lines)
 			}
@@ -70,7 +80,7 @@ func TestParse_malformedLineDoesNotAbort(t *testing.T) {
 		"noTabHere\n" +
 		"r2\ta\tb\n" +
 		"r3\tfine\n"
-	lines := Parse(strings.NewReader(in))
+	lines := mustParse(t, strings.NewReader(in))
 	if len(lines) != 4 {
 		t.Fatalf("got %d lines, want 4 (2 ok, 2 malformed): %+v", len(lines), lines)
 	}
@@ -89,14 +99,14 @@ func TestParse_malformedLineDoesNotAbort(t *testing.T) {
 }
 
 func TestParse_emptyReviewID_isMalformed(t *testing.T) {
-	lines := Parse(strings.NewReader("\tjust a reply\n"))
+	lines := mustParse(t, strings.NewReader("\tjust a reply\n"))
 	if len(lines) != 1 || lines[0].Err == nil {
 		t.Fatalf("a line with an empty review-id must be malformed, got %+v", lines)
 	}
 }
 
 func TestParse_emptyReply_isMalformed(t *testing.T) {
-	lines := Parse(strings.NewReader("r1\t\n"))
+	lines := mustParse(t, strings.NewReader("r1\t\n"))
 	if len(lines) != 1 || lines[0].Err == nil {
 		t.Fatalf("a line with an empty reply must be malformed, got %+v", lines)
 	}
@@ -106,7 +116,7 @@ func TestParse_emptyReply_isMalformed(t *testing.T) {
 }
 
 func TestParse_bareQuoteInReplyIsLiteral(t *testing.T) {
-	lines := Parse(strings.NewReader("r1\tHe said \"hi\" please\n"))
+	lines := mustParse(t, strings.NewReader("r1\tHe said \"hi\" please\n"))
 	if len(lines) != 1 || lines[0].Err != nil {
 		t.Fatalf("a bare quote in prose must parse cleanly, got %+v", lines)
 	}
@@ -116,7 +126,7 @@ func TestParse_bareQuoteInReplyIsLiteral(t *testing.T) {
 }
 
 func TestParse_reviewIDIsTrimmed(t *testing.T) {
-	lines := Parse(strings.NewReader("  r1  \tthanks\n"))
+	lines := mustParse(t, strings.NewReader("  r1  \tthanks\n"))
 	if len(lines) != 1 || lines[0].Err != nil {
 		t.Fatalf("got %+v, want one clean record", lines)
 	}
@@ -126,7 +136,7 @@ func TestParse_reviewIDIsTrimmed(t *testing.T) {
 }
 
 func TestParse_leadingUnterminatedQuoteAbsorbsRest(t *testing.T) {
-	lines := Parse(strings.NewReader("r1\t\"oops\nr2\tgood\nr3\tgood\n"))
+	lines := mustParse(t, strings.NewReader("r1\t\"oops\nr2\tgood\nr3\tgood\n"))
 	if len(lines) != 1 {
 		t.Fatalf("a leading unterminated quote folds the rest into one record; got %d lines: %+v", len(lines), lines)
 	}
@@ -138,15 +148,23 @@ func TestParse_leadingUnterminatedQuoteAbsorbsRest(t *testing.T) {
 	}
 }
 
-func TestParse_readFailure_isALineWithoutNumber(t *testing.T) {
-	lines := Parse(iotest.TimeoutReader(strings.NewReader("r1\thi\n")))
-	if len(lines) != 2 {
-		t.Fatalf("got %d lines, want the record then the read failure: %+v", len(lines), lines)
+func TestParse_persistentReadError_endsTheParse(t *testing.T) {
+	errRead := errors.New("device unplugged")
+	lines, err := Parse(iotest.ErrReader(errRead))
+	if !errors.Is(err, errRead) {
+		t.Fatalf("err = %v, want the reader's error", err)
 	}
-	if lines[0].Err != nil || lines[0].Record != (Record{"r1", "hi"}) {
-		t.Errorf("line 0 = %+v, want the r1 record", lines[0])
+	if lines != nil {
+		t.Errorf("lines = %+v, want none once the read fails", lines)
 	}
-	if !errors.Is(lines[1].Err, iotest.ErrTimeout) || lines[1].Num != 0 {
-		t.Errorf("line 1 = %+v, want Num 0 and the reader's error", lines[1])
+}
+
+func TestParse_readErrorAfterRecords_endsTheParse(t *testing.T) {
+	lines, err := Parse(iotest.TimeoutReader(strings.NewReader("r1\thi\n")))
+	if !errors.Is(err, iotest.ErrTimeout) {
+		t.Fatalf("err = %v, want the reader's error", err)
+	}
+	if lines != nil {
+		t.Errorf("lines = %+v, want none: a partial batch is not a batch", lines)
 	}
 }

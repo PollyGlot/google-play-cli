@@ -108,7 +108,10 @@ func runBatch(rc *kernel.RunContext, pkg string, in Input, hc *http.Client) erro
 	}
 	defer closeFn()
 
-	lines := batch.Parse(src)
+	lines, err := batch.Parse(src)
+	if err != nil {
+		return exit.Usagef("cannot read --batch %s: %v", in.Batch, err)
+	}
 	if len(lines) == 0 {
 		return &exit.UsageError{Msg: "batch is empty: no <review-id>\\t<reply> rows found"}
 	}

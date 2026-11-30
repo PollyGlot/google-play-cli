@@ -19,7 +19,7 @@ type Line struct {
 	Err    error
 }
 
-func Parse(r io.Reader) []Line {
+func Parse(r io.Reader) ([]Line, error) {
 	cr := csv.NewReader(r)
 	cr.Comma = '\t'
 	cr.Comment = '#'
@@ -32,9 +32,13 @@ func Parse(r io.Reader) []Line {
 		if errors.Is(err, io.EOF) {
 			break
 		}
-		if err != nil {
+		var pe *csv.ParseError
+		if errors.As(err, &pe) {
 			lines = append(lines, Line{Err: err})
 			continue
+		}
+		if err != nil {
+			return nil, err
 		}
 		num, _ := cr.FieldPos(0)
 		if len(rec) == 1 && strings.TrimSpace(rec[0]) == "" {
@@ -55,5 +59,5 @@ func Parse(r io.Reader) []Line {
 		}
 		lines = append(lines, Line{Num: num, Record: Record{ReviewID: id, Reply: rec[1]}})
 	}
-	return lines
+	return lines, nil
 }
