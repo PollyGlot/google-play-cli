@@ -56,10 +56,7 @@ func matchCommand(idx schemaindex.Index, entries []apiregistry.Entry, in Input) 
 	}
 	verb := strings.ToUpper(strings.TrimSpace(in.Method))
 	for _, id := range methodsCalledBy(entries, normalizeCommand(in.Command)) {
-		m, ok := idx.Methods[id]
-		if !ok {
-			continue
-		}
+		m := idx.Methods[id]
 		if verb != "" && m.HTTPMethod != verb {
 			continue
 		}
