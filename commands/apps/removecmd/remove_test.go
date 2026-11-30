@@ -31,7 +31,7 @@ func newRC(t *testing.T, stderr *bytes.Buffer, packages []string) *kernel.RunCon
 	g := &config.Global{Accounts: []config.Account{
 		{Name: "playci", Active: true, Packages: packages},
 	}}
-	if err := g.Save(ctx, config.OSFS{}, cfgPath); err != nil {
+	if err := g.Save(config.OSFS{}, cfgPath); err != nil {
 		t.Fatalf("seed Save: %v", err)
 	}
 	rc := kernel.NewForTest(ctx, kernel.Boot{ConfigPath: cfgPath, Stderr: stderr}, kernel.Inputs{})
@@ -57,7 +57,7 @@ func TestRun_happyPath_removesAndPersists(t *testing.T) {
 		t.Errorf("remove.Run returned a Renderable; want nil (no payload)")
 	}
 
-	g, err := config.LoadGlobalOrEmpty(rc.Ctx, config.OSFS{}, rc.ConfigPath)
+	g, err := config.LoadGlobalOrEmpty(config.OSFS{}, rc.ConfigPath)
 	if err != nil {
 		t.Fatalf("LoadGlobalOrEmpty: %v", err)
 	}
@@ -80,7 +80,7 @@ func TestRun_emptyPackage_rejectsClientSide(t *testing.T) {
 	if got := exit.For(err); got != 2 {
 		t.Errorf("exit.For = %d, want 2 (CLI misuse); err = %v", got, err)
 	}
-	g, err := config.LoadGlobalOrEmpty(rc.Ctx, config.OSFS{}, rc.ConfigPath)
+	g, err := config.LoadGlobalOrEmpty(config.OSFS{}, rc.ConfigPath)
 	if err != nil {
 		t.Fatalf("LoadGlobalOrEmpty: %v", err)
 	}
@@ -216,7 +216,7 @@ func seedGlobal(t *testing.T, packages []string) string {
 	g := &config.Global{Accounts: []config.Account{
 		{Name: "playci", Active: true, Packages: packages},
 	}}
-	if err := g.Save(context.Background(), config.OSFS{}, cfgPath); err != nil {
+	if err := g.Save(config.OSFS{}, cfgPath); err != nil {
 		t.Fatalf("seed Save: %v", err)
 	}
 	return cfgPath
@@ -288,7 +288,7 @@ func TestRun_packageAbsent_isNoOpWithStderrNote(t *testing.T) {
 	if !strings.Contains(stderr.String(), "not in registry") {
 		t.Errorf("stderr should explain the no-op; got %q", stderr.String())
 	}
-	g, err := config.LoadGlobalOrEmpty(rc.Ctx, config.OSFS{}, rc.ConfigPath)
+	g, err := config.LoadGlobalOrEmpty(config.OSFS{}, rc.ConfigPath)
 	if err != nil {
 		t.Fatalf("LoadGlobalOrEmpty: %v", err)
 	}
@@ -319,7 +319,7 @@ func TestRemove_cobra_malformedInlineCredential_exits10NoMutation(t *testing.T) 
 	if out := stdout.String(); !strings.Contains(out, `"exitCode": 10`) {
 		t.Errorf("json hard-error path should emit the exit-10 error envelope; got %q", out)
 	}
-	g, lerr := config.LoadGlobalOrEmpty(context.Background(), config.OSFS{}, cfgPath)
+	g, lerr := config.LoadGlobalOrEmpty(config.OSFS{}, cfgPath)
 	if lerr != nil {
 		t.Fatalf("reload: %v", lerr)
 	}

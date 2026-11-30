@@ -45,14 +45,14 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := be.Save(rc.Ctx, name, sa.Raw); err != nil {
+	if err := be.Save(name, sa.Raw); err != nil {
 		return nil, err
 	}
 	if fb, ok := be.(*keystore.FileBackend); ok {
 		keystore.WarnFileFallback(rc.Stderr, fb.Path(name))
 	}
 
-	cfg, err := config.LoadGlobalOrEmpty(rc.Ctx, rc.FS, rc.ConfigPath)
+	cfg, err := config.LoadGlobalOrEmpty(rc.FS, rc.ConfigPath)
 	if err != nil {
 		return nil, err
 	}
@@ -67,7 +67,7 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 			return nil, err
 		}
 	}
-	if err := cfg.Save(rc.Ctx, rc.FS, rc.ConfigPath); err != nil {
+	if err := cfg.Save(rc.FS, rc.ConfigPath); err != nil {
 		return nil, err
 	}
 

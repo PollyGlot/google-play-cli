@@ -35,7 +35,7 @@ func seed(t *testing.T, boot kernel.Boot, names ...string) {
 			t.Fatalf("SetActive: %v", err)
 		}
 	}
-	if err := cfg.Save(context.Background(), config.OSFS{}, boot.ConfigPath); err != nil {
+	if err := cfg.Save(config.OSFS{}, boot.ConfigPath); err != nil {
 		t.Fatalf("cfg.Save: %v", err)
 	}
 }

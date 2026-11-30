@@ -1,7 +1,6 @@
 package config_test
 
 import (
-	"context"
 	"errors"
 	"io/fs"
 	"os"
@@ -29,7 +28,7 @@ func TestGlobal_Save_unresolvableRoot_failsClosed(t *testing.T) {
 
 	g := &config.Global{}
 	g.AddAccount("ci")
-	if err := g.Save(context.Background(), fsys, path); err == nil {
+	if err := g.Save(fsys, path); err == nil {
 		t.Error("Save succeeded although the config directory does not resolve on disk")
 	}
 	if len(fsys.writes) != 0 {
@@ -41,7 +40,7 @@ func TestInit_unresolvableRoot_failsClosed(t *testing.T) {
 	fsys := &unrootedFS{MemFS: configtest.NewMemFS("/", "/home/u")}
 	repo := filepath.Join(t.TempDir(), "missing")
 
-	if err := config.Init(context.Background(), fsys, repo, t.TempDir(), "com.example.app"); err == nil {
+	if err := config.Init(fsys, repo, t.TempDir(), "com.example.app"); err == nil {
 		t.Error("Init succeeded although the repo root does not resolve on disk")
 	}
 	if len(fsys.writes) != 0 {
@@ -64,7 +63,7 @@ func TestGlobal_Save_refusesSymlinkedTmpPath(t *testing.T) {
 
 	g := &config.Global{}
 	g.AddAccount("ci")
-	err := g.Save(context.Background(), config.OSFS{}, path)
+	err := g.Save(config.OSFS{}, path)
 	if err == nil {
 		t.Error("Save accepted a symlinked .tmp staging path")
 	} else {
@@ -93,7 +92,7 @@ func TestGlobal_Save_stillWritesThroughSymlinkedParent(t *testing.T) {
 
 	g := &config.Global{}
 	g.AddAccount("ci")
-	if err := g.Save(context.Background(), config.OSFS{}, path); err != nil {
+	if err := g.Save(config.OSFS{}, path); err != nil {
 		t.Fatalf("Save through a symlinked parent was refused: %v", err)
 	}
 	if _, err := os.Stat(filepath.Join(real, "gplay", "config.json")); err != nil {

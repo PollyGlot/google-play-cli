@@ -1,7 +1,6 @@
 package keystore
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -56,14 +55,14 @@ func NewKeyringBackend(api KeyringAPI, service string) *KeyringBackend {
 	return &KeyringBackend{api: api, service: service}
 }
 
-func (b *KeyringBackend) Save(_ context.Context, name string, data []byte) error {
+func (b *KeyringBackend) Save(name string, data []byte) error {
 	if err := b.api.Set(b.service, name, string(data)); err != nil {
 		return err
 	}
 	return b.addToIndex(name)
 }
 
-func (b *KeyringBackend) Load(_ context.Context, name string) ([]byte, error) {
+func (b *KeyringBackend) Load(name string) ([]byte, error) {
 	v, err := b.api.Get(b.service, name)
 	if err != nil {
 		if errors.Is(err, keyring.ErrNotFound) {
@@ -74,7 +73,7 @@ func (b *KeyringBackend) Load(_ context.Context, name string) ([]byte, error) {
 	return []byte(v), nil
 }
 
-func (b *KeyringBackend) Delete(_ context.Context, name string) error {
+func (b *KeyringBackend) Delete(name string) error {
 	err := b.api.Delete(b.service, name)
 	if err != nil {
 		if errors.Is(err, keyring.ErrNotFound) {
@@ -85,7 +84,7 @@ func (b *KeyringBackend) Delete(_ context.Context, name string) error {
 	return b.removeFromIndex(name)
 }
 
-func (b *KeyringBackend) List(_ context.Context) ([]string, error) {
+func (b *KeyringBackend) List() ([]string, error) {
 	return b.readIndex()
 }
 
@@ -143,7 +142,7 @@ type SelectOptions struct {
 	FileRoot string
 }
 
-func Select(_ context.Context, opts SelectOptions) (Backend, string, error) {
+func Select(opts SelectOptions) (Backend, string, error) {
 	if probeKeyring(opts.Keyring) {
 		return NewKeyringBackend(opts.Keyring, KeyringService), BackendKeyring, nil
 	}

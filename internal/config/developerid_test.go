@@ -1,7 +1,6 @@
 package config_test
 
 import (
-	"context"
 	"strings"
 	"testing"
 
@@ -12,7 +11,7 @@ func TestLoad_activeAccountDeveloperID_isResolved(t *testing.T) {
 	f := newLoadFixture(t)
 	f.writeGlobal(t, `{"accounts":[{"name":"ci","active":true,"developerId":"4900000000000000000"}]}`)
 
-	r, err := config.Load(context.Background(), config.OSFS{}, f.loadOpts())
+	r, err := config.Load(config.OSFS{}, f.loadOpts())
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
@@ -26,7 +25,7 @@ func TestLoad_projectLocalDeveloperID_overridesActiveAccount(t *testing.T) {
 	f.writeGlobal(t, `{"accounts":[{"name":"agency","active":true,"developerId":"111"}]}`)
 	f.writeLocal(t, `{"developerId":"222"}`)
 
-	r, err := config.Load(context.Background(), config.OSFS{}, f.loadOpts())
+	r, err := config.Load(config.OSFS{}, f.loadOpts())
 	if err != nil {
 		t.Fatalf("Load: %v", err)
 	}
@@ -39,7 +38,7 @@ func TestLoad_committedDeveloperID_isRejected(t *testing.T) {
 	f := newLoadFixture(t)
 	f.writeShared(t, `{"package":"com.example.app","developerId":"4900000000000000000"}`)
 
-	_, err := config.Load(context.Background(), config.OSFS{}, f.loadOpts())
+	_, err := config.Load(config.OSFS{}, f.loadOpts())
 	if err == nil {
 		t.Fatal("expected committed developerId to be rejected")
 	}
@@ -51,10 +50,10 @@ func TestLoad_committedDeveloperID_isRejected(t *testing.T) {
 func TestGlobal_developerID_roundTrips(t *testing.T) {
 	g := &config.Global{Accounts: []config.Account{{Name: "a", Active: true}}}
 	f := newLoadFixture(t)
-	if err := g.Save(context.Background(), config.OSFS{}, f.globalPath); err != nil {
+	if err := g.Save(config.OSFS{}, f.globalPath); err != nil {
 		t.Fatalf("Save: %v", err)
 	}
-	loaded, err := config.LoadGlobalOrEmpty(context.Background(), config.OSFS{}, f.globalPath)
+	loaded, err := config.LoadGlobalOrEmpty(config.OSFS{}, f.globalPath)
 	if err != nil {
 		t.Fatalf("LoadGlobalOrEmpty: %v", err)
 	}
@@ -63,10 +62,10 @@ func TestGlobal_developerID_roundTrips(t *testing.T) {
 	}
 
 	loaded.Accounts[0].DeveloperID = "999"
-	if err := loaded.Save(context.Background(), config.OSFS{}, f.globalPath); err != nil {
+	if err := loaded.Save(config.OSFS{}, f.globalPath); err != nil {
 		t.Fatalf("Save: %v", err)
 	}
-	again, err := config.LoadGlobalOrEmpty(context.Background(), config.OSFS{}, f.globalPath)
+	again, err := config.LoadGlobalOrEmpty(config.OSFS{}, f.globalPath)
 	if err != nil {
 		t.Fatalf("LoadGlobalOrEmpty: %v", err)
 	}

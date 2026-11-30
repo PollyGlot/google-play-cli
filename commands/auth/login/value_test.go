@@ -1,7 +1,6 @@
 package login_test
 
 import (
-	"context"
 	"encoding/base64"
 	"strings"
 	"testing"
@@ -36,7 +35,7 @@ func TestLogin_inlineJSON_registersAccount(t *testing.T) {
 	if err := runCmd(t, boot, stdout, stderr, "--service-account", validSAJSON); err != nil {
 		t.Fatalf("Execute: %v", err)
 	}
-	cfg, err := config.LoadGlobalOrEmpty(context.Background(), config.OSFS{}, boot.ConfigPath)
+	cfg, err := config.LoadGlobalOrEmpty(config.OSFS{}, boot.ConfigPath)
 	if err != nil {
 		t.Fatalf("LoadGlobalOrEmpty: %v", err)
 	}

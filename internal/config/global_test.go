@@ -1,7 +1,6 @@
 package config_test
 
 import (
-	"context"
 	"errors"
 	"io/fs"
 	"path/filepath"
@@ -13,19 +12,18 @@ import (
 
 func TestGlobal_addAndSaveLoad_roundTrips(t *testing.T) {
 	fsys := config.OSFS{}
-	ctx := context.Background()
 	path := filepath.Join(t.TempDir(), "cfg", "config.json")
 
-	g, err := config.LoadGlobalOrEmpty(ctx, fsys, path)
+	g, err := config.LoadGlobalOrEmpty(fsys, path)
 	if err != nil {
 		t.Fatalf("LoadGlobalOrEmpty (initial): %v", err)
 	}
 	g.AddAccount("playci")
-	if err := g.Save(ctx, fsys, path); err != nil {
+	if err := g.Save(fsys, path); err != nil {
 		t.Fatalf("Save: %v", err)
 	}
 
-	got, err := config.LoadGlobalOrEmpty(ctx, fsys, path)
+	got, err := config.LoadGlobalOrEmpty(fsys, path)
 	if err != nil {
 		t.Fatalf("LoadGlobalOrEmpty (after save): %v", err)
 	}
@@ -80,7 +78,7 @@ func TestGlobal_setActive_unknownAccount_returnsErr(t *testing.T) {
 func TestGlobal_loadGlobalOrEmpty_missingFile_returnsEmptyGlobal(t *testing.T) {
 	fsys := configtest.NewMemFS("/", "/home/u")
 	missing := "/does/not/exist.json"
-	g, err := config.LoadGlobalOrEmpty(context.Background(), fsys, missing)
+	g, err := config.LoadGlobalOrEmpty(fsys, missing)
 	if err != nil {
 		t.Fatalf("LoadGlobalOrEmpty (missing): %v", err)
 	}
@@ -138,7 +136,7 @@ func TestGlobal_Save_isAtomicViaRename(t *testing.T) {
 	}
 
 	g := &config.Global{Accounts: []config.Account{{Name: "new", Active: true}}}
-	if err := g.Save(context.Background(), fsys, path); err != nil {
+	if err := g.Save(fsys, path); err != nil {
 		t.Fatalf("Save: %v", err)
 	}
 
@@ -162,7 +160,7 @@ func TestGlobal_legacyConfigWithoutPackagesField_loadsCleanly(t *testing.T) {
 		t.Fatalf("WriteFile: %v", err)
 	}
 
-	g, err := config.LoadGlobalOrEmpty(context.Background(), fsys, path)
+	g, err := config.LoadGlobalOrEmpty(fsys, path)
 	if err != nil {
 		t.Fatalf("LoadGlobalOrEmpty: %v", err)
 	}
@@ -173,7 +171,7 @@ func TestGlobal_legacyConfigWithoutPackagesField_loadsCleanly(t *testing.T) {
 		t.Errorf("Packages = %v, want nil for legacy config", g.Accounts[0].Packages)
 	}
 
-	if err := g.Save(context.Background(), fsys, path); err != nil {
+	if err := g.Save(fsys, path); err != nil {
 		t.Fatalf("Save: %v", err)
 	}
 	saved, err := fsys.ReadFile(path)

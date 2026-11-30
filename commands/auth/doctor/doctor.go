@@ -72,7 +72,7 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 		worst = worstFailure(results)
 	}
 	if rc.KeystoreLabel == keystore.BackendKeyring {
-		keystore.WarnStrayFiles(rc.Ctx, rc.Stderr, rc.KeystoreRoot)
+		keystore.WarnStrayFiles(rc.Stderr, rc.KeystoreRoot)
 	}
 
 	for i := range results {
