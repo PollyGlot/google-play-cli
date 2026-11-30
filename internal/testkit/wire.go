@@ -104,10 +104,10 @@ func (w *Wire) serve(rw http.ResponseWriter, r *http.Request) {
 			if status == 0 {
 				status = http.StatusOK
 			}
+			rw.Header().Set("Content-Type", "application/json")
 			for k, v := range c.Reply {
 				rw.Header()[k] = v
 			}
-			rw.Header().Set("Content-Type", "application/json")
 			rw.WriteHeader(status)
 			_, _ = io.WriteString(rw, out)
 			return
