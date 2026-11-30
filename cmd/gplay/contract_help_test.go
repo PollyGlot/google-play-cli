@@ -5,6 +5,7 @@ import (
 	"maps"
 	"reflect"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -21,7 +22,11 @@ func newExampleRoot() *cobra.Command {
 func TestLeafExamples_parse(t *testing.T) {
 	for _, leaf := range runnableLeaves(newExampleRoot()) {
 		key := leafKey(leaf)
-		invocations := exampleInvocations(leaf.Example)
+		invocations, err := exampleInvocations(leaf.Example)
+		if err != nil {
+			t.Errorf("leaf %q Example does not parse: %v", key, err)
+			continue
+		}
 		if leaf.Example != "" && len(invocations) == 0 {
 			t.Errorf("leaf %q Example has no runnable \"gplay ...\" line (only comments or other programs)", key)
 		}
@@ -87,12 +92,16 @@ func subcommand(c *cobra.Command, name string) *cobra.Command {
 	return nil
 }
 
-func exampleInvocations(example string) [][]string {
+func exampleInvocations(example string) ([][]string, error) {
+	runs, err := exampleRuns(example)
+	if err != nil {
+		return nil, err
+	}
 	var out [][]string
-	for _, r := range exampleRuns(example) {
+	for _, r := range runs {
 		out = append(out, r.args)
 	}
-	return out
+	return out, nil
 }
 
 type exampleRun struct {
@@ -102,7 +111,7 @@ type exampleRun struct {
 	unset []string
 }
 
-func exampleRuns(example string) []exampleRun {
+func exampleRuns(example string) ([]exampleRun, error) {
 	var out []exampleRun
 	var logical []string
 	var cur strings.Builder
@@ -124,7 +133,21 @@ func exampleRuns(example string) []exampleRun {
 	}
 	vars := map[string]string{}
 	for _, l := range logical {
-		words := shellWords(l)
+		parsed, err := shellWords(l)
+		if err != nil {
+			return nil, fmt.Errorf("line %q: %w", l, err)
+		}
+		cmdEnd := len(parsed)
+		for i, w := range parsed {
+			if w.op {
+				cmdEnd = i
+				break
+			}
+		}
+		words := make([]string, cmdEnd)
+		for i, w := range parsed[:cmdEnd] {
+			words[i] = w.text
+		}
 		if len(words) > 0 && words[0] == "export" {
 			words = words[1:]
 		}
@@ -149,16 +172,10 @@ func exampleRuns(example string) []exampleRun {
 			name, value, _ := strings.Cut(w, "=")
 			run.env[name] = value
 		}
-		args := words[1:]
-		for i, w := range args {
-			if w == "|" || w == "||" || w == "&&" || w == ";" || strings.HasPrefix(w, ">") || strings.HasPrefix(w, "<") || strings.HasPrefix(w, "2>") {
-				if w == "<" && i+1 < len(args) {
-					run.stdin = args[i+1]
-				}
-				args = args[:i]
-				break
-			}
+		if cmdEnd+1 < len(parsed) && parsed[cmdEnd].text == "<" && !parsed[cmdEnd+1].op {
+			run.stdin = parsed[cmdEnd+1].text
 		}
+		args := words[1:]
 		for i, w := range args {
 			args[i] = shellVar.ReplaceAllStringFunc(w, func(ref string) string {
 				name := strings.Trim(ref, "${}")
@@ -172,18 +189,39 @@ func exampleRuns(example string) []exampleRun {
 		run.args = args
 		out = append(out, run)
 	}
-	return out
+	return out, nil
 }
 
 var (
 	envAssignment = regexp.MustCompile(`^[A-Z_][A-Z0-9_]*=`)
 	shellVar      = regexp.MustCompile(`\$\{?[A-Za-z_][A-Za-z0-9_]*\}?`)
+	shellOperator = regexp.MustCompile(`^(\|\|?|&&?|;|[0-9]?(>>?|<)(&[0-9])?|&>)$`)
 )
 
-func shellWords(line string) []string {
-	var words []string
-	var w strings.Builder
+type shellWord struct {
+	text string
+	op   bool
+}
+
+func shellWords(line string) ([]shellWord, error) {
+	var words []shellWord
+	var w, bare strings.Builder
 	inWord := false
+	flush := func() error {
+		if !inWord {
+			return nil
+		}
+		raw := bare.String()
+		op := raw != "" && raw == w.String() && shellOperator.MatchString(raw)
+		if !op && strings.ContainsAny(raw, "|&;<>") {
+			return fmt.Errorf("word %q mixes a shell operator with other text: put spaces around the operator", w.String())
+		}
+		words = append(words, shellWord{text: w.String(), op: op})
+		w.Reset()
+		bare.Reset()
+		inWord = false
+		return nil
+	}
 	for i := 0; i < len(line); i++ {
 		ch := line[i]
 		switch {
@@ -191,43 +229,48 @@ func shellWords(line string) []string {
 			inWord = true
 			j := strings.IndexByte(line[i+1:], '\'')
 			if j < 0 {
-				w.WriteString(line[i+1:])
-				i = len(line)
-				continue
+				return nil, fmt.Errorf("unterminated single quote at column %d", i+1)
 			}
-			w.WriteString(line[i+1 : i+1+j])
+			quoted := line[i+1 : i+1+j]
+			if strings.Contains(quoted, "$") && !slices.ContainsFunc(words, func(w shellWord) bool { return w.op }) {
+				return nil, fmt.Errorf("'%s' holds a $ inside single quotes, which the shell never expands: use double quotes or drop the $", quoted)
+			}
+			w.WriteString(quoted)
 			i += j + 1
 		case ch == '"':
 			inWord = true
+			open := i
 			for i++; i < len(line) && line[i] != '"'; i++ {
 				if line[i] == '\\' && i+1 < len(line) {
 					i++
 				}
 				w.WriteByte(line[i])
 			}
+			if i >= len(line) {
+				return nil, fmt.Errorf("unterminated double quote at column %d", open+1)
+			}
 		case ch == '\\' && i+1 < len(line):
 			inWord = true
 			i++
 			w.WriteByte(line[i])
 		case ch == ' ' || ch == '\t':
-			if inWord {
-				words = append(words, w.String())
-				w.Reset()
-				inWord = false
+			if err := flush(); err != nil {
+				return nil, err
 			}
 		default:
 			inWord = true
 			w.WriteByte(ch)
+			bare.WriteByte(ch)
 		}
 	}
-	if inWord {
-		words = append(words, w.String())
+	if err := flush(); err != nil {
+		return nil, err
 	}
-	return words
+	return words, nil
 }
 
 func TestExampleParser_selfCheck(t *testing.T) {
-	got := exampleInvocations(`  # a comment
+	got, err := exampleInvocations(`  # a comment
   gplay releases upload app.aab --track internal
 
   GPLAY_READONLY=1 gplay tracks list --output json | jq '.tracks[].track'
@@ -241,11 +284,11 @@ func TestExampleParser_selfCheck(t *testing.T) {
 		{"reviews", "reply", "--review-id", "gp:AOqp TPE", "--reply", "Thanks, fixed in 2.1!"},
 		{"reviews", "reply", "--batch", "-"},
 	}
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("exampleInvocations:\n got %q\nwant %q", got, want)
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Fatalf("exampleInvocations: err %v\n got %q\nwant %q", err, got, want)
 	}
 
-	runs := exampleRuns(`  KEY=projects/p/keys/k
+	runs, err := exampleRuns(`  KEY=projects/p/keys/k
   export GPLAY_APP_STORE_PACKAGE=com.example.store
   gplay signing enroll --kms-key "$KEY" --dry-run
   GPLAY_READONLY=1 gplay signing rotate --kms-key "${NEW_KEY}"
@@ -266,8 +309,25 @@ func TestExampleParser_selfCheck(t *testing.T) {
 			env:   map[string]string{"KEY": "projects/p/keys/k", "GPLAY_APP_STORE_PACKAGE": "com.example.store"},
 		},
 	}
-	if !reflect.DeepEqual(runs, wantRuns) {
-		t.Fatalf("exampleRuns:\n got %+v\nwant %+v", runs, wantRuns)
+	if err != nil || !reflect.DeepEqual(runs, wantRuns) {
+		t.Fatalf("exampleRuns: err %v\n got %+v\nwant %+v", err, runs, wantRuns)
+	}
+
+	for _, bad := range []string{
+		`gplay reviews reply --reply 'unterminated`,
+		`gplay reviews reply --reply "unterminated`,
+		`gplay reviews reply --reply '$HOME'`,
+		`gplay tracks list --output json a|b`,
+		`gplay tracks list --output json >out.json`,
+		`gplay tracks list --output json;echo done`,
+	} {
+		if runs, err := exampleRuns(bad); err == nil {
+			t.Errorf("exampleRuns(%q) = %+v, nil; want an error", bad, runs)
+		}
+	}
+	quoted, err := exampleInvocations(`gplay reviews reply --review-id 'a|b' --reply "x > y" 2>&1 | jq --arg v x '$v'`)
+	if wantQuoted := [][]string{{"reviews", "reply", "--review-id", "a|b", "--reply", "x > y"}}; err != nil || !reflect.DeepEqual(quoted, wantQuoted) {
+		t.Errorf("exampleInvocations(quoted operators) = %q, %v; want %q, nil", quoted, err, wantQuoted)
 	}
 
 	for _, bad := range []struct {

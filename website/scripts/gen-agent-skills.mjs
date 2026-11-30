@@ -24,9 +24,26 @@ const FOUNDATION = 'gplay-cli-usage';
 function frontmatterField(text, key) {
   const fm = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   if (!fm) throw new Error('missing frontmatter');
-  const line = fm[1].match(new RegExp(`^${key}:\\s*(.+)$`, 'm'));
-  if (!line) throw new Error(`missing frontmatter key: ${key}`);
-  return line[1].trim().replace(/^["']|["']$/g, '');
+  const lines = fm[1].split(/\r?\n/);
+  const at = lines.findIndex((l) => l.startsWith(`${key}:`));
+  if (at < 0) throw new Error(`missing frontmatter key: ${key}`);
+  const raw = lines[at].slice(key.length + 1).trim();
+  if (/^[>|]/.test(raw)) {
+    throw new Error(`unsupported block scalar for frontmatter key: ${key}`);
+  }
+  const next = lines.slice(at + 1).find((l) => l.trim() !== '');
+  if (next !== undefined && /^\s/.test(next)) {
+    throw new Error(`multi-line value for frontmatter key: ${key}`);
+  }
+  const quoted = raw.match(/^(["'])(.*)\1$/);
+  if (!quoted && (/^["'#]/.test(raw) || /\s#/.test(raw))) {
+    throw new Error(`unsupported value for frontmatter key: ${key}`);
+  }
+  const value = (quoted ? quoted[2] : raw).trim();
+  if (value === '' || (!quoted && /^(null|~)$/i.test(value))) {
+    throw new Error(`empty frontmatter key: ${key}`);
+  }
+  return value;
 }
 
 function main() {
@@ -50,10 +67,17 @@ function main() {
     const file = join(SKILLS_DIR, name, 'SKILL.md');
     const content = readFileSync(file);
     const hex = createHash('sha256').update(content).digest('hex');
+    let description;
+    try {
+      description = frontmatterField(content.toString('utf8'), 'description');
+    } catch (err) {
+      console.error(`gen-agent-skills: ${file}: ${err.message}`);
+      process.exit(1);
+    }
     return {
       name,
       type: 'skill-md',
-      description: frontmatterField(content.toString('utf8'), 'description'),
+      description,
       url: `${RAW_BASE}/${name}/SKILL.md`,
       digest: `sha256:${hex}`,
     };

@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"errors"
-	"io"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -189,28 +188,19 @@ func TestVariantID_mustBeAnUnsignedInteger(t *testing.T) {
 	}
 }
 
-func binaryRT(status int, gotURL *string) http.RoundTripper {
-	return testkit.RoundTripFunc(func(req *http.Request) (*http.Response, error) {
-		if resp, ok := testkit.TokenResponse(req); ok {
-			return resp, nil
-		}
-		*gotURL = req.URL.String()
-		if status != http.StatusOK {
-			return testkit.Response(status, `{"error":{"message":"nope"}}`), nil
-		}
-		return &http.Response{StatusCode: 200, Header: http.Header{"Content-Type": {"application/octet-stream"}}, Body: io.NopCloser(strings.NewReader(apkBytes))}, nil
-	})
+func apkFake() *testkit.Fake {
+	return testkit.NewFake(testkit.Media(http.StatusOK, "application/octet-stream", apkBytes))
 }
 
 func TestDownload_writesTheBytesToDest(t *testing.T) {
-	var gotURL string
-	rc, stdout, stderr := newRC(t, binaryRT(http.StatusOK, &gotURL), output.FormatTable)
+	fake := apkFake()
+	rc, stdout, stderr := newRC(t, fake, output.FormatTable)
 	dest := filepath.Join(t.TempDir(), "system.apk")
 	if err := download.Run(rc, download.Input{Package: pkg, VersionCode: 1042, VariantID: "3", Dest: dest}); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
-	if gotURL != variantsURL+"/3:download?alt=media" {
-		t.Errorf("url = %q, want the :download alt=media endpoint", gotURL)
+	if calls := fake.Calls(); len(calls) != 1 || calls[0].Method != http.MethodGet || calls[0].URL != variantsURL+"/3:download?alt=media" {
+		t.Errorf("calls = %+v, want one GET on the :download alt=media endpoint", calls)
 	}
 	if got, _ := os.ReadFile(dest); string(got) != apkBytes {
 		t.Errorf("file = %q, want %q", got, apkBytes)
@@ -224,8 +214,7 @@ func TestDownload_writesTheBytesToDest(t *testing.T) {
 }
 
 func TestDownload_destDashStreamsToStdout(t *testing.T) {
-	var gotURL string
-	rc, stdout, _ := newRC(t, binaryRT(http.StatusOK, &gotURL), output.FormatTable)
+	rc, stdout, _ := newRC(t, apkFake(), output.FormatTable)
 	if err := download.Run(rc, download.Input{Package: pkg, VersionCode: 1042, VariantID: "3", Dest: "-"}); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
@@ -235,8 +224,7 @@ func TestDownload_destDashStreamsToStdout(t *testing.T) {
 }
 
 func TestDownload_failureLeavesNoFile(t *testing.T) {
-	var gotURL string
-	rc, _, _ := newRC(t, binaryRT(http.StatusNotFound, &gotURL), output.FormatTable)
+	rc, _, _ := newRC(t, testkit.NewFake(testkit.Any(http.StatusNotFound, `{"error":{"message":"nope"}}`)), output.FormatTable)
 	dest := filepath.Join(t.TempDir(), "system.apk")
 	err := download.Run(rc, download.Input{Package: pkg, VersionCode: 1042, VariantID: "3", Dest: dest})
 	assertExit(t, err, 30)

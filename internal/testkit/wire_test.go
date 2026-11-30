@@ -92,6 +92,24 @@ func TestReplyHeader_setsTheHeaderOnTheResponsesItClaims(t *testing.T) {
 	}
 }
 
+func TestMedia_servesTheBytesUnderItsContentType(t *testing.T) {
+	const payload = "PK\x03\x04\xff\xfe raw"
+	f := testkit.NewFake(testkit.Media(http.StatusOK, "application/octet-stream", payload))
+	w := testkit.NewWire(t, testkit.Media(http.StatusOK, "application/octet-stream", payload))
+	for name, hc := range map[string]*http.Client{"Fake": {Transport: f}, "Wire": w.Client()} {
+		req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "https://androidpublisher.googleapis.com/x:download?alt=media", nil)
+		resp, err := hc.Do(req)
+		if err != nil {
+			t.Fatalf("%s: %v", name, err)
+		}
+		body, _ := io.ReadAll(resp.Body)
+		_ = resp.Body.Close()
+		if ct := resp.Header.Get("Content-Type"); ct != "application/octet-stream" || string(body) != payload {
+			t.Errorf("%s served %q under %q, want %q under application/octet-stream", name, body, ct, payload)
+		}
+	}
+}
+
 func TestRefuse_failsTheTestOnAnyCall(t *testing.T) {
 	probe := &testing.T{}
 	f := testkit.NewFake(testkit.Refuse(probe, " in dry-run"))

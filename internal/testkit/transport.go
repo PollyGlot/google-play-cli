@@ -213,6 +213,10 @@ func Any(status int, body string) Responder {
 	return func(Call) (int, string, bool) { return status, body, true }
 }
 
+func Media(status int, contentType, body string) Responder {
+	return ReplyHeader(Any(status, body), "Content-Type", func(Call, int) string { return contentType })
+}
+
 func ReplyHeader(r Responder, key string, value func(c Call, status int) string) Responder {
 	return func(c Call) (int, string, bool) {
 		status, body, ok := r(c)
