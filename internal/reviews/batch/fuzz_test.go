@@ -25,7 +25,7 @@ func FuzzParse(f *testing.F) {
 		f.Add(seed)
 	}
 	f.Fuzz(func(t *testing.T, in string) {
-		lines := Parse(strings.NewReader(in))
+		lines := mustParse(t, strings.NewReader(in))
 		for _, ln := range lines {
 			var pe *csv.ParseError
 			if errors.As(ln.Err, &pe) {

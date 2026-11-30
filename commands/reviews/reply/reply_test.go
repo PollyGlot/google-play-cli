@@ -20,6 +20,7 @@ import (
 	"golang.org/x/oauth2"
 
 	"github.com/PollyGlot/google-play-cli/internal/auth/serviceaccount"
+	"github.com/PollyGlot/google-play-cli/internal/exit"
 	"github.com/PollyGlot/google-play-cli/internal/kernel"
 	"github.com/PollyGlot/google-play-cli/internal/output"
 	"github.com/PollyGlot/google-play-cli/internal/testkit"
@@ -414,5 +415,53 @@ func TestRun_batch_empty_exit2(t *testing.T) {
 	err := Run(rc, Input{Package: "com.example.app", BatchSet: true, Batch: path})
 	if code := exitCodeOf(t, err); code != 2 {
 		t.Errorf("empty batch: exit = %d, want 2", code)
+	}
+}
+
+type failingReader struct {
+	err  error
+	left int
+}
+
+func (r *failingReader) Read([]byte) (int, error) {
+	if r.left == 0 {
+		return 0, io.EOF
+	}
+	r.left--
+	return 0, r.err
+}
+
+func TestRun_batch_readError_usageErrorAndNoStdout(t *testing.T) {
+	rt := &replyRT{t: t}
+	errRead := errors.New("device unplugged")
+	rc, stdout, _ := newRC(t, testkit.RoundTripFunc(rt.serve), output.FormatJSON, &failingReader{err: errRead, left: 50})
+
+	err := Run(rc, Input{Package: "com.example.app", BatchSet: true, Batch: "-", DryRun: true})
+	var ue *exit.UsageError
+	if !errors.As(err, &ue) {
+		t.Fatalf("a failing --batch reader must end in a usage error; got %v (%T)", err, err)
+	}
+	if code := exitCodeOf(t, err); code != 2 {
+		t.Errorf("exit = %d, want 2", code)
+	}
+	if stdout.Len() != 0 {
+		t.Errorf("stdout must stay empty when the batch cannot be read; got %q", stdout.String())
+	}
+}
+
+func TestRun_batch_directory_exit2NamingPath(t *testing.T) {
+	rt := &replyRT{t: t}
+	rc, stdout, _ := newRC(t, testkit.RoundTripFunc(rt.serve), output.FormatJSON, nil)
+
+	dir := t.TempDir()
+	err := Run(rc, Input{Package: "com.example.app", BatchSet: true, Batch: dir, DryRun: true})
+	if code := exitCodeOf(t, err); code != 2 {
+		t.Errorf("exit = %d, want 2", code)
+	}
+	if !strings.Contains(err.Error(), dir) {
+		t.Errorf("error should name the --batch path %q; got %q", dir, err.Error())
+	}
+	if stdout.Len() != 0 {
+		t.Errorf("stdout must stay empty; got %q", stdout.String())
 	}
 }
