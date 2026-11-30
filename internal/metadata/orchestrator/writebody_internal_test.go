@@ -23,7 +23,7 @@ func TestWriteBody_hostileValuesStillMarshal(t *testing.T) {
 	if got["language"] != "en-US" {
 		t.Errorf("language = %q, want en-US", got["language"])
 	}
-	if _, ok := got["title"]; !ok {
-		t.Errorf("title missing from %q", body)
+	if want := "\ufffd\ufffd\x00<b>&\u2028"; got["title"] != want {
+		t.Errorf("title = %q, want %q", got["title"], want)
 	}
 }

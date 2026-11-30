@@ -118,9 +118,13 @@ func checkContent(loc string, ty images.Type, i int, size int64, src io.Reader, 
 		mk("bytes", fmt.Sprintf("%d bytes exceeds the %d-byte cap", size, r.maxBytes))
 	}
 
-	cfg, _, err := image.DecodeConfig(src)
+	cfg, format, err := image.DecodeConfig(src)
 	if err != nil {
 		mk("format", "not a decodable PNG or JPEG image")
+		return out
+	}
+	if format != "png" && format != "jpeg" {
+		mk("format", fmt.Sprintf("format %q is not PNG or JPEG", format))
 		return out
 	}
 
