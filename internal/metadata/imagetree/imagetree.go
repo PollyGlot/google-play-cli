@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 
 	"github.com/PollyGlot/google-play-cli/internal/exit"
 	"github.com/PollyGlot/google-play-cli/internal/metadata/tree"
@@ -470,17 +471,7 @@ func scanGallery(root, galleryDir string) ([]string, error) {
 func splitExt(name string) (stem, ext string) {
 	ext = filepath.Ext(name)
 	stem = name[:len(name)-len(ext)]
-	return stem, toLower(ext)
-}
-
-func toLower(s string) string {
-	b := []byte(s)
-	for i, c := range b {
-		if c >= 'A' && c <= 'Z' {
-			b[i] = c + ('a' - 'A')
-		}
-	}
-	return string(b)
+	return stem, strings.ToLower(ext)
 }
 
 func sortedLocales[V any](tr map[string]V) []string {

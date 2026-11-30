@@ -316,3 +316,22 @@ func TestWriteStaged_rejectsNonImage(t *testing.T) {
 		t.Fatal("WriteStaged accepted a non-image file")
 	}
 }
+
+func TestRead_upperCaseExtensionIsRecognised(t *testing.T) {
+	dir := t.TempDir()
+	imgDir := filepath.Join(dir, "en-US", "images")
+	if err := os.MkdirAll(imgDir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(imgDir, "icon.PNG"), pngBytes("upper"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got, err := imagetree.Read(dir)
+	if err != nil {
+		t.Fatalf("Read: %v", err)
+	}
+	seq := got["en-US"][images.Icon]
+	if len(seq) != 1 || !bytes.Equal(seq[0], pngBytes("upper")) {
+		t.Errorf("icon.PNG not recognised, got %v", summarize(got))
+	}
+}
