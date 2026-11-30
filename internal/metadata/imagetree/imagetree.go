@@ -170,12 +170,22 @@ func writeSingular(root, imgDir string, ty images.Type, data blob) error {
 	if err := writeContained(root, filepath.Join(imgDir, name), data); err != nil {
 		return err
 	}
-	for ext := range recognizedExts {
-		stale := string(ty) + ext
-		if stale == name {
+	written, err := os.Lstat(filepath.Join(imgDir, name))
+	if err != nil {
+		return err
+	}
+	entries, err := os.ReadDir(imgDir)
+	if err != nil {
+		return err
+	}
+	for _, e := range entries {
+		if stem, ext := splitExt(e.Name()); e.IsDir() || stem != string(ty) || !recognizedExts[ext] {
 			continue
 		}
-		if err := os.Remove(filepath.Join(imgDir, stale)); err != nil && !os.IsNotExist(err) {
+		if info, err := e.Info(); err == nil && os.SameFile(info, written) {
+			continue
+		}
+		if err := os.Remove(filepath.Join(imgDir, e.Name())); err != nil && !os.IsNotExist(err) {
 			return err
 		}
 	}
