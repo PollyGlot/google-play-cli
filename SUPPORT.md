@@ -11,6 +11,7 @@ each kind with its own form; the repository has no Discussions.
 | "How do I…?", usage question, design feedback before a concrete proposal | [Ask a question](https://github.com/PollyGlot/google-play-cli/issues/new?template=question.yml) |
 | Something that worked yesterday is broken today | [Open an issue](https://github.com/PollyGlot/google-play-cli/issues/new?template=bug_report.yml) |
 | Concrete missing feature | [Open an issue](https://github.com/PollyGlot/google-play-cli/issues/new?template=feature_request.yml) (search the [parking issues](https://github.com/PollyGlot/google-play-cli/issues?q=is%3Aissue+label%3Atype%3Aparking) first) |
+| Paid help adopting gplay in your release pipeline | [Contact the maintainer](https://pavlotrinko.com/en/contact/) |
 | Security vulnerability | **Do NOT open a public issue.** [Private advisory](https://github.com/PollyGlot/google-play-cli/security/advisories/new) |
 
 ## Before opening an issue
