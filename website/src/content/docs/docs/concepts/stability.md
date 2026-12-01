@@ -70,6 +70,7 @@ Generated from the binary's own command registry, so it matches what
 - `gplay releases artifacts`: List the APKs and App Bundles attached to an app
 - `gplay releases expansion-files`: Manage legacy OBB expansion files (superseded by Play Asset Delivery)
 - `gplay releases generated`: List and download the APKs Play generates from an AAB
+- `gplay releases lifecycle`: Inspect release review and publication lifecycle states
 - `gplay releases sharing`: Upload builds to Internal App Sharing (private shareable links)
 - `gplay releases system-apks`: Create, list and download system APK variants (device system images)
 - `gplay reports`: Read the monthly Bulk reports (installs, ...) from the Reporting bucket

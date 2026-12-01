@@ -92,3 +92,23 @@ step before the real run.
 
 - [CI/CD guide](/docs/guides/ci-cd/): this flow in GitHub Actions
 - [`gplay releases` reference](/docs/reference/releases/)
+
+## Check review and publication status
+
+`gplay releases lifecycle list` (experimental) reads lifecycle summaries without opening
+an Edit:
+
+```bash
+gplay releases lifecycle list --package com.example.app --track production
+gplay releases lifecycle list --track production --output json
+```
+
+Use `releaseLifecycleState` to distinguish `IN_REVIEW`,
+`APPROVED_NOT_PUBLISHED`, `NOT_APPROVED` and `PUBLISHED` (each has the
+`RELEASE_LIFECYCLE_STATE_` prefix). A `completed` rollout in `releases list`
+does not prove the release has passed review or is available to users.
+`PUBLISHED` also covers partial rollouts and halted releases that can be resumed.
+
+The API returns at most 20 non-obsolete releases for the requested track. It
+does not return rejection reasons or the review state of unrelated Listing and
+policy changes. JSON output preserves the upstream response verbatim.
