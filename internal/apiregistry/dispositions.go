@@ -112,11 +112,6 @@ func lintDispositions(known map[string]bool, entries []Entry, exclusions []Exclu
 
 var redundancies = []Redundant{
 	{
-		MethodID:    "androidpublisher.applications.tracks.releases.list",
-		CanonicalID: "androidpublisher.edits.tracks.list",
-		Reason:      "releases are read per track inside an Edit by `tracks list`; this is the Edit-less projection of the same data",
-	},
-	{
 		MethodID:    "androidpublisher.edits.details.update",
 		CanonicalID: "androidpublisher.edits.details.patch",
 		Reason:      "full-body `update` of App details; `apps details set` writes field by field through `patch`",

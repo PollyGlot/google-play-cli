@@ -540,6 +540,12 @@ semantics they shipped with (ADR-0042).
 inside the pinned Edit without `--edit`, so that artifacts uploaded there are
 visible. It is the one known exception.
 
+`releases lifecycle list` (`[experimental]`, #964) reads release lifecycle summaries
+through `applications.tracks.releases.list`, outside the Edit model. Unlike
+`releases list` rollout configuration, these summaries distinguish review,
+approval and publication. A committed `completed` rollout configuration does
+not establish that review has passed.
+
 ### Concurrent reads (#602)
 
 A sweep that costs one round trip per slot or per app runs its reads **four at
