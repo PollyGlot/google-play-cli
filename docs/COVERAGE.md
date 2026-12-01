@@ -32,14 +32,14 @@ worth shipping.
 
 | Service | Methods | ✅ called | ⚪ redundant | ⚫️ excluded | 🔴 parked | 🔴 uncovered |
 |---|---:|---:|---:|---:|---:|---:|
-| `androidpublisher` v3 | 149 | 99 | 31 | 19 | 0 | 0 |
+| `androidpublisher` v3 | 149 | 100 | 30 | 19 | 0 | 0 |
 | `playdeveloperreporting` v1beta1 | 25 | 25 | 0 | 0 | 0 | 0 |
 | `gamesConfiguration` v1configuration | 10 | 10 | 0 | 0 | 0 | 0 |
 | `playcustomapp` v1 | 1 | 1 | 0 | 0 | 0 | 0 |
 | `gamesManagement` v1management | 18 | 0 | 0 | 18 | 0 | 0 |
-| **Total** | **203** | **135** | **31** | **37** | **0** | **0** |
+| **Total** | **203** | **136** | **30** | **37** | **0** | **0** |
 
-Of the 166 admin methods (203 total minus the 37 excluded by nature), **135 are called**, **31 are redundant** with a called method, **0 are parked** behind an issue and **0 are uncovered**.
+Of the 166 admin methods (203 total minus the 37 excluded by nature), **136 are called**, **30 are redundant** with a called method, **0 are parked** behind an issue and **0 are uncovered**.
 
 ## `androidpublisher` v3 (149 methods)
 
@@ -49,7 +49,7 @@ Of the 166 admin methods (203 total minus the 37 excluded by nature), **135 are 
 | `androidpublisher.applications.deviceTierConfigs.create` | ✅ | `gplay device-tiers create` |
 | `androidpublisher.applications.deviceTierConfigs.get` | ✅ | `gplay device-tiers view` |
 | `androidpublisher.applications.deviceTierConfigs.list` | ✅ | `gplay device-tiers list` |
-| `androidpublisher.applications.tracks.releases.list` | ⚪ | redundant with `androidpublisher.edits.tracks.list`: releases are read per track inside an Edit by `tracks list`; this is the Edit-less projection of the same data |
+| `androidpublisher.applications.tracks.releases.list` | ✅ | `gplay releases lifecycle list`; Edit-less release lifecycle states, including review and publication (#964) |
 | `androidpublisher.apprecovery.addTargeting` | ✅ | `gplay recovery add-targeting` |
 | `androidpublisher.apprecovery.cancel` | ✅ | `gplay recovery cancel` |
 | `androidpublisher.apprecovery.create` | ✅ | `gplay recovery create` |

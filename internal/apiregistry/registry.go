@@ -78,6 +78,7 @@ var entries = []Entry{
 	{MethodID: "androidpublisher.applications.deviceTierConfigs.create", Commands: []string{"device-tiers create"}},
 	{MethodID: "androidpublisher.applications.deviceTierConfigs.get", Commands: []string{"device-tiers view"}},
 	{MethodID: "androidpublisher.applications.deviceTierConfigs.list", Commands: []string{"device-tiers list"}},
+	{MethodID: "androidpublisher.applications.tracks.releases.list", Commands: []string{"releases lifecycle list"}, Note: "Edit-less release lifecycle states, including review and publication (#964)"},
 	{MethodID: "androidpublisher.apprecovery.addTargeting", Commands: []string{"recovery add-targeting"}},
 	{MethodID: "androidpublisher.apprecovery.cancel", Commands: []string{"recovery cancel"}},
 	{MethodID: "androidpublisher.apprecovery.create", Commands: []string{"recovery create"}},
