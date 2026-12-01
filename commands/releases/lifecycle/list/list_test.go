@@ -42,7 +42,6 @@ func render(t *testing.T, r output.Renderable, f output.Format) string {
 }
 
 func TestRun_reviewAndPublishedReleases(t *testing.T) {
-	t.Setenv("GPLAY_READONLY", "1")
 	rc, fake := newRC(t, http.StatusOK, summaries)
 	r, err := Run(rc, Input{Package: "com.example.app", Track: "production"})
 	if err != nil {
@@ -67,12 +66,25 @@ func TestRun_reviewAndPublishedReleases(t *testing.T) {
 	}
 	for _, f := range []output.Format{output.FormatTable, output.FormatMarkdown} {
 		text := render(t, r, f)
-		for _, want := range []string{"1.2.0", "1.1.0", "RELEASE_LIFECYCLE_STATE_IN_REVIEW", "RELEASE_LIFECYCLE_STATE_PUBLISHED", "production", "120", "110,111"} {
-			if !strings.Contains(text, want) {
-				t.Errorf("%s missing %q: %s", f, want, text)
+		for _, want := range []struct{ name, state, codes string }{
+			{"1.2.0", "RELEASE_LIFECYCLE_STATE_IN_REVIEW", "120"},
+			{"1.1.0", "RELEASE_LIFECYCLE_STATE_PUBLISHED", "110,111"},
+		} {
+			line := rowFor(text, want.name)
+			if !strings.Contains(line, want.state) || !strings.Contains(line, want.codes) || !strings.Contains(line, "production") {
+				t.Errorf("%s row for %s = %q, want %s, production, %s", f, want.name, line, want.state, want.codes)
 			}
 		}
 	}
+}
+
+func rowFor(text, name string) string {
+	for _, line := range strings.Split(text, "\n") {
+		if strings.Contains(line, name) {
+			return line
+		}
+	}
+	return ""
 }
 
 func TestRun_customColumnsAndFormFactorTrack(t *testing.T) {
@@ -99,11 +111,23 @@ func TestRun_emptyAndFutureStates(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			for _, f := range []output.Format{output.FormatJSON, output.FormatTable, output.FormatMarkdown} {
-				text := render(t, r, f)
-				if strings.Contains(body, "FUTURE_STATE") && !strings.Contains(text, "FUTURE_STATE") {
-					t.Errorf("%s lost future state: %s", f, text)
-				}
+			var compact bytes.Buffer
+			if err := json.Compact(&compact, []byte(render(t, r, output.FormatJSON))); err != nil {
+				t.Fatal(err)
+			}
+			if compact.String() != body {
+				t.Errorf("JSON = %s, want upstream %s", compact.String(), body)
+			}
+			table := strings.TrimSpace(render(t, r, output.FormatTable))
+			if !strings.HasPrefix(table, "NAME") {
+				t.Errorf("table lost its header: %q", table)
+			}
+			rows := strings.Count(table, "\n")
+			if future := strings.Contains(body, "FUTURE_STATE"); future != (rows == 1) || future && !strings.Contains(rowFor(table, "future"), "FUTURE_STATE") {
+				t.Errorf("table rows = %d for %s: %q", rows, body, table)
+			}
+			if md := render(t, r, output.FormatMarkdown); strings.Contains(body, "FUTURE_STATE") && !strings.Contains(md, "FUTURE_STATE") {
+				t.Errorf("markdown lost future state: %s", md)
 			}
 		})
 	}

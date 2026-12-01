@@ -82,23 +82,12 @@ gplay tracks view --track production
 Both support `--output json` (the raw API shape) for scripting; see
 [output formats](/docs/concepts/output-formats/).
 
-## Rehearsing a write
-
-Every write verb accepts `--dry-run`: inputs are validated and the exact
-payload is printed, with **no HTTP call**. Use it in CI to lint a release
-step before the real run.
-
-## Related
-
-- [CI/CD guide](/docs/guides/ci-cd/): this flow in GitHub Actions
-- [`gplay releases` reference](/docs/reference/releases/)
-
 ## Check review and publication status
 
 `gplay releases lifecycle list` (experimental) reads lifecycle summaries without opening
 an Edit:
 
-```bash
+```sh
 gplay releases lifecycle list --package com.example.app --track production
 gplay releases lifecycle list --track production --output json
 ```
@@ -112,3 +101,14 @@ does not prove the release has passed review or is available to users.
 The API returns at most 20 non-obsolete releases for the requested track. It
 does not return rejection reasons or the review state of unrelated Listing and
 policy changes. JSON output preserves the upstream response verbatim.
+
+## Rehearsing a write
+
+Every write verb accepts `--dry-run`: inputs are validated and the exact
+payload is printed, with **no HTTP call**. Use it in CI to lint a release
+step before the real run.
+
+## Related
+
+- [CI/CD guide](/docs/guides/ci-cd/): this flow in GitHub Actions
+- [`gplay releases` reference](/docs/reference/releases/)
