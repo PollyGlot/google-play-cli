@@ -250,6 +250,12 @@ verification on top.
 
 </details>
 
+## Commercial support
+
+gplay is free and stays MIT. If your team wants hands-on help adopting it
+(wiring it into CI, migrating from Fastlane supply, a custom release
+workflow), the maintainer takes freelance work: [get in touch](https://pavlotrinko.com/en/contact/).
+
 ## Contributing
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). TL;DR: open an issue first for
