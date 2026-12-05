@@ -91,6 +91,10 @@ explicit code table:
 
 Your CI knows whether to bail, retry, or alert.
 
+These are the codes CI logic branches on most; the full, current table —
+14 codes plus the diagnostic codes — is the source of truth:
+`gplay exit-codes` (also [exit codes](https://gplay.sh/docs/concepts/exit-codes/)).
+
 ### 4. Safe by default on production
 `gplay releases upload app.aab --track production` creates a **draft**
 release. No accidental 100% rollout because someone forgot a flag. You

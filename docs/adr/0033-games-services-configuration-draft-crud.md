@@ -48,7 +48,7 @@ this prep (declared in `discovery.Services`, regenerated with
 5. **Localization inline; bulk sweep deferred.** Localized name/description are
    part of the draft payload (declarative, per resource). The bulk localization
    sweep (add a locale across every achievement/leaderboard at once) is a
-   higher-order workflow, deferred (recorded in `docs/BACKLOG.md`).
+   higher-order workflow, deferred (recorded in the tracker: [`type:parking` issues](https://github.com/PollyGlot/google-play-cli/issues?q=label%3A%22type%3Aparking%22+sort%3Acreated-asc)).
 6. **No icon/image upload** — not exposed by the API; dropped from the draft's
    scope.
 7. **`[experimental]` first** ([ADR-0010](./0010-versioning-public-contract-and-ga.md));
@@ -83,7 +83,7 @@ this prep (declared in `discovery.Services`, regenerated with
   CRUD); #287 and #288 are blocked by #286.
 - `gamesConfiguration_v1configuration.json` is now a committed Discovery
   snapshot; `gplay schema` indexes its methods.
-- The bulk localization sweep is tracked in `docs/BACKLOG.md` as a deferred
+- The bulk localization sweep is tracked in the tracker as a deferred
   follow-up.
 
 ## Amendment (2026-09-26): the write verbs are `set` and `remove`

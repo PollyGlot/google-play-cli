@@ -11,7 +11,7 @@ nature too.
 ## Context
 
 Until now the scope policy was demand-driven: every non-MVP API surface sat in
-`docs/BACKLOG.md` with a "why later" note, and most entries said *"only if a
+the parking lot ([`type:parking` issues](https://github.com/PollyGlot/google-play-cli/issues?q=label%3A%22type%3Aparking%22+sort%3Acreated-asc), the tracker that replaced the retired `docs/BACKLOG.md`) with a "why later" note, and most entries said *"only if a
 concrete case asks for it"*. That policy was designed for a world where each
 command had to be **found** by a human browsing `--help` — obscure surfaces
 cost more confusion than they earned.
@@ -71,9 +71,7 @@ Out of scope by **nature**, not by priority:
 
 ## Consequences
 
-- `docs/BACKLOG.md` changes meaning: from a gatekeeping registry ("out of
-  scope until a case shows up") to an **ordering** registry ("in scope, not
-  yet scheduled"). Only nature-excluded runtime APIs remain out of scope.
+- The tracker ([`type:parking` issues](https://github.com/PollyGlot/google-play-cli/issues?q=label%3A%22type%3Aparking%22+sort%3Acreated-asc), which replaced the retired `docs/BACKLOG.md`) holds the ordering registry ("in scope, not yet scheduled"). Only nature-excluded runtime APIs remain out of scope.
 - Risk moves from *scope control* to *stability labels*
   ([ADR-0010](0010-versioning-public-contract-and-ga.md)): new surfaces ship
   `[experimental]` first and graduate into the Public contract, instead of

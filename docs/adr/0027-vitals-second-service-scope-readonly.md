@@ -72,7 +72,7 @@ wrong or omitted:
   skill ([ADR-0021](0021-companion-skills-repo.md)) when shipped.
 - Side finding: the Reporting API's `apps.search` enumerates apps accessible to
   the service account — a lighter path to real app discovery than Cloud Resource
-  Manager (tracked in `docs/BACKLOG.md`), to evaluate once vitals lands.
+  Manager (tracked in the tracker: [`type:parking` issues](https://github.com/PollyGlot/google-play-cli/issues?q=label%3A%22type%3Aparking%22+sort%3Acreated-asc)), to evaluate once vitals lands.
 
 ## Implementation notes
 

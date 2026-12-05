@@ -6,9 +6,7 @@
   <a href="https://gplay.sh"><img src="https://img.shields.io/badge/website-gplay.sh-2ea44f?style=for-the-badge" alt="Website: gplay.sh"></a>
   <a href="https://github.com/PollyGlot/google-play-cli/releases"><img src="https://img.shields.io/github/v/release/PollyGlot/google-play-cli?include_prereleases&style=for-the-badge&color=blue&label=release" alt="Latest Release"></a>
   <a href="https://github.com/PollyGlot/google-play-cli/stargazers"><img src="https://img.shields.io/github/stars/PollyGlot/google-play-cli?style=for-the-badge" alt="GitHub Stars"></a>
-  <img src="https://img.shields.io/badge/Go-1.22+-00ADD8?style=for-the-badge&logo=go" alt="Go Version">
   <img src="https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge" alt="License">
-  <img src="https://img.shields.io/badge/status-GA-2ea44f?style=for-the-badge" alt="Status">
 </p>
 
 # gplay
@@ -29,7 +27,7 @@ means free to evolve. `--help` tells you which, per command.
 **Two ways to drive it:** the raw CLI (flags, scripts, CI) or
 [agent skills](#agent-skills) that run it from natural-language prompts.
 
-> **Generally available.** The Public contract is in force: for every command
+> **Stability.** The Public contract is in force: for every command
 > *not* marked `[experimental]`, names, flags, semantics and exit codes will not
 > change without a major bump. Newer or less-exercised commands ship
 > `[experimental]` and stay free to evolve.
@@ -162,6 +160,12 @@ per shipped namespace, plus a `gplay-cli-usage` foundation.
 ## Quick start
 
 ```bash
+# Enable the Google Play Android Developer API once in that Cloud project
+# (APIs & Services -> Library -> "Google Play Android Developer API").
+# Until you do, Google answers every call with PERMISSION_DENIED:
+# "Google Play Android Developer API has not been used in project NNN
+# before or it is disabled."
+#
 # Point gplay at a Google Cloud service account JSON.
 gplay auth login --service-account ./service_account.json
 
