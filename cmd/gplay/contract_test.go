@@ -238,15 +238,21 @@ func TestLeafContract(t *testing.T) {
 	})
 
 	t.Run("OutputJSON", func(t *testing.T) {
-		probe := &cobra.Command{}
-		var sink string
-		output.RegisterFlag(probe, &sink)
-		ref := probe.Flags().Lookup("output")
+		reference := func(leaf *cobra.Command) *pflag.Flag {
+			probe := &cobra.Command{}
+			var sink string
+			output.RegisterFlag(probe, &sink)
+			if kernel.DefaultFormat(leaf) == output.FormatTable {
+				kernel.TableByDefault(probe)
+			}
+			return probe.Flags().Lookup("output")
+		}
 
 		subjects := map[string]bool{}
 		for _, c := range leaves {
 			key := leafKey(c)
 			f := c.Flags().Lookup("output")
+			ref := reference(c)
 			has := f != nil && f.Value.Type() == ref.Value.Type() && f.Usage == ref.Usage
 			if reason, ok := leavesWithoutOutputByDesign[key]; ok {
 				if has {

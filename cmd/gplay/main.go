@@ -52,7 +52,7 @@ func main() {
 	root.SetErr(stderr)
 	root.SetOut(stdout)
 
-	envelope := func(err error) { writeFailureEnvelope(stdout, stdout.n > 0, os.Args[1:], err) }
+	envelope := func(err error) { writeFailureEnvelope(stdout, stdout.n > 0, root, os.Args[1:], err) }
 	prepareCompletion(root, os.Args[1:])
 	kernel.SetArgs(root, os.Args[1:])
 	os.Exit(execute(context.Background(), root, stderr, envelope))

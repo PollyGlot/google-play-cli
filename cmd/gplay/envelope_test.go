@@ -19,6 +19,11 @@ import (
 
 func runLikeMain(t *testing.T, args ...string) (string, int, error) {
 	t.Helper()
+	return runLikeMainCtx(t, context.Background(), args...)
+}
+
+func runLikeMainCtx(t *testing.T, ctx context.Context, args ...string) (string, int, error) {
+	t.Helper()
 	dir := t.TempDir()
 	root := newRootCmd(kernel.Boot{
 		ConfigPath:   filepath.Join(dir, "config.json"),
@@ -29,9 +34,9 @@ func runLikeMain(t *testing.T, args ...string) (string, int, error) {
 	root.SetOut(&stdout)
 	root.SetErr(io.Discard)
 	var failure error
-	code := execute(context.Background(), root, io.Discard, func(err error) {
+	code := execute(ctx, root, io.Discard, func(err error) {
 		failure = err
-		writeFailureEnvelope(&stdout, stdout.Len() > 0, args, err)
+		writeFailureEnvelope(&stdout, stdout.Len() > 0, root, args, err)
 	})
 	return stdout.String(), code, failure
 }
