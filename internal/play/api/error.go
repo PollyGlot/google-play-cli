@@ -170,10 +170,7 @@ func ParseErrorEnvelope(body []byte, status int) (message string, reasons []stri
 			Errors  []struct {
 				Reason string `json:"reason"`
 			} `json:"errors"`
-			Details []struct {
-				Type   string `json:"@type"`
-				Reason string `json:"reason"`
-			} `json:"details"`
+			Details []json.RawMessage `json:"details"`
 		} `json:"error"`
 	}
 	if err := json.Unmarshal(body, &env); err == nil {
@@ -183,7 +180,14 @@ func ParseErrorEnvelope(body []byte, status int) (message string, reasons []stri
 				reasons = append(reasons, e.Reason)
 			}
 		}
-		for _, d := range env.Error.Details {
+		for _, raw := range env.Error.Details {
+			var d struct {
+				Type   string `json:"@type"`
+				Reason string `json:"reason"`
+			}
+			if json.Unmarshal(raw, &d) != nil {
+				continue
+			}
 			if strings.HasSuffix(d.Type, errorInfoType) && d.Reason != "" && !slices.Contains(reasons, d.Reason) {
 				reasons = append(reasons, d.Reason)
 			}

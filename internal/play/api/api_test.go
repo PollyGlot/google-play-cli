@@ -216,6 +216,7 @@ func TestParseErrorEnvelope_keepsTheErrorInfoReason(t *testing.T) {
 		{"legacy reason and ErrorInfo", testkit.ServiceDisabledBody, []string{"accessNotConfigured", "SERVICE_DISABLED"}},
 		{"ErrorInfo only", `{"error":{"code":403,"message":"disabled","details":[{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"SERVICE_DISABLED"}]}}`, []string{"SERVICE_DISABLED"}},
 		{"other detail types are not reasons", `{"error":{"code":403,"message":"x","details":[{"@type":"type.googleapis.com/google.rpc.Help","reason":"nope"}]}}`, nil},
+		{"an undecodable detail keeps the rest", `{"error":{"code":403,"message":"x","errors":[{"reason":"accessNotConfigured"}],"details":[{"@type":"type.googleapis.com/example.Other","reason":7},{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"SERVICE_DISABLED"}]}}`, []string{"accessNotConfigured", "SERVICE_DISABLED"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
