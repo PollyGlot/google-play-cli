@@ -17,6 +17,8 @@ type Feature struct {
 	Optional bool
 }
 
+const DefaultTargetSDK = 36
+
 const androidNS = "http://schemas.android.com/apk/res/android"
 
 func AABManifest(t *testing.T, dir, name string, m Manifest) string {

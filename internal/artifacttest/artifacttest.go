@@ -47,7 +47,7 @@ func AAB(t *testing.T, dir, name, pkg string) string {
 	t.Helper()
 	return Zip(t, dir, name, map[string][]byte{
 		"BundleConfig.pb":                   {},
-		"base/manifest/AndroidManifest.xml": ProtoManifest(pkg),
+		"base/manifest/AndroidManifest.xml": ProtoManifestOf(Manifest{Package: pkg, TargetSDK: DefaultTargetSDK}),
 		"base/dex/classes.dex":              []byte("not a real dex"),
 	})
 }
@@ -55,7 +55,7 @@ func AAB(t *testing.T, dir, name, pkg string) string {
 func APK(t *testing.T, dir, name, pkg string) string {
 	t.Helper()
 	return Zip(t, dir, name, map[string][]byte{
-		"AndroidManifest.xml": BinaryXMLManifest(pkg, false),
+		"AndroidManifest.xml": BinaryXMLManifestOf(Manifest{Package: pkg, TargetSDK: DefaultTargetSDK}),
 		"classes.dex":         []byte("not a real dex"),
 	})
 }
@@ -72,14 +72,14 @@ func AABWith(t *testing.T, dir, name, pkg string, extra map[string][]byte) strin
 	t.Helper()
 	return Zip(t, dir, name, merge(extra, map[string][]byte{
 		"BundleConfig.pb":                   {},
-		"base/manifest/AndroidManifest.xml": ProtoManifest(pkg),
+		"base/manifest/AndroidManifest.xml": ProtoManifestOf(Manifest{Package: pkg, TargetSDK: DefaultTargetSDK}),
 	}))
 }
 
 func APKWith(t *testing.T, dir, name, pkg string, extra map[string][]byte) string {
 	t.Helper()
 	return Zip(t, dir, name, merge(extra, map[string][]byte{
-		"AndroidManifest.xml": BinaryXMLManifest(pkg, false),
+		"AndroidManifest.xml": BinaryXMLManifestOf(Manifest{Package: pkg, TargetSDK: DefaultTargetSDK}),
 	}))
 }
 

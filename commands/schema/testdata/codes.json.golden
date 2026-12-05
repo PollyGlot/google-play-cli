@@ -43,6 +43,12 @@
       "meaning": "Client-side validation rejected the input before the API accepted it"
     },
     {
+      "code": "TARGET_SDK_BELOW_REQUIREMENT",
+      "exitCode": 20,
+      "retryable": false,
+      "meaning": "The artifact's targetSdkVersion is below the API level Google Play requires today for its form factor; a warning, refused under --strict-preflight"
+    },
+    {
       "code": "INVALID_ARGUMENT",
       "exitCode": 30,
       "retryable": false,

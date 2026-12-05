@@ -152,7 +152,9 @@ func TestVerify_targetSDKPolicyWarnsRefusesOrStaysSilent(t *testing.T) {
 }
 
 func TestVerify_unreadableTargetSDKIsANoteNeverARefusal(t *testing.T) {
-	path := artifacttest.APK(t, t.TempDir(), "app.apk", "com.example.app")
+	path := artifacttest.Zip(t, t.TempDir(), "app.apk", map[string][]byte{
+		"AndroidManifest.xml": artifacttest.BinaryXMLManifest("com.example.app", false),
+	})
 	var stderr bytes.Buffer
 	if err := artifact.Verify(&stderr, path, artifact.Expect{Package: "com.example.app"}, artifact.Options{Policy: artifact.PolicyRefuse, Now: afterDeadline}); err != nil {
 		t.Fatalf("Verify: %v", err)

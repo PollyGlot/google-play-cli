@@ -46,6 +46,7 @@ type Input struct {
 	Confirm           bool
 	DryRun            bool
 	SkipPreflight     bool
+	StrictPreflight   bool
 	DeviceTierConfig  string
 	ExternallyHosted  string
 }
@@ -320,11 +321,18 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 		return nil, err
 	}
 
+	if in.SkipPreflight && in.StrictPreflight {
+		return nil, exit.Usagef("--skip-preflight and --strict-preflight contradict each other: pass one")
+	}
+	policy := artifact.PolicyWarn
+	if in.StrictPreflight {
+		policy = artifact.PolicyRefuse
+	}
 	for _, a := range artifacts {
 		if err := artifact.Verify(rc.Stderr, a.Path, artifact.Expect{
 			Kinds:   []artifact.Kind{preflightKind(a.Format)},
 			Package: pkg,
-		}, artifact.Options{Skip: in.SkipPreflight, Report: in.DryRun}); err != nil {
+		}, artifact.Options{Skip: in.SkipPreflight, Report: in.DryRun, Policy: policy}); err != nil {
 			return nil, err
 		}
 	}
@@ -415,6 +423,16 @@ manifest declares must match the package being released. A mismatch fails
 offline in milliseconds, naming what was expected and what was found, so no
 Edit is opened and no upload session is reserved for a doomed artifact. Pass
 --skip-preflight to upload the file as-is.
+
+The same check reads the targetSdkVersion the manifest declares and compares
+it with the target API level Google Play requires today of the artifact's form
+factor (Wear OS, Android TV, Android Automotive OS or Android XR when the
+manifest requires that uses-feature, phone and tablet otherwise). Below the
+requirement it prints a warning to stderr with the diagnostic code
+TARGET_SDK_BELOW_REQUIREMENT and the upload proceeds; pass --strict-preflight
+to refuse it instead (exit 20, before any Edit is opened), so a CI job fails
+before Google does. Permanently private apps are exempt from the requirement:
+leave --strict-preflight off for them.
 
 Pass --mapping <mapping.txt> to upload the artifact's ProGuard/R8
 deobfuscation file in the same Edit, so Play vitals can symbolicate
@@ -509,7 +527,8 @@ signs the APK.`,
 	commitflags.Register(cmd, &in.Commit)
 	cmd.Flags().BoolVar(&in.Confirm, "confirm", false, "explicit confirmation required for production publishes (--complete / --staged on production)")
 	cmd.Flags().BoolVar(&in.DryRun, "dry-run", false, "validate inputs and preview the release payload without any HTTP call")
-	cmd.Flags().BoolVar(&in.SkipPreflight, "skip-preflight", false, "skip the local artifact check (container format and declared package name) and upload the file as-is")
+	cmd.Flags().BoolVar(&in.SkipPreflight, "skip-preflight", false, "skip the local artifact check (container format, declared package name, target API level) and upload the file as-is")
+	cmd.Flags().BoolVar(&in.StrictPreflight, "strict-preflight", false, "refuse the upload (exit 20) instead of warning when an artifact's targetSdkVersion is below the level Google Play requires today")
 	cmd.Flags().StringVar(&in.DeviceTierConfig, "device-tier-config", "", "device tier config id, or LATEST, applied to every uploaded bundle (AAB only)")
 	cmd.Flags().IntSliceVar(&in.RetainVersionCodes, "retain-version-code", nil, "versionCode already uploaded that the new release keeps serving, passed to Google unchecked (repeatable)")
 	cmd.Flags().StringVar(&in.ExternallyHosted, "externally-hosted", "", "ExternallyHostedApk JSON file registering an APK served from your own host, added to the release (Managed Play private apps only)")

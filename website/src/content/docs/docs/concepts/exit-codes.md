@@ -52,6 +52,7 @@ message (see [Output formats](/docs/concepts/output-formats/)).
 | `AUTH_FAILED` | `10` | No | Authentication failed: no Account, invalid credential, token refused |
 | `PERMISSION_DENIED` | `11` | No | Authorization failed (403): the Account is not invited on this app |
 | `VALIDATION_FAILED` | `20` | No | Client-side validation rejected the input before the API accepted it |
+| `TARGET_SDK_BELOW_REQUIREMENT` | `20` | No | The artifact's targetSdkVersion is below the API level Google Play requires today for its form factor; a warning, refused under --strict-preflight |
 | `INVALID_ARGUMENT` | `30` | No | The API rejected the request as malformed (400) |
 | `NOT_FOUND` | `30` | No | The API found no such package, track, Edit or resource (404) |
 | `BASE_PLAN_NOT_DRAFT` | `30` | No | The API refused to delete a base plan that is not DRAFT; keep it in the file with state: INACTIVE instead |

@@ -296,6 +296,31 @@ done
 exit 1
 ```
 
+## Fail before Google does
+
+Before the first byte is sent, `releases upload` reads the `targetSdkVersion`
+each artifact's manifest declares and compares it with the
+[target API level Google Play requires](https://developer.android.com/google/play/requirements/target-sdk)
+today. The form factor comes from the manifest: an app that requires the
+Wear OS, Android TV, Android Automotive OS or Android XR `uses-feature` gets
+that form factor's level, any other app the phone and tablet one (the warning
+says when it assumed it).
+
+Below the requirement, gplay prints a warning on stderr carrying the
+diagnostic code `TARGET_SDK_BELOW_REQUIREMENT` and uploads anyway. Pass
+`--strict-preflight` to refuse the upload instead: exit `20`, before any Edit
+is opened, so the job fails in seconds rather than after Google rejects the
+build.
+
+```bash
+gplay releases upload app.aab --package com.example.myapp --track internal \
+  --strict-preflight
+```
+
+`--dry-run` shows the same warning, so a pull request job can check a build
+without a credential. Permanently private apps are exempt from the
+requirement: leave `--strict-preflight` off for them.
+
 ## Splitting the pipeline
 
 A common shape across workflows:
