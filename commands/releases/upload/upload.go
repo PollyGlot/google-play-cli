@@ -437,9 +437,12 @@ leave --strict-preflight off for them.
 When the artifact targets API level 35 or higher, the check also reads the
 program headers of every 64-bit native library (lib/arm64-v8a and lib/x86_64,
 in every module of an AAB) and flags one aligned below 16 KB, or, in an APK,
-stored uncompressed off a 16 KB boundary: Google Play refuses such updates
-from 2027-02-01. Each one warns with the diagnostic code
-NATIVE_LIB_NOT_16KB_ALIGNED, and --strict-preflight refuses it the same way.
+stored uncompressed off a 16 KB boundary. For an AAB it also reads
+BundleConfig.pb and flags one that has Google Play store the libraries
+uncompressed at 4 KB zip alignment (Android Gradle Plugin older than 8.5.1).
+Google Play refuses such updates from 2027-02-01. Each one warns with the
+diagnostic code NATIVE_LIB_NOT_16KB_ALIGNED, and --strict-preflight refuses it
+the same way.
 
 Pass --mapping <mapping.txt> to upload the artifact's ProGuard/R8
 deobfuscation file in the same Edit, so Play vitals can symbolicate

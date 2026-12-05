@@ -17,6 +17,7 @@ const pkg = "com.example.app"
 type libsFixture struct {
 	apk    bool
 	target int
+	config []byte
 	libs   []artifacttest.Member
 }
 
@@ -27,7 +28,7 @@ func (fx libsFixture) build(t *testing.T) string {
 		return artifacttest.OrderedZip(t, t.TempDir(), "app.apk", append([]artifacttest.Member{manifest}, fx.libs...))
 	}
 	return artifacttest.OrderedZip(t, t.TempDir(), "app.aab", append([]artifacttest.Member{
-		{Name: "BundleConfig.pb"},
+		{Name: "BundleConfig.pb", Data: fx.config},
 		{Name: "base/manifest/AndroidManifest.xml", Data: artifacttest.ProtoManifestOf(artifacttest.Manifest{Package: pkg, TargetSDK: fx.target})},
 	}, fx.libs...))
 }
@@ -157,7 +158,7 @@ func TestPageSize_flagsAStoredAPKLibraryOffA16KBBoundary(t *testing.T) {
 func TestPageSize_aStoredAABLibraryIsNotOffsetChecked(t *testing.T) {
 	path := bundleWithLibs(t, 35, artifacttest.Member{Name: "base/lib/arm64-v8a/libfine.so", Data: lib16K, Stored: true, Align: 4096})
 	if got := pageSizeFindings(t, path); len(got) != 0 {
-		t.Fatalf("findings = %+v, want none: bundletool aligns the APKs it builds", got)
+		t.Fatalf("findings = %+v, want none: a zip offset inside an AAB does not carry over to the APKs Google Play generates", got)
 	}
 }
 
@@ -211,5 +212,88 @@ func TestPageSize_warnsOrRefusesThroughThePolicy(t *testing.T) {
 	stderr.Reset()
 	if err := artifact.Verify(&stderr, path, want, artifact.Options{Now: afterDeadline}); err != nil || stderr.Len() != 0 {
 		t.Errorf("policy off: %v, stderr %q; want silence", err, stderr.String())
+	}
+}
+
+func TestPageSize_flagsABundleWhoseConfigAlignsUncompressedLibrariesBelow16KB(t *testing.T) {
+	on := func(version string, alignment uint64) []byte {
+		return artifacttest.BundleConfigOf(artifacttest.BundleConfig{Bundletool: version, UncompressSet: true, Uncompress: true, Alignment: alignment})
+	}
+	for _, tc := range []struct {
+		name   string
+		config []byte
+		want   string
+	}{
+		{"PAGE_ALIGNMENT_4K", on("1.18.3", 1), "built by bundletool 1.18.3"},
+		{"unspecified alignment before bundletool 1.17.0", on("1.16.0", 0), "bundletool 1.16.0"},
+		{"unspecified alignment on a 1.17.0 pre-release", on("1.17.0-alpha01", 0), "bundletool 1.17.0-alpha01"},
+		{"uncompression left to the 1.11.4 default", artifacttest.BundleConfigOf(artifacttest.BundleConfig{Bundletool: "1.11.4"}), "bundletool 1.11.4"},
+		{"unknown alignment", on("1.18.3", 9), "bundletool 1.18.3"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := libsFixture{target: 35, config: tc.config, libs: []artifacttest.Member{
+				{Name: "base/lib/arm64-v8a/libfine.so", Data: lib16K},
+				{Name: "feature/lib/x86_64/libalso.so", Data: lib16K},
+			}}.build(t)
+			got := pageSizeFindings(t, path)
+			if len(got) != 1 {
+				t.Fatalf("findings = %+v, want exactly one for BundleConfig.pb", got)
+			}
+			for _, w := range []string{"BundleConfig.pb", tc.want, "64-bit native libraries (2)", "4096-byte zip alignment", "2027-02-01", "AGP 8.5.1"} {
+				if !strings.Contains(got[0].Message, w) {
+					t.Errorf("finding %q does not contain %q", got[0].Message, w)
+				}
+			}
+		})
+	}
+}
+
+func TestPageSize_bundleConfigsThatKeep16KBAreSilent(t *testing.T) {
+	cfg := func(c artifacttest.BundleConfig) []byte { return artifacttest.BundleConfigOf(c) }
+	for _, tc := range []struct {
+		name   string
+		target int
+		config []byte
+		lib    artifacttest.Member
+	}{
+		{"PAGE_ALIGNMENT_16K", 35, cfg(artifacttest.BundleConfig{Bundletool: "1.16.0", UncompressSet: true, Uncompress: true, Alignment: 2}), artifacttest.Member{Name: "base/lib/arm64-v8a/libfine.so", Data: lib16K}},
+		{"PAGE_ALIGNMENT_64K", 35, cfg(artifacttest.BundleConfig{Bundletool: "1.16.0", UncompressSet: true, Uncompress: true, Alignment: 3}), artifacttest.Member{Name: "base/lib/arm64-v8a/libfine.so", Data: lib16K}},
+		{"unspecified alignment from bundletool 1.17.0", 35, cfg(artifacttest.BundleConfig{Bundletool: "1.17.0", UncompressSet: true, Uncompress: true}), artifacttest.Member{Name: "base/lib/arm64-v8a/libfine.so", Data: lib16K}},
+		{"empty config", 35, nil, artifacttest.Member{Name: "base/lib/arm64-v8a/libfine.so", Data: lib16K}},
+		{"compressed libraries", 35, cfg(artifacttest.BundleConfig{Bundletool: "1.15.6", UncompressSet: true, Alignment: 1}), artifacttest.Member{Name: "base/lib/arm64-v8a/libfine.so", Data: lib16K}},
+		{"compressed by the 0.5.0 default", 35, cfg(artifacttest.BundleConfig{Bundletool: "0.5.0"}), artifacttest.Member{Name: "base/lib/arm64-v8a/libfine.so", Data: lib16K}},
+		{"32-bit libraries only", 35, cfg(artifacttest.BundleConfig{Bundletool: "1.15.6", UncompressSet: true, Uncompress: true, Alignment: 1}), artifacttest.Member{Name: "base/lib/armeabi-v7a/libold.so", Data: lib32}},
+		{"target 34", 34, cfg(artifacttest.BundleConfig{Bundletool: "1.15.6", UncompressSet: true, Uncompress: true, Alignment: 1}), artifacttest.Member{Name: "base/lib/arm64-v8a/libfine.so", Data: lib16K}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := libsFixture{target: tc.target, config: tc.config, libs: []artifacttest.Member{tc.lib}}.build(t)
+			if got := pageSizeFindings(t, path); len(got) != 0 {
+				t.Fatalf("findings = %+v, want none", got)
+			}
+		})
+	}
+}
+
+func TestPageSize_unreadableBundleConfigIsANoteNeverARefusal(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		config []byte
+		want   string
+	}{
+		{"malformed protobuf", []byte{0x12, 0x7f}, "malformed protobuf"},
+		{"bundletool version not a version", artifacttest.BundleConfigOf(artifacttest.BundleConfig{Bundletool: "next"}), `bundletool version "next"`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			path := libsFixture{target: 36, config: tc.config, libs: []artifacttest.Member{{Name: "base/lib/arm64-v8a/libfine.so", Data: lib16K}}}.build(t)
+			var stderr bytes.Buffer
+			if err := artifact.Verify(&stderr, path, artifact.Expect{Package: pkg}, artifact.Options{Policy: artifact.PolicyRefuse, Now: afterDeadline}); err != nil {
+				t.Fatalf("Verify: %v, want a note, not a refusal", err)
+			}
+			for _, w := range []string{"NOTE: artifact preflight: could not read BundleConfig.pb", tc.want, "not checked"} {
+				if !strings.Contains(stderr.String(), w) {
+					t.Errorf("stderr %q does not contain %q", stderr.String(), w)
+				}
+			}
+		})
 	}
 }

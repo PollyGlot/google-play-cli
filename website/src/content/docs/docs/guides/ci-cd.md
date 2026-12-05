@@ -321,7 +321,10 @@ When the artifact targets API level 35 or higher, the same check reads every
 64-bit native library (`arm64-v8a`, `x86_64`, in every module of an AAB) and
 warns with `NATIVE_LIB_NOT_16KB_ALIGNED` for one whose `PT_LOAD` segments are
 aligned below 16 KB, or, in an APK, that is stored uncompressed off a 16 KB
-boundary in the zip. From 1 February 2027 Google Play refuses such updates
+boundary in the zip. For an AAB it also reads `BundleConfig.pb` and warns when
+it has Google Play store the libraries uncompressed at 4 KB zip alignment, as
+Android Gradle Plugin versions older than 8.5.1 do. From 1 February 2027 Google
+Play refuses such updates
 ([source](https://developer.android.com/guide/practices/page-sizes));
 `--strict-preflight` refuses them too.
 

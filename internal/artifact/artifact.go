@@ -40,6 +40,7 @@ type Info struct {
 	TargetSDK  int
 	FormFactor FormFactor
 	NativeLibs []NativeLib
+	BundleLibs BundleLibPacking
 	Note       string
 }
 
@@ -168,6 +169,9 @@ func applyPolicy(stderr io.Writer, path string, info Info, opts Options) error {
 	if info.TargetSDK == 0 {
 		note(stderr, "NOTE: artifact preflight: the manifest declares no numeric targetSdkVersion gplay could read; target API level not checked")
 	}
+	if info.BundleLibs.Unread != "" {
+		note(stderr, fmt.Sprintf("NOTE: artifact preflight: could not read %s: %s; zip alignment of the native libraries in the APKs Google Play generates not checked", aabBundleConfigPath, info.BundleLibs.Unread))
+	}
 	for _, lib := range info.NativeLibs {
 		if lib.Unread != "" {
 			note(stderr, fmt.Sprintf("NOTE: artifact preflight: could not read the ELF program headers of %s: %s; 16 KB page alignment not checked", lib.Path, lib.Unread))
@@ -265,6 +269,9 @@ func inspectZip(zr *zip.Reader, policy Policy) Info {
 		info = info.withManifest(m)
 		if policy != PolicyOff && pageSizeApplies(info) {
 			info.NativeLibs = nativeLibs(info.Kind, zr.File, &budget)
+			if cfg := byName[aabBundleConfigPath]; cfg != nil && len(info.NativeLibs) > 0 {
+				info.BundleLibs = bundleLibPacking(cfg, &budget)
+			}
 		}
 		return info
 	}

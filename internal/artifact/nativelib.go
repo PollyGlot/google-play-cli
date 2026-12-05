@@ -141,6 +141,17 @@ func checkPageSize(info Info, _ time.Time) []Finding {
 		return nil
 	}
 	var out []Finding
+	if p := info.BundleLibs; p.UncompressedAlign != 0 && p.UncompressedAlign < pageSize16KB && len(info.NativeLibs) > 0 {
+		built := "no bundletool version recorded"
+		if p.Bundletool != "" {
+			built = "built by bundletool " + p.Bundletool
+		}
+		out = append(out, Finding{
+			Code: exit.CodeNativeLibNot16KBAligned,
+			Message: fmt.Sprintf("%s (%s) has Google Play store native libraries uncompressed at %d-byte zip alignment in the APKs Google Play generates, so the bundle's 64-bit native libraries (%d) do not support 16 KB memory pages, which Google Play requires of updates targeting API level %d or higher from %s (build with AGP 8.5.1 or higher, or compress them with useLegacyPackaging)",
+				aabBundleConfigPath, built, p.UncompressedAlign, len(info.NativeLibs), pageSizeMinTargetSDK, pageSizeDeadline),
+		})
+	}
 	for _, lib := range info.NativeLibs {
 		var why []string
 		if lib.Unread == "" && lib.LoadAlign < pageSize16KB {
