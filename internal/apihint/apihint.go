@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/PollyGlot/google-play-cli/internal/play/api"
 )
@@ -36,7 +37,12 @@ type ServiceDisabledError struct {
 }
 
 func (e *ServiceDisabledError) Error() string {
-	return fmt.Sprintf("the Google API is disabled in the service account's Cloud project: enable it in the Google Cloud console (APIs & Services → Library), then retry: %v", e.API)
+	detail := e.Cause.Error()
+	var forbidden *ForbiddenError
+	if errors.As(e.Cause, &forbidden) {
+		detail = strings.Replace(detail, forbidden.Error(), forbidden.Cause.Error(), 1)
+	}
+	return "the Google API is disabled in the service account's Cloud project: enable it in the Google Cloud console (APIs & Services → Library), then retry: " + detail
 }
 
 func (e *ServiceDisabledError) Unwrap() error { return e.Cause }
