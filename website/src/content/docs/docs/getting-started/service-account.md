@@ -14,6 +14,10 @@ has been granted access to your Play Console app. This is a one-time setup.
    **IAM & Admin → Service accounts → Create service account**.
 2. On the **Keys** tab, choose **Add key → JSON** and download the `*.json`
    file.
+3. In the same project, go to **APIs & Services → Library**, search for
+   **Google Play Android Developer API** and enable it. Until you do, every
+   call fails with a 403: *"Google Play Android Developer API has not been
+   used in project NNN before or it is disabled."*
 
 :::caution
 Treat the JSON key as a secret: it can publish to your store listings.
@@ -49,6 +53,11 @@ gplay auth doctor --package com.example.myapp
 That last check catches the single most common setup error: **the service
 account exists but was never invited on the app in the Play Console**. The
 doctor output names the failing step and what to do about it.
+
+`auth doctor` reports every 403 on that last check as missing Play Console
+access, including the one Google returns while the Google Play Android
+Developer API is disabled ([#991](https://github.com/PollyGlot/google-play-cli/issues/991)).
+If the access is already granted, check that the API is enabled (step 1).
 
 ## How gplay talks to Google
 

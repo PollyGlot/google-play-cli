@@ -73,7 +73,7 @@ Two properties of `edits.images` break the text model:
    images. That is intentional: emptying a slot (e.g. unpublishing every
    screenshot of a locale) is rare and destructive and must not be
    expressible "by accident of tree shape". A dedicated, `--confirm`-d
-   clear gesture (`metadata images clear`, deferred to BACKLOG) is the
+   clear gesture (`metadata images clear`, parked as [#521](https://github.com/PollyGlot/google-play-cli/issues/521)) is the
    only path to zero; `apply --prune` can shrink a managed gallery but
    never empties it.
 
@@ -155,7 +155,7 @@ Two properties of `edits.images` break the text model:
   already carries locale + type + order (the `fastlane` convention).
 - Driving a slot to zero images is not possible in this PRD's scope;
   attempting it (an empty/absent directory) is a silent no-op by design.
-  The `metadata images clear` escape hatch is parked in `docs/BACKLOG.md`.
+  The `metadata images clear` escape hatch is parked as [#521](https://github.com/PollyGlot/google-play-cli/issues/521).
 - The on-disk layout and the `missing == empty` semantics fall under the
   Public contract (ADR-0010) once GA: stable, changeable only with a
   major bump.

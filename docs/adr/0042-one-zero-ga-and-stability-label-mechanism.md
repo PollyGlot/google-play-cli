@@ -2,7 +2,8 @@
 
 ## Status
 
-accepted; amended 2026-10-12 (per-flag label, see the amendment at the end)
+accepted; amended 2026-10-12 (per-flag label) and 2026-12-05 (no GA label), see
+the amendments at the end
 
 amended (2026-11-20): implementation decisions moved from code comments
 
@@ -155,6 +156,14 @@ the command stays frozen. Registering an unknown flag name panics, so a typo
 cannot freeze a flag silently. Moving an existing frozen flag to experimental
 rewrites a frozen golden line, which the gate still treats as a break: the
 label only loosens what is born under it.
+
+## Amendment (2026-12-05): the version shows maturity, not a GA label
+
+Decision 1 moved the maturity shown in the README, website and badges to *GA*.
+Once 1.0 shipped, "GA" said nothing a version number does not, so #969 drops
+the README badge and the site chip's prefix: the release badge and `v{version}`
+carry it. The Public contract itself is unchanged, and the README states it
+under a neutral **Stability** heading.
 
 ## Experimental surfaces and why
 

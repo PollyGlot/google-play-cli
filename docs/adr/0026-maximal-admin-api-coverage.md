@@ -71,9 +71,11 @@ Out of scope by **nature**, not by priority:
 
 ## Consequences
 
-- `docs/BACKLOG.md` changes meaning: from a gatekeeping registry ("out of
+- The parking lot changes meaning: from a gatekeeping registry ("out of
   scope until a case shows up") to an **ordering** registry ("in scope, not
   yet scheduled"). Only nature-excluded runtime APIs remain out of scope.
+  `docs/BACKLOG.md` held it until #515 retired the file; it now lives in the
+  tracker as [`type:parking` issues](https://github.com/PollyGlot/google-play-cli/issues?q=label%3A%22type%3Aparking%22+sort%3Acreated-asc).
 - Risk moves from *scope control* to *stability labels*
   ([ADR-0010](0010-versioning-public-contract-and-ga.md)): new surfaces ship
   `[experimental]` first and graduate into the Public contract, instead of
