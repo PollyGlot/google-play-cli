@@ -92,7 +92,11 @@ func (e *IOError) Unwrap() error { return e.Err }
 func (e *IOError) ExitCode() int { return 20 }
 
 func Preflight(path string, want Expect) (Info, error) {
-	info, err := Inspect(path)
+	return preflight(path, want, PolicyOff)
+}
+
+func preflight(path string, want Expect, policy Policy) (Info, error) {
+	info, err := inspect(path, policy)
 	if err != nil {
 		return info, err
 	}
@@ -133,7 +137,7 @@ func Verify(stderr io.Writer, path string, want Expect, opts Options) error {
 	if opts.Skip {
 		return statArtifact(path)
 	}
-	info, err := Preflight(path, want)
+	info, err := preflight(path, want, opts.Policy)
 	if info.Note != "" {
 		note(stderr, "NOTE: artifact preflight: "+info.Note)
 	}
@@ -164,11 +168,9 @@ func applyPolicy(stderr io.Writer, path string, info Info, opts Options) error {
 	if info.TargetSDK == 0 {
 		note(stderr, "NOTE: artifact preflight: the manifest declares no numeric targetSdkVersion gplay could read; target API level not checked")
 	}
-	if pageSizeApplies(info) {
-		for _, lib := range info.NativeLibs {
-			if lib.Unread != "" {
-				note(stderr, fmt.Sprintf("NOTE: artifact preflight: could not read the ELF program headers of %s: %s; 16 KB page alignment not checked", lib.Path, lib.Unread))
-			}
+	for _, lib := range info.NativeLibs {
+		if lib.Unread != "" {
+			note(stderr, fmt.Sprintf("NOTE: artifact preflight: could not read the ELF program headers of %s: %s; 16 KB page alignment not checked", lib.Path, lib.Unread))
 		}
 	}
 	now := opts.Now
@@ -196,6 +198,10 @@ func note(w io.Writer, line string) {
 }
 
 func Inspect(path string) (Info, error) {
+	return inspect(path, PolicyOff)
+}
+
+func inspect(path string, policy Policy) (Info, error) {
 	if err := statArtifact(path); err != nil {
 		return Info{}, err
 	}
@@ -209,7 +215,7 @@ func Inspect(path string) (Info, error) {
 	}
 	defer func() { _ = zr.Close() }()
 
-	return inspectZip(&zr.Reader), nil
+	return inspectZip(&zr.Reader, policy), nil
 }
 
 func statArtifact(path string) error {
@@ -223,7 +229,7 @@ func statArtifact(path string) error {
 	return nil
 }
 
-func inspectZip(zr *zip.Reader) Info {
+func inspectZip(zr *zip.Reader, policy Policy) Info {
 	if len(zr.File) > MaxZipEntries {
 		return Info{
 			Kind: KindIndeterminate,
@@ -257,7 +263,9 @@ func inspectZip(zr *zip.Reader) Info {
 			return info
 		}
 		info = info.withManifest(m)
-		info.NativeLibs = nativeLibs(info.Kind, zr.File, &budget)
+		if policy != PolicyOff && pageSizeApplies(info) {
+			info.NativeLibs = nativeLibs(info.Kind, zr.File, &budget)
+		}
 		return info
 	}
 
@@ -274,7 +282,9 @@ func inspectZip(zr *zip.Reader) Info {
 			return info
 		}
 		info = info.withManifest(m)
-		info.NativeLibs = nativeLibs(info.Kind, zr.File, &budget)
+		if policy != PolicyOff && pageSizeApplies(info) {
+			info.NativeLibs = nativeLibs(info.Kind, zr.File, &budget)
+		}
 		return info
 	}
 

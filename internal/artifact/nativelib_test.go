@@ -44,12 +44,16 @@ func apkWithLibs(t *testing.T, target int, libs ...artifacttest.Member) string {
 
 func pageSizeFindings(t *testing.T, path string) []artifact.Finding {
 	t.Helper()
-	info, err := artifact.Inspect(path)
-	if err != nil {
-		t.Fatalf("Inspect: %v", err)
+	err := artifact.Verify(&bytes.Buffer{}, path, artifact.Expect{Package: pkg}, artifact.Options{Policy: artifact.PolicyRefuse, Now: afterDeadline})
+	if err == nil {
+		return nil
+	}
+	var pe *artifact.PolicyError
+	if !errors.As(err, &pe) {
+		t.Fatalf("Verify: %v, want nil or *artifact.PolicyError", err)
 	}
 	var out []artifact.Finding
-	for _, f := range artifact.Evaluate(info, afterDeadline) {
+	for _, f := range pe.Findings {
 		if f.Code == exit.CodeNativeLibNot16KBAligned {
 			out = append(out, f)
 		}
