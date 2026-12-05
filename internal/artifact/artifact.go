@@ -9,6 +9,7 @@ import (
 	"os"
 	"slices"
 	"strings"
+	"time"
 )
 
 type Kind string
@@ -34,9 +35,11 @@ func (k Kind) Describe() string {
 }
 
 type Info struct {
-	Kind    Kind
-	Package string
-	Note    string
+	Kind       Kind
+	Package    string
+	TargetSDK  int
+	FormFactor FormFactor
+	Note       string
 }
 
 type Expect struct {
@@ -111,9 +114,18 @@ func Preflight(path string, want Expect) (Info, error) {
 	return info, nil
 }
 
+func (info Info) withManifest(m manifest) Info {
+	info.Package = m.pkg
+	info.TargetSDK = m.targetSDK
+	info.FormFactor = formFactorOf(m.requiredFeatures)
+	return info
+}
+
 type Options struct {
 	Skip   bool
 	Report bool
+	Policy Policy
+	Now    time.Time
 }
 
 func Verify(stderr io.Writer, path string, want Expect, opts Options) error {
@@ -127,12 +139,43 @@ func Verify(stderr io.Writer, path string, want Expect, opts Options) error {
 	if err != nil {
 		return err
 	}
+	if err := applyPolicy(stderr, path, info, opts); err != nil {
+		return err
+	}
 	if opts.Report {
 		if info.Package != "" {
-			note(stderr, fmt.Sprintf("NOTE: artifact preflight: %s declares package %q (dry-run)", info.Kind.Describe(), info.Package))
+			declares := fmt.Sprintf("package %q", info.Package)
+			if info.TargetSDK > 0 {
+				declares += fmt.Sprintf(" and targetSdkVersion %d", info.TargetSDK)
+			}
+			note(stderr, fmt.Sprintf("NOTE: artifact preflight: %s declares %s (dry-run)", info.Kind.Describe(), declares))
 		} else {
 			note(stderr, fmt.Sprintf("NOTE: artifact preflight: the artifact is %s (dry-run)", info.Kind.Describe()))
 		}
+	}
+	return nil
+}
+
+func applyPolicy(stderr io.Writer, path string, info Info, opts Options) error {
+	if opts.Policy == PolicyOff || info.Package == "" {
+		return nil
+	}
+	if info.TargetSDK == 0 {
+		note(stderr, "NOTE: artifact preflight: the manifest declares no numeric targetSdkVersion gplay could read; target API level not checked")
+	}
+	now := opts.Now
+	if now.IsZero() {
+		now = time.Now()
+	}
+	findings := Evaluate(info, now)
+	if len(findings) == 0 {
+		return nil
+	}
+	if opts.Policy == PolicyRefuse {
+		return &PolicyError{Path: path, Findings: findings}
+	}
+	for _, f := range findings {
+		note(stderr, fmt.Sprintf("warning: [%s] artifact preflight: %s: %s (pass --strict-preflight to refuse the upload)", f.Code, f.Message, path))
 	}
 	return nil
 }
@@ -200,13 +243,12 @@ func inspectZip(zr *zip.Reader) Info {
 			info.Note = "could not read " + aabManifestPath + ": " + err.Error() + "; package name not verified"
 			return info
 		}
-		pkg, err := parseProtoManifestPackage(raw)
+		m, err := parseProtoManifest(raw)
 		if err != nil {
 			info.Note = "could not parse the AAB protobuf manifest: " + err.Error() + "; package name not verified"
 			return info
 		}
-		info.Package = pkg
-		return info
+		return info.withManifest(m)
 	}
 
 	if m, ok := byName[apkManifestPath]; ok {
@@ -216,13 +258,12 @@ func inspectZip(zr *zip.Reader) Info {
 			info.Note = "could not read " + apkManifestPath + ": " + err.Error() + "; package name not verified"
 			return info
 		}
-		pkg, err := parseBinaryXMLPackage(raw)
+		m, err := parseBinaryXMLManifest(raw)
 		if err != nil {
 			info.Note = "could not parse the APK binary XML manifest: " + err.Error() + "; package name not verified"
 			return info
 		}
-		info.Package = pkg
-		return info
+		return info.withManifest(m)
 	}
 
 	return Info{Kind: KindUnknown}

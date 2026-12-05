@@ -1,0 +1,6 @@
+form_factor,min_target_sdk,effective,source
+phone,36,2026-08-31,https://developer.android.com/google/play/requirements/target-sdk
+wear,35,2026-08-31,https://developer.android.com/google/play/requirements/target-sdk
+automotive,35,2026-08-31,https://developer.android.com/google/play/requirements/target-sdk
+tv,34,2026-08-31,https://developer.android.com/google/play/requirements/target-sdk
+xr,34,2026-08-31,https://developer.android.com/google/play/requirements/target-sdk

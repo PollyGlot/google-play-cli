@@ -17,15 +17,16 @@ func FuzzParseBinaryXMLPackage(f *testing.F) {
 	f.Add([]byte("not binary xml at all"))
 
 	f.Fuzz(func(t *testing.T, b []byte) {
-		pkg, err := parseBinaryXMLPackage(b)
+		m, err := parseBinaryXMLManifest(b)
+		pkg := m.pkg
 		if err != nil {
 			if pkg != "" {
-				t.Errorf("parseBinaryXMLPackage returned package %q alongside error %v: a failed parse must yield no package", pkg, err)
+				t.Errorf("parseBinaryXMLManifest returned package %q alongside error %v: a failed parse must yield no package", pkg, err)
 			}
 			return
 		}
 		if pkg == "" {
-			t.Error("parseBinaryXMLPackage returned a nil error and an empty package: success must carry a value")
+			t.Error("parseBinaryXMLManifest returned a nil error and an empty package: success must carry a value")
 		}
 	})
 }
@@ -42,15 +43,16 @@ func FuzzParseProtoManifestPackage(f *testing.F) {
 	f.Add([]byte("not protobuf"))
 
 	f.Fuzz(func(t *testing.T, b []byte) {
-		pkg, err := parseProtoManifestPackage(b)
+		m, err := parseProtoManifest(b)
+		pkg := m.pkg
 		if err != nil {
 			if pkg != "" {
-				t.Errorf("parseProtoManifestPackage returned package %q alongside error %v: a failed parse must yield no package", pkg, err)
+				t.Errorf("parseProtoManifest returned package %q alongside error %v: a failed parse must yield no package", pkg, err)
 			}
 			return
 		}
 		if pkg == "" {
-			t.Error("parseProtoManifestPackage returned a nil error and an empty package: success must carry a value")
+			t.Error("parseProtoManifest returned a nil error and an empty package: success must carry a value")
 		}
 	})
 }
@@ -61,12 +63,11 @@ func TestFuzzSeeds_parseBackToTheirPackage(t *testing.T) {
 		t.Fatalf("seed package is %d bytes, need more than 127", len(longPkg))
 	}
 	for _, pkg := range []string{"com.example.app", longPkg} {
-		got, err := parseBinaryXMLPackage(artifacttest.BinaryXMLManifest(pkg, false))
-		if err != nil || got != pkg {
-			t.Errorf("parseBinaryXMLPackage(seed %d bytes) = %q, %v; want %q, nil", len(pkg), got, err, pkg)
+		if m, err := parseBinaryXMLManifest(artifacttest.BinaryXMLManifest(pkg, false)); err != nil || m.pkg != pkg {
+			t.Errorf("parseBinaryXMLManifest(seed %d bytes) = %q, %v; want %q, nil", len(pkg), m.pkg, err, pkg)
 		}
-		if got, err := parseProtoManifestPackage(artifacttest.ProtoManifest(pkg)); err != nil || got != pkg {
-			t.Errorf("parseProtoManifestPackage(seed %d bytes) = %q, %v; want %q, nil", len(pkg), got, err, pkg)
+		if m, err := parseProtoManifest(artifacttest.ProtoManifest(pkg)); err != nil || m.pkg != pkg {
+			t.Errorf("parseProtoManifest(seed %d bytes) = %q, %v; want %q, nil", len(pkg), m.pkg, err, pkg)
 		}
 	}
 }

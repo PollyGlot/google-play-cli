@@ -15,68 +15,110 @@ const (
 
 var errBadWire = errors.New("malformed protobuf")
 
-func parseProtoManifestPackage(b []byte) (string, error) {
-	var element []byte
+func parseProtoManifest(b []byte) (manifest, error) {
+	var root []byte
 	if err := eachField(b, func(num int, wire int, data []byte, _ uint64) error {
 		if num == 1 && wire == wireBytes {
-			element = data
+			root = data
 		}
 		return nil
 	}); err != nil {
-		return "", err
+		return manifest{}, err
 	}
-	if element == nil {
-		return "", errors.New("root XmlNode carries no element")
+	if root == nil {
+		return manifest{}, errors.New("root XmlNode carries no element")
 	}
 
-	var (
-		name  string
-		attrs [][]byte
-	)
-	if err := eachField(element, func(num int, wire int, data []byte, _ uint64) error {
+	element, err := parseProtoElement(root)
+	if err != nil {
+		return manifest{}, err
+	}
+	if element.name != "manifest" {
+		return manifest{}, fmt.Errorf("root element is %q, not <manifest>", element.name)
+	}
+
+	var m manifest
+	for _, a := range element.attrs {
+		if a.ns == "" && a.name == "package" {
+			if a.value == "" {
+				return manifest{}, errors.New("<manifest> package attribute is empty")
+			}
+			m.pkg = a.value
+			break
+		}
+	}
+	if m.pkg == "" {
+		return manifest{}, errors.New("<manifest> declares no package attribute")
+	}
+
+	for _, node := range element.children {
+		var child []byte
+		if err := eachField(node, func(num int, wire int, data []byte, _ uint64) error {
+			if num == 1 && wire == wireBytes {
+				child = data
+			}
+			return nil
+		}); err != nil {
+			return manifest{pkg: m.pkg}, nil
+		}
+		if child == nil {
+			continue
+		}
+		e, err := parseProtoElement(child)
+		if err != nil {
+			return manifest{pkg: m.pkg}, nil
+		}
+		m.observe(e.name, e.attrs)
+	}
+	return m, nil
+}
+
+type protoElement struct {
+	name     string
+	attrs    []manifestAttr
+	children [][]byte
+}
+
+func parseProtoElement(b []byte) (protoElement, error) {
+	var e protoElement
+	err := eachField(b, func(num int, wire int, data []byte, _ uint64) error {
 		if wire != wireBytes {
 			return nil
 		}
 		switch num {
 		case 3:
-			name = string(data)
+			e.name = string(data)
 		case 4:
-			attrs = append(attrs, data)
+			a, err := parseProtoAttr(data)
+			if err != nil {
+				return err
+			}
+			e.attrs = append(e.attrs, a)
+		case 5:
+			e.children = append(e.children, data)
 		}
 		return nil
-	}); err != nil {
-		return "", err
-	}
-	if name != "manifest" {
-		return "", fmt.Errorf("root element is %q, not <manifest>", name)
-	}
+	})
+	return e, err
+}
 
-	for _, a := range attrs {
-		var ns, attrName, value string
-		if err := eachField(a, func(num int, wire int, data []byte, _ uint64) error {
-			if wire != wireBytes {
-				return nil
-			}
-			switch num {
-			case 1:
-				ns = string(data)
-			case 2:
-				attrName = string(data)
-			case 3:
-				value = string(data)
-			}
+func parseProtoAttr(b []byte) (manifestAttr, error) {
+	var a manifestAttr
+	err := eachField(b, func(num int, wire int, data []byte, _ uint64) error {
+		if wire != wireBytes {
 			return nil
-		}); err != nil {
-			return "", err
 		}
-		if ns == "" && attrName == "package" {
-			if value == "" {
-				return "", errors.New("<manifest> package attribute is empty")
-			}
-			return value, nil
+		switch num {
+		case 1:
+			a.ns = string(data)
+		case 2:
+			a.name = string(data)
+		case 3:
+			a.value = string(data)
 		}
-	}
-	return "", errors.New("<manifest> declares no package attribute")
+		return nil
+	})
+	return a, err
 }
 
 func eachField(b []byte, fn func(num, wire int, data []byte, v uint64) error) error {
