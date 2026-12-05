@@ -1,6 +1,9 @@
 package artifact
 
-import "strconv"
+import (
+	"strconv"
+	"strings"
+)
 
 const androidNS = "http://schemas.android.com/apk/res/android"
 
@@ -19,12 +22,12 @@ type manifest struct {
 func (m *manifest) observe(element string, attrs []manifestAttr) {
 	switch element {
 	case "uses-sdk":
-		if n, err := strconv.Atoi(androidAttr(attrs, "targetSdkVersion")); err == nil && n > 0 {
+		if n, ok := parseManifestInt(androidAttr(attrs, "targetSdkVersion")); ok && n > 0 {
 			m.targetSDK = n
 		}
 	case "uses-feature":
 		name := androidAttr(attrs, "name")
-		if name == "" || androidAttr(attrs, "required") == "false" {
+		if name == "" || strings.EqualFold(strings.TrimSpace(androidAttr(attrs, "required")), "false") {
 			return
 		}
 		m.requiredFeatures = append(m.requiredFeatures, name)
@@ -38,4 +41,14 @@ func androidAttr(attrs []manifestAttr, name string) string {
 		}
 	}
 	return ""
+}
+
+func parseManifestInt(v string) (int, bool) {
+	v = strings.TrimSpace(v)
+	base := 10
+	if len(v) > 2 && (v[:2] == "0x" || v[:2] == "0X") {
+		v, base = v[2:], 16
+	}
+	n, err := strconv.ParseInt(v, base, 32)
+	return int(n), err == nil
 }

@@ -17,7 +17,7 @@ type Feature struct {
 	Optional bool
 }
 
-const DefaultTargetSDK = 36
+const DefaultTargetSDK = 1000
 
 const androidNS = "http://schemas.android.com/apk/res/android"
 

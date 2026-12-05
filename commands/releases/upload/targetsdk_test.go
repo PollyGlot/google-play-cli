@@ -66,7 +66,7 @@ func TestRun_targetSDK_strictPreflightRefusesBeforeAnyEdit(t *testing.T) {
 	}
 }
 
-func TestRun_targetSDK_atTheRequirementIsSilent(t *testing.T) {
+func TestRun_targetSDK_aboveTheRequirementIsSilent(t *testing.T) {
 	for _, c := range targetSDKContainers {
 		t.Run(c.ext, func(t *testing.T) {
 			p := c.build(t, t.TempDir(), "app."+c.ext, artifacttest.Manifest{Package: "com.example.app", TargetSDK: artifacttest.DefaultTargetSDK})
