@@ -39,6 +39,7 @@ type Info struct {
 	Package    string
 	TargetSDK  int
 	FormFactor FormFactor
+	NativeLibs []NativeLib
 	Note       string
 }
 
@@ -163,6 +164,13 @@ func applyPolicy(stderr io.Writer, path string, info Info, opts Options) error {
 	if info.TargetSDK == 0 {
 		note(stderr, "NOTE: artifact preflight: the manifest declares no numeric targetSdkVersion gplay could read; target API level not checked")
 	}
+	if pageSizeApplies(info) {
+		for _, lib := range info.NativeLibs {
+			if lib.Unread != "" {
+				note(stderr, fmt.Sprintf("NOTE: artifact preflight: could not read the ELF program headers of %s: %s; 16 KB page alignment not checked", lib.Path, lib.Unread))
+			}
+		}
+	}
 	now := opts.Now
 	if now.IsZero() {
 		now = time.Now()
@@ -248,7 +256,9 @@ func inspectZip(zr *zip.Reader) Info {
 			info.Note = "could not parse the AAB protobuf manifest: " + err.Error() + "; package name not verified"
 			return info
 		}
-		return info.withManifest(m)
+		info = info.withManifest(m)
+		info.NativeLibs = nativeLibs(info.Kind, zr.File, &budget)
+		return info
 	}
 
 	if m, ok := byName[apkManifestPath]; ok {
@@ -263,7 +273,9 @@ func inspectZip(zr *zip.Reader) Info {
 			info.Note = "could not parse the APK binary XML manifest: " + err.Error() + "; package name not verified"
 			return info
 		}
-		return info.withManifest(m)
+		info = info.withManifest(m)
+		info.NativeLibs = nativeLibs(info.Kind, zr.File, &budget)
+		return info
 	}
 
 	return Info{Kind: KindUnknown}

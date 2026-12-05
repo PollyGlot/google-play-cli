@@ -317,9 +317,17 @@ gplay releases upload app.aab --package com.example.myapp --track internal \
   --strict-preflight
 ```
 
-`--dry-run` shows the same warning, so a pull request job can check a build
-without a credential. Permanently private apps are exempt from the
-requirement: leave `--strict-preflight` off for them.
+When the artifact targets API level 35 or higher, the same check reads every
+64-bit native library (`arm64-v8a`, `x86_64`, in every module of an AAB) and
+warns with `NATIVE_LIB_NOT_16KB_ALIGNED` for one whose `PT_LOAD` segments are
+aligned below 16 KB, or, in an APK, that is stored uncompressed off a 16 KB
+boundary in the zip. From 1 February 2027 Google Play refuses such updates
+([source](https://developer.android.com/guide/practices/page-sizes));
+`--strict-preflight` refuses them too.
+
+`--dry-run` shows the same warnings, so a pull request job can check a build
+without a credential. Permanently private apps are exempt from the target API
+level requirement: leave `--strict-preflight` off for them.
 
 ## Splitting the pipeline
 

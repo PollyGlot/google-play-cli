@@ -73,7 +73,7 @@ _Avoid_: app-global availability
 ## Releases and artifacts
 
 **Artifact preflight**:
-The local check gplay runs on an upload's file before any byte leaves the machine: the container matches the resolved format and the declared package matches the target package. On `releases upload` it also compares the declared targetSdkVersion with the level Google Play requires today, a warning unless `--strict-preflight` turns it into a refusal.
+The local check gplay runs on an upload's file before any byte leaves the machine: the container matches the resolved format and the declared package matches the target package. On `releases upload` it also compares the declared targetSdkVersion with the level Google Play requires today and, from API level 35, checks that 64-bit native libraries support 16 KB memory pages, each a warning unless `--strict-preflight` turns it into a refusal.
 _Avoid_: validation (it never checks signatures or version codes)
 
 **Retained version code**:

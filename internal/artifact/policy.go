@@ -73,16 +73,15 @@ const (
 	PolicyRefuse
 )
 
-var policyChecks = []func(Info, time.Time) (Finding, bool){
+var policyChecks = []func(Info, time.Time) []Finding{
 	checkTargetSDK,
+	checkPageSize,
 }
 
 func Evaluate(info Info, now time.Time) []Finding {
 	var out []Finding
 	for _, check := range policyChecks {
-		if f, ok := check(info, now); ok {
-			out = append(out, f)
-		}
+		out = append(out, check(info, now)...)
 	}
 	return out
 }
@@ -174,21 +173,21 @@ func requirementInForce(ff FormFactor, now time.Time) (targetSDKRequirement, boo
 	return best, found
 }
 
-func checkTargetSDK(info Info, now time.Time) (Finding, bool) {
+func checkTargetSDK(info Info, now time.Time) []Finding {
 	if info.TargetSDK <= 0 {
-		return Finding{}, false
+		return nil
 	}
 	req, ok := requirementInForce(info.FormFactor, now)
 	if !ok || info.TargetSDK >= req.minTargetSDK {
-		return Finding{}, false
+		return nil
 	}
 	why := "form factor read from the manifest's uses-feature"
 	if info.FormFactor == FormFactorPhone {
 		why = "the manifest requires no watch, TV, automotive or XR feature, so the phone and tablet level was assumed"
 	}
-	return Finding{
+	return []Finding{{
 		Code: exit.CodeTargetSDKBelowRequirement,
 		Message: fmt.Sprintf("targetSdkVersion %d is below API level %d, which Google Play has required of %s since %s (%s)",
 			info.TargetSDK, req.minTargetSDK, info.FormFactor.describe(), req.effective.Format(time.DateOnly), why),
-	}, true
+	}}
 }

@@ -8,7 +8,8 @@ amended (2026-11-20): implementation decisions moved from code comments
 
 amended (2026-12-05): the preflight also checks Google Play policy, starting
 with the target API level, and warns unless `--strict-preflight` asks it to
-refuse (#977)
+refuse (#977); the 16 KB page-size check of native libraries joins it
+(#978)
 
 ## Context
 
@@ -145,6 +146,38 @@ reports it before the first byte is sent
   app sharing (`releases sharing upload`), expansion files, `customapps
   create` (permanently private apps are exempt) and `appstore apk upload`
   (a third-party store, not a Google Play submission) do not.
+
+## 16 KB page size (amended 2026-12-05)
+
+From 1 February 2027 Google Play refuses an update that targets API level 35
+or higher unless it supports 16 KB memory pages on 64-bit devices: every
+`PT_LOAD` segment of a 64-bit native library aligned to at least 16 KB
+(`2**14`), and an uncompressed library in an APK starting on a 16 KB
+boundary in the zip
+([source](https://developer.android.com/guide/practices/page-sizes)).
+
+- **Scope.** Only an artifact whose `targetSdkVersion` is 35 or higher is
+  checked. Only `lib/arm64-v8a/*.so` and `lib/x86_64/*.so` count, at the
+  root of an APK or of any module of an AAB (`<module>/lib/<abi>/*.so`);
+  32-bit ABIs, nested directories and assets are ignored. The zip offset is
+  checked in an APK only: bundletool aligns the APKs it builds from an AAB.
+- **One finding per library.** Each names the zip path and the ABI under
+  `NATIVE_LIB_NOT_16KB_ALIGNED` and goes through the same warn-or-refuse
+  setting as the target API level: no second flag.
+- **The read is a bounded prefix.** The preflight decompresses at most the
+  first 8 KiB of each library, charged to the same decompression budget as
+  the manifest, and decodes the ELF header and program headers from it with
+  `debug/elf`'s types. `elf.NewFile` is not used: it also reads the section
+  headers, which sit at the end of the file, so it would need the whole
+  library decompressed.
+- **A library gplay cannot read is a `NOTE:`, never a finding.** Not ELF, a
+  32-bit ELF under a 64-bit ABI, program headers past the prefix, no
+  `PT_LOAD` segment, or an exhausted budget: the note names the library and
+  says its alignment was not checked. A stored library's zip offset is still
+  checked, since it does not depend on the ELF.
+- **The check does not wait for the date.** It warns before 1 February 2027,
+  which is the point; a CI job that passes `--strict-preflight` refuses such
+  an artifact from the day it upgrades gplay.
 
 ## Implementation notes
 
