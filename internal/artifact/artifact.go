@@ -268,9 +268,14 @@ func inspectZip(zr *zip.Reader, policy Policy) Info {
 		}
 		info = info.withManifest(m)
 		if policy != PolicyOff && pageSizeApplies(info) {
+			cfg := byName[aabBundleConfigPath]
+			var packing BundleLibPacking
+			if cfg != nil {
+				packing = bundleLibPacking(cfg, &budget)
+			}
 			info.NativeLibs = nativeLibs(info.Kind, zr.File, &budget)
-			if cfg := byName[aabBundleConfigPath]; cfg != nil && len(info.NativeLibs) > 0 {
-				info.BundleLibs = bundleLibPacking(cfg, &budget)
+			if cfg != nil && len(info.NativeLibs) > 0 {
+				info.BundleLibs = packing
 			}
 		}
 		return info
