@@ -51,7 +51,11 @@ func parseProtoManifest(b []byte) (manifest, error) {
 		return manifest{}, errors.New("<manifest> declares no package attribute")
 	}
 
-	for _, node := range element.children {
+	return withProtoChildren(m, element.children), nil
+}
+
+func withProtoChildren(m manifest, children [][]byte) manifest {
+	for _, node := range children {
 		var child []byte
 		if err := eachField(node, func(num int, wire int, data []byte, _ uint64) error {
 			if num == 1 && wire == wireBytes {
@@ -59,18 +63,18 @@ func parseProtoManifest(b []byte) (manifest, error) {
 			}
 			return nil
 		}); err != nil {
-			return manifest{pkg: m.pkg}, nil
+			return manifest{pkg: m.pkg}
 		}
 		if child == nil {
 			continue
 		}
 		e, err := parseProtoElement(child)
 		if err != nil {
-			return manifest{pkg: m.pkg}, nil
+			return manifest{pkg: m.pkg}
 		}
 		m.observe(e.name, e.attrs)
 	}
-	return m, nil
+	return m
 }
 
 type protoElement struct {

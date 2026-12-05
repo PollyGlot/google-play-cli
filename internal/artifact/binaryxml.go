@@ -54,6 +54,7 @@ func parseBinaryXMLManifest(b []byte) (manifest, error) {
 		depth int
 	)
 	budget := maxPoolDecodeBytes
+walk:
 	for off := headerSize; off+8 <= total; {
 		ctype := int(binary.LittleEndian.Uint16(b[off : off+2]))
 		csize := int(binary.LittleEndian.Uint32(b[off+4 : off+8]))
@@ -96,7 +97,7 @@ func parseBinaryXMLManifest(b []byte) (manifest, error) {
 		case chunkTypeXMLStartElem:
 			name, attrs, err := parseStartElement(chunk)
 			if err != nil {
-				return manifest{pkg: m.pkg}, nil
+				break walk
 			}
 			depth++
 			if depth == 2 {
