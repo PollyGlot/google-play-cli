@@ -54,6 +54,11 @@ That last check catches the single most common setup error: **the service
 account exists but was never invited on the app in the Play Console**. The
 doctor output names the failing step and what to do about it.
 
+`auth doctor` reports every 403 on that last check as missing Play Console
+access, including the one Google returns while the Google Play Android
+Developer API is disabled ([#991](https://github.com/PollyGlot/google-play-cli/issues/991)).
+If the access is already granted, check that the API is enabled (step 1).
+
 ## How gplay talks to Google
 
 gplay reads the service-account JSON, signs a JWT with its private key,
