@@ -160,9 +160,8 @@ per shipped namespace, plus a `gplay-cli-usage` foundation.
 ## Quick start
 
 ```bash
-# Enable the Google Play Android Developer API once in that Cloud project
-# (APIs & Services -> Library -> "Google Play Android Developer API").
-# Until you do, Google answers every call with PERMISSION_DENIED:
+# Once per Cloud project, enable the Google Play Android Developer API
+# (APIs & Services -> Library). Until then every call fails with a 403:
 # "Google Play Android Developer API has not been used in project NNN
 # before or it is disabled."
 #

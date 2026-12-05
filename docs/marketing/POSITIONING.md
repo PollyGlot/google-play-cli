@@ -91,8 +91,8 @@ explicit code table:
 
 Your CI knows whether to bail, retry, or alert.
 
-These are the codes CI logic branches on most; the full, current table —
-14 codes plus the diagnostic codes — is the source of truth:
+These are the codes CI logic branches on most. The full table, with the
+diagnostic codes that tell apart failures sharing an exit code, is
 `gplay exit-codes` (also [exit codes](https://gplay.sh/docs/concepts/exit-codes/)).
 
 ### 4. Safe by default on production
