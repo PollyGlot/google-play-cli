@@ -30,6 +30,24 @@ func (e *PackageNotFoundError) Error() string {
 
 func (e *PackageNotFoundError) Unwrap() error { return e.Cause }
 
+type ServiceDisabledError struct {
+	API   *api.Error
+	Cause error
+}
+
+func (e *ServiceDisabledError) Error() string {
+	return fmt.Sprintf("the Google API is disabled in the service account's Cloud project: enable it in the Google Cloud console (APIs & Services → Library), then retry: %v", e.API)
+}
+
+func (e *ServiceDisabledError) Unwrap() error { return e.Cause }
+
+func ServiceDisabled(err error) error {
+	if apiErr, ok := api.ServiceDisabled(err); ok {
+		return &ServiceDisabledError{API: apiErr, Cause: err}
+	}
+	return err
+}
+
 func Status(err error) int {
 	var apiErr *api.Error
 	if errors.As(err, &apiErr) {

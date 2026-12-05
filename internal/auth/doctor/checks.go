@@ -318,7 +318,7 @@ func insertEdit(ctx context.Context, httpClient *http.Client, sa *serviceaccount
 				Hint:     "network failure on edits.insert for " + packageName + ": safe to retry (" + msg + ")",
 			}, true
 		}
-		return "", insertFailureResult(status, msg, sa, packageName), true
+		return "", insertFailureResult(err, sa, packageName), true
 	}
 	var parsed struct {
 		ID string `json:"id"`
@@ -341,9 +341,18 @@ func failure(err error) (int, string) {
 	return 0, err.Error()
 }
 
-func insertFailureResult(status int, msg string, sa *serviceaccount.ServiceAccount, packageName string) CheckResult {
+func insertFailureResult(err error, sa *serviceaccount.ServiceAccount, packageName string) CheckResult {
+	status, msg := failure(err)
 	exit := api.StatusToExitCode(status)
+	_, disabled := api.ServiceDisabled(err)
 	switch {
+	case disabled:
+		return CheckResult{
+			Passed:   false,
+			ExitCode: exit,
+			Hint: "The Google Play Android Developer API is disabled in the Cloud project of " + sa.ClientEmail +
+				". In the Google Cloud console, open APIs & Services → Library and enable it, then retry. Google says: " + msg,
+		}
 	case status == http.StatusForbidden:
 		return CheckResult{
 			Passed:   false,

@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/PollyGlot/google-play-cli/internal/play/api"
+	"github.com/PollyGlot/google-play-cli/internal/testkit"
 )
 
 func TestStatusToExitCode(t *testing.T) {
@@ -203,5 +204,49 @@ func TestError_Error_omitsReasonsWhenEmpty(t *testing.T) {
 	got := e.Error()
 	if strings.Contains(got, "[reason:") {
 		t.Errorf("Error() should not emit empty [reason: ] suffix; got %q", got)
+	}
+}
+
+func TestParseErrorEnvelope_keepsTheErrorInfoReason(t *testing.T) {
+	cases := []struct {
+		name string
+		body string
+		want []string
+	}{
+		{"legacy reason and ErrorInfo", testkit.ServiceDisabledBody, []string{"accessNotConfigured", "SERVICE_DISABLED"}},
+		{"ErrorInfo only", `{"error":{"code":403,"message":"disabled","details":[{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"SERVICE_DISABLED"}]}}`, []string{"SERVICE_DISABLED"}},
+		{"other detail types are not reasons", `{"error":{"code":403,"message":"x","details":[{"@type":"type.googleapis.com/google.rpc.Help","reason":"nope"}]}}`, nil},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, got := api.ParseErrorEnvelope([]byte(tc.body), 403)
+			if fmt.Sprint(got) != fmt.Sprint(tc.want) {
+				t.Errorf("reasons = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestError_ServiceDisabled(t *testing.T) {
+	cases := []struct {
+		name string
+		err  *api.Error
+		want bool
+	}{
+		{"accessNotConfigured on 403", &api.Error{StatusCode: 403, Reasons: []string{"accessNotConfigured"}}, true},
+		{"SERVICE_DISABLED on 403", &api.Error{StatusCode: 403, Reasons: []string{"SERVICE_DISABLED"}}, true},
+		{"not invited 403", &api.Error{StatusCode: 403, Reasons: []string{"forbidden"}}, false},
+		{"403 without reasons", &api.Error{StatusCode: 403}, false},
+		{"the reason on another status", &api.Error{StatusCode: 400, Reasons: []string{"accessNotConfigured"}}, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := tc.err.ServiceDisabled(); got != tc.want {
+				t.Errorf("ServiceDisabled() = %v, want %v", got, tc.want)
+			}
+			if _, ok := api.ServiceDisabled(fmt.Errorf("wrapped: %w", tc.err)); ok != tc.want {
+				t.Errorf("api.ServiceDisabled(wrapped) = %v, want %v", ok, tc.want)
+			}
+		})
 	}
 }
