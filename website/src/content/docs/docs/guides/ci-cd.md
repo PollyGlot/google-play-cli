@@ -309,6 +309,17 @@ VERSION_CODE=$(gplay releases version-code next --package com.example.myapp)
 ./gradlew bundleRelease -PversionCode="$VERSION_CODE"
 ```
 
+Gradle does not apply `-PversionCode` on its own: the module's build script has
+to read the property, for example in `app/build.gradle.kts`:
+
+```kotlin
+android {
+    defaultConfig {
+        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 1
+    }
+}
+```
+
 It prints the bare integer even in CI, where other commands default to JSON,
 and on failure it prints nothing to stdout and exits non-zero. It is a read,
 allowed under `GPLAY_READONLY`. While an explicit Edit is pinned
