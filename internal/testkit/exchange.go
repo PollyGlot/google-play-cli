@@ -83,6 +83,8 @@ var (
 	AnswerMalformed = Answer{Name: "malformed", Responders: []Responder{Any(http.StatusOK, `not json`)}}
 )
 
+const ServiceDisabledBody = `{"error":{"code":403,"message":"Google Play Android Developer API has not been used in project 123456789 before or it is disabled. Enable it by visiting https://console.developers.google.com/apis/api/androidpublisher.googleapis.com/overview?project=123456789 then retry.","errors":[{"message":"Google Play Android Developer API has not been used in project 123456789 before or it is disabled.","domain":"usageLimits","reason":"accessNotConfigured","extendedHelp":"https://console.developers.google.com"}],"status":"PERMISSION_DENIED","details":[{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"SERVICE_DISABLED","domain":"googleapis.com","metadata":{"consumer":"projects/123456789","service":"androidpublisher.googleapis.com"}}]}}`
+
 func Exchanges(sends []Send, answers ...Answer) string {
 	var b strings.Builder
 	for _, s := range sends {

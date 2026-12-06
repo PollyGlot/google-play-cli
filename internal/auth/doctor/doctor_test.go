@@ -471,6 +471,34 @@ func TestCheckPackageAccess_403_returnsExit11AndCanonicalHint(t *testing.T) {
 	}
 }
 
+func TestCheckPackageAccess_disabledAPI403_namesTheEnablementStep(t *testing.T) {
+	sa := makeSignedSA(t)
+	rt := &packageRT{
+		t: t,
+		insertResp: func(*http.Request) (*http.Response, error) {
+			return testkit.Response(403, testkit.ServiceDisabledBody), nil
+		},
+	}
+	ctx := ctxWithRT(t, rt.serve)
+
+	results := doctor.Run(ctx, sa, nil, doctor.CheckPackageAccess("com.example.app"))
+	if len(results) != 1 {
+		t.Fatalf("results len = %d, want 1", len(results))
+	}
+	r := results[0]
+	if r.Passed || r.ExitCode != 11 {
+		t.Errorf("Passed=%v ExitCode=%d, want false/11", r.Passed, r.ExitCode)
+	}
+	for _, want := range []string{"APIs & Services → Library", "enable", "has not been used in project 123456789", "ci@test-proj.iam.gserviceaccount.com"} {
+		if !strings.Contains(r.Hint, want) {
+			t.Errorf("Hint = %q, want it to contain %q", r.Hint, want)
+		}
+	}
+	if strings.Contains(r.Hint, "Setup → API access") {
+		t.Errorf("Hint = %q, sends the user to Play Console for an access they already have", r.Hint)
+	}
+}
+
 func TestCheckPackageAccess_404_returnsExit30(t *testing.T) {
 	sa := makeSignedSA(t)
 	rt := &packageRT{

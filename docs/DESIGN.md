@@ -210,7 +210,9 @@ Runs these checks in order, stopping on the first hard failure:
    access still gets a `403` when a `vitals` command calls it.
 5. For every package in the local registry (or the one passed via
    `--package`): call `edits.insert` then `edits.delete` round-trip. Catches the
-   common case "SA created but not invited on the app in Play Console".
+   common case "SA created but not invited on the app in Play Console", and
+   tells it apart from a Play Developer API left disabled in the service
+   account's Cloud project.
 
 Output: one `✅`/`❌` line per check, with an action hint on failure.
 

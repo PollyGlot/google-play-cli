@@ -14,7 +14,7 @@ func Catalog() []Doc {
 		{3, "Safety flag required: well-formed, but a named --confirm/--grant-admin is missing; the message names it", "re-run with the named flag"},
 		{4, "Denied by environment policy (GPLAY_READONLY): a mutating command was refused", "no; not resolvable by a flag, change the environment"},
 		{10, "Authentication failure (SA invalid, token refused, scope missing, no developer-id)", "no"},
-		{11, "Authorization (403: SA not invited on the app/account)", "no"},
+		{11, "Authorization (403: SA not invited on the app/account, or the API disabled in its Cloud project)", "no"},
 		{20, "Client-side validation (malformed AAB, unknown locale, ...)", "no"},
 		{30, "API 4xx other than auth/perms (not found, conflict, gone, ...), or a 2xx body gplay cannot decode", "no"},
 		{40, "API 5xx (upstream temporarily unhealthy)", "yes"},

@@ -17,7 +17,7 @@ agent whether retrying can help, without parsing error messages.
 | `3` | Safety flag required: well-formed, but a named --confirm/--grant-admin is missing; the message names it | Re-run with the named flag |
 | `4` | Denied by environment policy (GPLAY_READONLY): a mutating command was refused | No; not resolvable by a flag, change the environment |
 | `10` | Authentication failure (SA invalid, token refused, scope missing, no developer-id) | No |
-| `11` | Authorization (403: SA not invited on the app/account) | No |
+| `11` | Authorization (403: SA not invited on the app/account, or the API disabled in its Cloud project) | No |
 | `20` | Client-side validation (malformed AAB, unknown locale, ...) | No |
 | `30` | API 4xx other than auth/perms (not found, conflict, gone, ...), or a 2xx body gplay cannot decode | No |
 | `40` | API 5xx (upstream temporarily unhealthy) | **Yes** |
@@ -51,6 +51,7 @@ message (see [Output formats](/docs/concepts/output-formats/)).
 | `POLICY_READONLY` | `4` | No | Refused by the read-only environment policy; not resolvable by a flag |
 | `AUTH_FAILED` | `10` | No | Authentication failed: no Account, invalid credential, token refused |
 | `PERMISSION_DENIED` | `11` | No | Authorization failed (403): the Account is not invited on this app |
+| `API_DISABLED` | `11` | No | Authorization failed (403): the Google API is disabled in the service account's Cloud project; enable it under APIs & Services → Library |
 | `VALIDATION_FAILED` | `20` | No | Client-side validation rejected the input before the API accepted it |
 | `INVALID_ARGUMENT` | `30` | No | The API rejected the request as malformed (400) |
 | `NOT_FOUND` | `30` | No | The API found no such package, track, Edit or resource (404) |

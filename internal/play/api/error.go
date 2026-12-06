@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"slices"
 	"strings"
 )
 
@@ -114,6 +115,29 @@ func NeverSent(cause error) bool {
 	return errors.As(cause, &opErr) && opErr.Op == "dial"
 }
 
+const errorInfoType = "/google.rpc.ErrorInfo"
+
+func (e *Error) ServiceDisabled() bool {
+	if e == nil || e.StatusCode != http.StatusForbidden {
+		return false
+	}
+	for _, r := range e.Reasons {
+		switch strings.ToLower(strings.TrimSpace(r)) {
+		case "accessnotconfigured", "service_disabled":
+			return true
+		}
+	}
+	return false
+}
+
+func ServiceDisabled(err error) (*Error, bool) {
+	var e *Error
+	if errors.As(err, &e) && e.ServiceDisabled() {
+		return e, true
+	}
+	return nil, false
+}
+
 func StatusToExitCode(status int) int {
 	switch {
 	case status == 0:
@@ -146,6 +170,7 @@ func ParseErrorEnvelope(body []byte, status int) (message string, reasons []stri
 			Errors  []struct {
 				Reason string `json:"reason"`
 			} `json:"errors"`
+			Details []json.RawMessage `json:"details"`
 		} `json:"error"`
 	}
 	if err := json.Unmarshal(body, &env); err == nil {
@@ -153,6 +178,18 @@ func ParseErrorEnvelope(body []byte, status int) (message string, reasons []stri
 		for _, e := range env.Error.Errors {
 			if e.Reason != "" {
 				reasons = append(reasons, e.Reason)
+			}
+		}
+		for _, raw := range env.Error.Details {
+			var d struct {
+				Type   string `json:"@type"`
+				Reason string `json:"reason"`
+			}
+			if json.Unmarshal(raw, &d) != nil {
+				continue
+			}
+			if strings.HasSuffix(d.Type, errorInfoType) && d.Reason != "" && !slices.Contains(reasons, d.Reason) {
+				reasons = append(reasons, d.Reason)
 			}
 		}
 	}
