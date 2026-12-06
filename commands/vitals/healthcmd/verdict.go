@@ -77,11 +77,11 @@ type Report struct {
 
 func ParseThreshold(flag, spec string) (float64, error) {
 	s := strings.TrimSpace(spec)
-	percent := strings.HasSuffix(s, "%")
-	v, err := strconv.ParseFloat(strings.TrimSpace(strings.TrimSuffix(s, "%")), 64)
-	if err == nil && percent {
-		v /= 100
+	number := s
+	if trimmed, ok := strings.CutSuffix(s, "%"); ok {
+		number = strings.TrimSpace(trimmed) + "e-2"
 	}
+	v, err := strconv.ParseFloat(number, 64)
 	if err != nil || !(v > 0 && v < 1) {
 		return 0, exit.Usagef("invalid --%s %q (want a rate above 0%% and below 100%%, as a fraction like 0.0109 or a percentage like 1.09%%)", flag, spec)
 	}
@@ -139,6 +139,9 @@ func decimal(s string) (float64, bool, error) {
 }
 
 func overall(readings []Reading) Verdict {
+	if len(readings) == 0 {
+		return InsufficientData
+	}
 	verdict := Healthy
 	for _, r := range readings {
 		switch r.Verdict {
@@ -178,6 +181,9 @@ func summarize(readings []Reading, v Verdict) string {
 		default:
 			parts = append(parts, fmt.Sprintf("%s of versionCode %s rests on %s distinct users", r.Metric, r.VersionCode, count(r.DistinctUsers)))
 		}
+	}
+	if len(parts) == 0 {
+		return "the release lists no versionCode"
 	}
 	return strings.Join(parts, "; ")
 }

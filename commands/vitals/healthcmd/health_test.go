@@ -346,12 +346,32 @@ func TestRun_eachVersionCodeIsJudgedOnItsOwn(t *testing.T) {
 			if len(rep.Metrics) != 4 {
 				t.Fatalf("metrics = %d readings, want one per metric and versionCode (4)", len(rep.Metrics))
 			}
+			found := false
 			for _, m := range rep.Metrics {
-				if m.Metric == "userPerceivedCrashRate" && m.VersionCode == "140" && m.Verdict != tc.vc140 {
-					t.Errorf("crash of 140 = %+v, want %s", m, tc.vc140)
+				if m.Metric == "userPerceivedCrashRate" && m.VersionCode == "140" {
+					found = true
+					if m.Verdict != tc.vc140 {
+						t.Errorf("crash of 140 = %+v, want %s", m, tc.vc140)
+					}
 				}
 			}
+			if !found {
+				t.Errorf("no crash reading for versionCode 140 in %+v", rep.Metrics)
+			}
 		})
+	}
+}
+
+func TestRun_releaseWithoutVersionCodes_isInsufficientData(t *testing.T) {
+	w := healthy()
+	w.track = `{"track":"production","releases":[{"name":"1.4.0","status":"inProgress","userFraction":0.1}]}`
+	rc, _, _ := newRC(t, w.fake(), output.FormatJSON)
+	_, err := Run(rc, input())
+	if code := exit.For(err); code != 71 {
+		t.Fatalf("exit = %d (%v), want 71: nothing measured is not healthy", code, err)
+	}
+	if !strings.Contains(err.Error(), "the release lists no versionCode") {
+		t.Errorf("message = %q, want it to say why", err.Error())
 	}
 }
 
@@ -428,8 +448,18 @@ func TestParseThreshold_acceptsFractionsAndPercentages(t *testing.T) {
 	}
 }
 
+func TestParseThreshold_percentageEqualsItsFraction(t *testing.T) {
+	for pct, frac := range map[string]string{"0.47%": "0.0047", "1.09%": "0.0109", "0.3%": "0.003", "7%": "0.07"} {
+		p, perr := ParseThreshold("anr-threshold", pct)
+		f, ferr := ParseThreshold("anr-threshold", frac)
+		if perr != nil || ferr != nil || p != f {
+			t.Errorf("ParseThreshold(%q) = %v (%v), ParseThreshold(%q) = %v (%v); want the same rate", pct, p, perr, frac, f, ferr)
+		}
+	}
+}
+
 func TestParseThreshold_refusesNonRates(t *testing.T) {
-	for _, spec := range []string{"NaN", "nan%", "Inf", "-1%", "0", "100%", "abc", ""} {
+	for _, spec := range []string{"NaN", "nan%", "Inf", "1e-1%", "-1%", "0", "100%", "abc", ""} {
 		if _, err := ParseThreshold("crash-threshold", spec); exit.For(err) != 2 {
 			t.Errorf("ParseThreshold(%q) = %v, want a usage error (exit 2)", spec, err)
 		}

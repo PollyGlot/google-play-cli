@@ -112,8 +112,9 @@ by enough users stands even when the other metric has no data.
 ### Output
 
 The JSON is a gplay-owned document (package, track, release, verdict,
-`minDistinctUsers`, and per metric its value, distinct users, threshold with
-source, window and verdict), since it composes several API calls and
+`minDistinctUsers`, and one reading per metric and versionCode with its
+value, distinct users, threshold with source, window and verdict; a release
+that lists no versionCode has no reading and is insufficient data), since it composes several API calls and
 [ADR-0003](./0003-json-passthrough.md) has no single body to mirror.
 
 ## Consequences
