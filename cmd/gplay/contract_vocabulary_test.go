@@ -84,6 +84,7 @@ var flagVocabulary = map[string]string{
 	"crash-threshold": "highest healthy user-perceived crash rate of a vitals health verdict",
 	"anr-threshold":   "highest healthy user-perceived ANR rate of a vitals health verdict",
 	"min-users":       "fewest distinct users a vitals rate must rest on to count in a verdict",
+	"steps":           "rollout ladder of userFraction percentages a gated release advances through",
 
 	"include-partial-refunds": "also list quantity-based partial refunds (voided purchases)",
 
@@ -186,6 +187,7 @@ var verbVocabulary = map[string]string{
 	"history": "domain",
 	"audit":   "domain",
 	"next":    "domain",
+	"gate":    "domain",
 
 	"submit": "domain",
 }

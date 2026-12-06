@@ -69,6 +69,7 @@ Generated from the binary's own command registry, so it matches what
 - `gplay recovery`: Manage app recovery actions (incident-response remediation for a bad release)
 - `gplay releases artifacts`: List the APKs and App Bundles attached to an app
 - `gplay releases expansion-files`: Manage legacy OBB expansion files (superseded by Play Asset Delivery)
+- `gplay releases gate`: Advance, hold or halt the staged rollout on a track from its vitals verdict
 - `gplay releases generated`: List and download the APKs Play generates from an AAB
 - `gplay releases lifecycle`: Inspect release review and publication lifecycle states
 - `gplay releases sharing`: Upload builds to Internal App Sharing (private shareable links)

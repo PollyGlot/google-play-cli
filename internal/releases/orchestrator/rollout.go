@@ -78,6 +78,8 @@ type StateOpts struct {
 	DryRun bool
 
 	Plan bool
+
+	Expect func(tracks.Release) error
 }
 
 type TransitionPlan struct {
@@ -134,6 +136,9 @@ func applyState(ctx context.Context, hc *http.Client, opts StateOpts, edit relea
 			return err
 		}
 		target := cur.Releases[idx]
+		if err := opts.expect(target); err != nil {
+			return err
+		}
 
 		drop := superseded(cur.Releases, idx, edit)
 		body, err := patchTrackRelease(tracks.GetSource(opts.Package), rawTrack, idx, edit, drop)
@@ -172,8 +177,11 @@ func planState(ctx context.Context, hc *http.Client, opts StateOpts, edit releas
 		if err != nil {
 			return err
 		}
-		drop := superseded(cur.Releases, idx, edit)
 		target := cur.Releases[idx]
+		if err := opts.expect(target); err != nil {
+			return err
+		}
+		drop := superseded(cur.Releases, idx, edit)
 		plan = &TransitionPlan{
 			Track:        opts.Track,
 			Target:       target,
@@ -214,6 +222,13 @@ func planState(ctx context.Context, hc *http.Client, opts StateOpts, edit releas
 		result.SupersededVersionCodes = append(result.SupersededVersionCodes, versionCodes(r)...)
 	}
 	return result, nil
+}
+
+func (o StateOpts) expect(target tracks.Release) error {
+	if o.Expect == nil {
+		return nil
+	}
+	return o.Expect(target)
 }
 
 func firstVersionCode(r tracks.Release) int {

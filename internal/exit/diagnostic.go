@@ -70,8 +70,8 @@ var codeCatalog = []CodeDoc{
 	{CodeEditAlreadyExists, 60, false, "An Edit is already open on this package; commit or delete it first"},
 	{CodeEditExpired, 60, false, "The pinned Edit expired; clear its pin with `gplay edits discard`, then begin a new Edit and replay the mutation"},
 	{CodeRateLimitExceeded, 60, true, "Rate or quota limit exceeded; back off and retry"},
-	{CodeFindingsPresent, 70, false, "A read-only check command completed and reported findings; not a failure"},
-	{CodeInsufficientData, 71, false, "A read-only check command completed but had too little data to reach a verdict; not a failure, re-run once more data is reported"},
+	{CodeFindingsPresent, 70, false, "A check command completed and reported findings (releases gate: halted a degraded release); not a failure"},
+	{CodeInsufficientData, 71, false, "A check command completed but had too little data to reach a verdict, and wrote nothing; not a failure, re-run once more data is reported"},
 }
 
 func CodeCatalog() []CodeDoc {

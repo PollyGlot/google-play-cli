@@ -72,6 +72,10 @@ A halted release stays on the track; `resume` picks it up where it stopped.
 Halting never needs `--confirm`, because reducing exposure is always safe.
 Resuming reaches real users again, so it does.
 
+To let the crash and ANR rates decide each step instead, run
+`gplay releases gate` from a daily CI job: see
+[Vitals-gated rollout](/docs/guides/vitals-gated-rollout/).
+
 ## Inspecting state
 
 ```sh
@@ -106,7 +110,9 @@ policy changes. JSON output preserves the upstream response verbatim.
 
 Every write verb accepts `--dry-run`: inputs are validated and the exact
 payload is printed, with **no HTTP call**. Use it in CI to lint a release
-step before the real run.
+step before the real run. One exception: `releases gate --dry-run` reads the
+track and the vitals, since it has nothing to decide on otherwise, and still
+writes nothing.
 
 ## Related
 
