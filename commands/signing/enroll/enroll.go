@@ -1,6 +1,8 @@
 package enroll
 
 import (
+	"regexp"
+
 	"github.com/spf13/cobra"
 
 	"github.com/PollyGlot/google-play-cli/commands/signing/signingcmd"
@@ -9,6 +11,10 @@ import (
 	"github.com/PollyGlot/google-play-cli/internal/output"
 	"github.com/PollyGlot/google-play-cli/internal/play/appsigning"
 )
+
+const kmsKeyShape = "projects/*/locations/*/keyRings/*/cryptoKeys/*/cryptoKeyVersions/*"
+
+var kmsKeyVersionRE = regexp.MustCompile(`^projects/[^/]+/locations/[^/]+/keyRings/[^/]+/cryptoKeys/[^/]+/cryptoKeyVersions/[^/]+$`)
 
 type Input struct {
 	Package    string
@@ -22,7 +28,10 @@ type Input struct {
 
 func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 	if in.KmsKey == "" {
-		return nil, exit.Usagef("missing --kms-key: pass the Cloud KMS crypto key VERSION resource (projects/*/locations/*/keyRings/*/cryptoKeys/*/cryptoKeyVersions/*)")
+		return nil, exit.Usagef("missing --kms-key: pass the Cloud KMS crypto key VERSION resource (%s)", kmsKeyShape)
+	}
+	if !kmsKeyVersionRE.MatchString(in.KmsKey) {
+		return nil, exit.Usagef("invalid --kms-key %q: expected a Cloud KMS crypto key VERSION resource name (%s)", in.KmsKey, kmsKeyShape)
 	}
 	if in.NewApp && in.KmsCert == "" {
 		return nil, exit.Usagef("--new-app requires --kms-cert <file.pem>: enrolling a new app registers the certificate of the KMS key at the same time")
