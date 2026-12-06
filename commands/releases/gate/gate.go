@@ -2,11 +2,14 @@ package gate
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"math"
 	"net/http"
+	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/spf13/cobra"
 
@@ -113,12 +116,17 @@ func (e *pinnedEditError) ExitCode() int { return 60 }
 
 type releaseMovedError struct {
 	judged healthcmd.ReleaseRef
-	now    tracks.Release
+	now    *tracks.Release
 }
 
 func (e *releaseMovedError) Error() string {
-	return fmt.Sprintf("releases gate: release %s changed between the verdict and the write (judged %s at userFraction %v, now %s at userFraction %v); nothing was written, re-run to judge it again",
-		nameOr(e.judged.Name), tracks.StatusInProgress, e.judged.UserFraction, e.now.Status, e.now.UserFraction)
+	judged := fmt.Sprintf("judged %s [versionCodes %s] at userFraction %v", tracks.StatusInProgress, strings.Join(e.judged.VersionCodes, ","), e.judged.UserFraction)
+	now := "now no longer on the track"
+	if e.now != nil {
+		now = fmt.Sprintf("now %s [versionCodes %s] at userFraction %v", e.now.Status, strings.Join(e.now.VersionCodes, ","), e.now.UserFraction)
+	}
+	return fmt.Sprintf("releases gate: release %s changed between the verdict and the write (%s, %s); nothing was written, re-run to judge it again",
+		nameOr(e.judged.Name), judged, now)
 }
 
 func (e *releaseMovedError) ExitCode() int { return 60 }
@@ -145,17 +153,15 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 	in.Health.Package = pkg
 	track := in.Health.Track
 	production := track == orchestrator.TrackProduction
-	if !in.DryRun {
-		if production && !in.Confirm {
-			return nil, exit.SafetyFlag("confirm", "releases gate on production requires --confirm: a healthy verdict puts the release in front of more users (preview with --dry-run)")
-		}
-		pinned, err := rc.ExplicitEditID(pkg)
-		if err != nil {
-			return nil, err
-		}
-		if pinned != "" {
-			return nil, &pinnedEditError{editID: pinned}
-		}
+	if production && !in.DryRun && !in.Confirm {
+		return nil, exit.SafetyFlag("confirm", "releases gate on production requires --confirm: a healthy verdict puts the release in front of more users (preview with --dry-run)")
+	}
+	pinned, err := rc.ExplicitEditID(pkg)
+	if err != nil {
+		return nil, err
+	}
+	if pinned != "" {
+		return nil, &pinnedEditError{editID: pinned}
 	}
 
 	rep, err := healthcmd.Evaluate(rc, in.Health)
@@ -218,7 +224,7 @@ func act(rc *kernel.RunContext, in Input, rep healthcmd.Report, d Decision, move
 			return nil, fmt.Errorf("releases gate: versionCode %q of the release judged: %w", rep.Release.VersionCodes[0], err)
 		}
 	}
-	return move(rc.Ctx, hc, orchestrator.StateOpts{
+	result, err := move(rc.Ctx, hc, orchestrator.StateOpts{
 		Package:      rep.Package,
 		Track:        rep.Track,
 		VersionCode:  versionCode,
@@ -228,12 +234,24 @@ func act(rc *kernel.RunContext, in Input, rep healthcmd.Report, d Decision, move
 		Confirm:      in.Confirm,
 		Plan:         in.DryRun,
 		Expect: func(now tracks.Release) error {
-			if now.Status != tracks.StatusInProgress || math.Abs(now.UserFraction-rep.Release.UserFraction) > tolerance {
-				return &releaseMovedError{judged: rep.Release, now: now}
+			if now.Status != tracks.StatusInProgress || math.Abs(now.UserFraction-rep.Release.UserFraction) > tolerance || !sameVersionCodes(now.VersionCodes, rep.Release.VersionCodes) {
+				return &releaseMovedError{judged: rep.Release, now: &now}
 			}
 			return nil
 		},
 	})
+	var gone *orchestrator.ReleaseNotFoundError
+	if !in.DryRun && errors.As(err, &gone) {
+		return nil, &releaseMovedError{judged: rep.Release}
+	}
+	return result, err
+}
+
+func sameVersionCodes(a, b []string) bool {
+	a, b = slices.Clone(a), slices.Clone(b)
+	slices.Sort(a)
+	slices.Sort(b)
+	return slices.Equal(a, b)
 }
 
 func fractionNote(r *orchestrator.Result) string {
@@ -286,9 +304,9 @@ verdict puts the release in front of more users. --dry-run reads the track
 and the vitals, prints the verdict and the transition it would make, and
 writes nothing (no tracks.update, no commit); GPLAY_READONLY lets it through
 and refuses the live run (exit 4). A pinned explicit Edit is refused
-(exit 60): the gate judges the live track and commits its own Edit. If the
-release changes between the verdict and the write, nothing is written
-(exit 60).
+(exit 60), under --dry-run too: the gate judges the live track and commits
+its own Edit. If the release changes between the verdict and the write
+(status, userFraction, versionCodes, or name), nothing is written (exit 60).
 
 Exit codes, the same as ` + "`gplay vitals health`" + ` so a CI step branches on the
 verdict: 0 healthy (advanced, completed, or held at the top of the ladder),

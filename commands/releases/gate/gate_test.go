@@ -36,10 +36,17 @@ func rolling(fraction float64) string {
 		`{"name":"1.4.0","status":"inProgress","userFraction":%v,"versionCodes":["140"]}]}`, fraction)
 }
 
-func rows(metric, rate, users string) string {
-	return fmt.Sprintf(`{"rows":[{"startTime":{"year":2026,"month":12,"day":4,"timeZone":{"id":"America/Los_Angeles"}},"aggregationPeriod":"DAILY",`+
-		`"dimensions":[{"dimension":"versionCode","int64Value":"140"}],`+
-		`"metrics":[{"metric":%q,"decimalValue":{"value":%q}},{"metric":"distinctUsers","decimalValue":{"value":%q}}]}]}`, metric, rate, users)
+func rows(metric, rate, users string, codes ...string) string {
+	if len(codes) == 0 {
+		codes = []string{"140"}
+	}
+	out := make([]string, len(codes))
+	for i, code := range codes {
+		out[i] = fmt.Sprintf(`{"startTime":{"year":2026,"month":12,"day":4,"timeZone":{"id":"America/Los_Angeles"}},"aggregationPeriod":"DAILY",`+
+			`"dimensions":[{"dimension":"versionCode","int64Value":%q}],`+
+			`"metrics":[{"metric":%q,"decimalValue":{"value":%q}},{"metric":"distinctUsers","decimalValue":{"value":%q}}]}`, code, metric, rate, users)
+	}
+	return `{"rows":[` + strings.Join(out, ",") + `]}`
 }
 
 type play struct {
@@ -174,6 +181,15 @@ func writes(f *testkit.Fake) []string {
 	return out
 }
 
+func committed(f *testkit.Fake) bool {
+	for _, c := range f.Calls() {
+		if c.Method == http.MethodPost && strings.HasSuffix(c.Path, ":commit") {
+			return true
+		}
+	}
+	return false
+}
+
 func trackUpdate(t *testing.T, f *testkit.Fake) map[string]any {
 	t.Helper()
 	for _, c := range f.Calls() {
@@ -247,6 +263,18 @@ func TestRun_healthy_lastStepCompletesTheRollout(t *testing.T) {
 	}
 }
 
+func TestRun_healthy_aStepJustBelow100AdvancesWithoutCompleting(t *testing.T) {
+	fake, doc, err := run(t, healthy(rolling(0.05)), input("5,99.99999995"))
+	assertExit(t, err, 0)
+	rel := trackUpdate(t, fake)
+	if f, _ := rel["userFraction"].(float64); rel["status"] != "inProgress" || f >= 1 || f < 0.999999999 {
+		t.Errorf("tracks.update release = %v, want inProgress just below 1", rel)
+	}
+	if doc.Decision.Action != "advance" {
+		t.Errorf("decision = %+v, want advance", doc.Decision)
+	}
+}
+
 func TestRun_healthyAtTheTopOfALadderBelow100_holdsAndWritesNothing(t *testing.T) {
 	for _, live := range []float64{0.5, 0.7} {
 		fake, doc, err := run(t, healthy(rolling(live)), input("1,5,20,50"))
@@ -266,6 +294,9 @@ func TestRun_degraded_haltsKeepingTheFractionAndExits70(t *testing.T) {
 	rel := trackUpdate(t, fake)
 	if rel["status"] != "halted" || rel["userFraction"] != 0.2 {
 		t.Errorf("tracks.update release = %v, want halted at 0.2", rel)
+	}
+	if !committed(fake) {
+		t.Errorf("writes = %v, want the halt committed", writes(fake))
 	}
 	if doc.Decision.Action != "halt" || doc.Health.Verdict != "degraded" || doc.Result == nil || doc.Result.Status != "halted" {
 		t.Errorf("document = %+v, want the halt result on stdout before the exit", doc)
@@ -379,19 +410,51 @@ func TestRun_releaseMovedBetweenVerdictAndWrite_writesNothingAndExits60(t *testi
 	}
 }
 
-func TestRun_pinnedEdit_isRefusedBeforeAnyCall(t *testing.T) {
-	fake := healthy(rolling(0.05)).fake()
-	rc, _ := newRC(t, fake)
-	fsys := configtest.NewMemFS("/repo", "/home")
-	if err := editpin.Write(fsys, "/repo/.gplay", pkg, "edit-pinned"); err != nil {
-		t.Fatal(err)
+func TestRun_releaseChangedByHandBetweenVerdictAndWrite_writesNothingAndExits60(t *testing.T) {
+	judged := `{"track":"production","releases":[{"name":"1.4.0","status":"inProgress","userFraction":0.05,"versionCodes":["140","141"]}]}`
+	cases := []struct {
+		name string
+		now  string
+	}{
+		{"fraction moved", strings.Replace(judged, "0.05", "0.1", 1)},
+		{"versionCodes changed", strings.Replace(judged, `"141"`, `"142"`, 1)},
+		{"renamed", strings.Replace(judged, `"1.4.0"`, `"1.4.1"`, 1)},
+		{"replaced", strings.Replace(judged, `["140","141"]`, `["150"]`, 1)},
 	}
-	rc.FS = fsys
-	rc.Resolved = &config.Resolved{ProjectSharedPath: "/repo/.gplay/config.json"}
-	_, err := gate.Run(rc, input("1,5,20,50,100"))
-	assertExit(t, err, 60)
-	if len(fake.Calls()) != 0 {
-		t.Errorf("calls = %v, want none", fake.Calls())
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			p := healthy(judged)
+			p.tracks = []string{judged, tc.now}
+			p.crash = rows("userPerceivedCrashRate", "0.002", "12000", "140", "141")
+			p.anr = rows("userPerceivedAnrRate", "0.001", "12000", "140", "141")
+			fake, _, err := run(t, p, input("1,5,20,50,100"))
+			assertExit(t, err, 60)
+			if w := writes(fake); len(w) != 0 {
+				t.Errorf("writes = %v, want none", w)
+			}
+		})
+	}
+}
+
+func TestRun_pinnedEdit_isRefusedBeforeAnyCall(t *testing.T) {
+	for _, dryRun := range []bool{false, true} {
+		fake := healthy(rolling(0.05)).fake()
+		rc, _ := newRC(t, fake)
+		fsys := configtest.NewMemFS("/repo", "/home")
+		if err := editpin.Write(fsys, "/repo/.gplay", pkg, "edit-pinned"); err != nil {
+			t.Fatal(err)
+		}
+		rc.FS = fsys
+		rc.Resolved = &config.Resolved{ProjectSharedPath: "/repo/.gplay/config.json"}
+		in := input("1,5,20,50,100")
+		in.DryRun = dryRun
+		_, err := gate.Run(rc, in)
+		if got := exit.For(err); got != 60 {
+			t.Errorf("dry run %v: exit = %d (%v), want 60", dryRun, got, err)
+		}
+		if len(fake.Calls()) != 0 || fake.TokenExchanges() != 0 {
+			t.Errorf("dry run %v: calls = %v, want none", dryRun, fake.Calls())
+		}
 	}
 }
 

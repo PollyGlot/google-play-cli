@@ -76,7 +76,7 @@ func decide(verdict healthcmd.Verdict, live float64, ladder Ladder) Decision {
 		switch {
 		case !ok:
 			return Decision{Action: Hold, From: live, Reason: "healthy, at or above the last step (" + output.Percent(ladder[len(ladder)-1]) + "), which is below 100%: completing is left to `gplay releases complete`"}
-		case to >= 1-tolerance:
+		case to == 1:
 			return Decision{Action: Complete, From: live, Reason: "healthy: the next step is 100%, which completes the rollout"}
 		default:
 			return Decision{Action: Advance, From: live, To: to, Reason: "healthy: the next step above the live userFraction is " + output.Percent(to)}

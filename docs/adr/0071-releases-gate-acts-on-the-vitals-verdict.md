@@ -53,8 +53,9 @@ release by its first versionCode and its name.
 - **The current step is the live `userFraction`, never stored.** A healthy
   verdict moves to the smallest step strictly above it: a fraction set by hand
   between two steps (10% on `1,5,20`) advances to the step above (20%), and
-  the gate never lowers a rollout. A step of 100 completes the rollout
-  (status `completed`, no fraction).
+  the gate never lowers a rollout. A step of exactly 100 completes the rollout
+  (status `completed`, no fraction); a step just under 100 is an ordinary
+  advance.
 - **A ladder whose last step is below 100 caps the gate.** At or above that
   step a healthy release holds, exit `0`: completing stays a human's
   `releases complete`. A rollout set by hand above the last step holds too.
@@ -84,7 +85,7 @@ does not do, and it changes the verdict the PRD asked to reuse.
 | degraded: halted (or would halt, under `--dry-run`) | `70` | `FINDINGS_PRESENT` |
 | insufficient data: held, nothing written | `71` | `INSUFFICIENT_DATA` |
 | no release in progress, including one the gate halted or completed | `30` | |
-| two releases in progress, a pinned Edit, or the release moved before the write | `60` | |
+| two releases in progress, a pinned Edit (under `--dry-run` too), or the release changed before the write | `60` | |
 | production without `--confirm` | `3` | `SAFETY_FLAG_REQUIRED` |
 
 - **The exit is the verdict, as in `vitals health`**, so a CI author learns one
@@ -101,9 +102,10 @@ does not do, and it changes the verdict the PRD asked to reuse.
 - **`30` once nothing is in progress**, as `vitals health` and
   `releases rollout` do on a track with nothing to operate on. A scheduled job
   that runs after the gate halted or completed the release fails visibly
-  until a human resumes it or a new release starts; the guide shows how to
-  treat `30` as "nothing to gate". Exit `0` was rejected: a typo in `--track`
-  would pass silently.
+  until a human resumes it or a new release starts. The guide does not treat
+  `30` as "nothing to gate": a wrong `--package` or `--track` gets a 404 from
+  Play, which also exits `30`, so a job reading `30` as success would go green
+  without ever reading the track. Exit `0` was rejected for the same reason.
 
 ### Write safety
 
@@ -120,16 +122,21 @@ does not do, and it changes the verdict the PRD asked to reuse.
   read-only Edits only, no `tracks.update`, no commit. There is no separate
   `--plan` flag. Its JSON carries `requires` (`["confirm"]` on production,
   [ADR-0017](./0017-write-safety-and-agent-resolvable-refusals.md)).
-- **A pinned explicit Edit is refused** (exit `60`). The gate judges the live
-  track; staging its write in an Edit committed later would act on a state
-  the verdict never saw.
+- **A pinned explicit Edit is refused** (exit `60`), before any call and
+  under `--dry-run` too. The gate judges the live track; staging its write in
+  an Edit committed later would act on a state the verdict never saw. A dry
+  run refuses it as well, so it exits as the live run would, and so it opens
+  no Edit beside the pinned one ([ADR-0059](./0059-edit-lifecycle-implementation.md)).
 
 ### A change between the verdict and the write
 
 The verdict reads the track in one read-only Edit; the write opens another.
 Inside the write, the orchestrator checks the release it re-reads against the
 one judged (`StateOpts.Expect`): if it is no longer `inProgress` at the judged
-`userFraction`, nothing is written and the run exits `60`. A halt made in the
+`userFraction` with the judged set of versionCodes, nothing is written and the
+run exits `60`. A release renamed or replaced in between (the orchestrator
+finds no release with the judged name and first versionCode) also exits `60`
+on the write path; a release missing before the verdict stays `30`. A halt made in the
 Play Console between the two is never undone.
 
 ### Output

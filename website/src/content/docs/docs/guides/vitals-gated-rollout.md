@@ -87,7 +87,6 @@ jobs:
           case "$status" in
             0)  echo "healthy: advanced, completed, or at the top of the ladder" ;;
             71) echo "::notice::not enough data yet: held, nothing written" ;;
-            30) echo "::notice::no release in progress on production: nothing to gate" ;;
             70) echo "::error::crash or ANR rate over its threshold: rollout halted"; exit 1 ;;
             *)  exit "$status" ;;
           esac
@@ -95,8 +94,16 @@ jobs:
 
 `--confirm` is required on production for every live run: a healthy verdict
 puts the release in front of more users. The job fails on `70` so a halt
-reaches a human; resume the release with `gplay releases resume --confirm`
-once fixed, and the next run picks it up from its fraction.
+reaches a human; once fixed, resume the release with
+`gplay releases resume --package com.example.myapp --track production --confirm`,
+and the next run picks it up from its fraction.
+
+Any other exit fails the job, `30` included. `30` means the gate found no
+release in progress: the gate already halted or completed it, nothing has
+started yet, or `--package` or `--track` names the wrong app or track (Play
+answers 404, also exit `30`). The job cannot tell these apart, so it stays red
+until a human looks; disable the schedule between rollouts rather than
+reading `30` as success.
 
 `gate.json` carries the whole decision: `decision` (`action`,
 `fromUserFraction`, `toUserFraction`, `reason`), `health` (the full
@@ -118,7 +125,7 @@ day it was read on) and `result`, the release as written.
 | `2` | `--steps` missing, not increasing, or out of `(0, 100]` | fix the ladder |
 | `3` | production without `--confirm` | add `--confirm` |
 | `4` | `GPLAY_READONLY` is set | run with `--dry-run`, or unset it |
-| `60` | two releases in progress, an explicit Edit pinned with `gplay edits begin`, or the release changed between the verdict and the write | inspect with `gplay releases list --track production`, commit or discard the pinned Edit, or re-run |
+| `60` | two releases in progress, an explicit Edit pinned with `gplay edits begin` (refused under `--dry-run` too), or the release changed between the verdict and the write | inspect with `gplay releases list --track production`, commit or discard the pinned Edit, or re-run |
 
 ## Related
 
