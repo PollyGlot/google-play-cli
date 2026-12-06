@@ -129,6 +129,11 @@ func TestRun_invalidKmsKey_exit2_noNetwork(t *testing.T) {
 		"projects/p/locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/01",
 		"projects/*/locations/*/keyRings/*/cryptoKeys/*/cryptoKeyVersions/*",
 		"projects/*/locations/*/keyRings/*/cryptoKeys/*/cryptoKeyVersions/1",
+		"projects/p/locations/global/keyRings/r/cryptoKeys/k?x=1/cryptoKeyVersions/1",
+		"projects/p/locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/1?x=1",
+		"projects/p\u00a0/locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/1",
+		"projects/../locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/1",
+		"projects/p/locations/global/keyRings/bad!ring/cryptoKeys/k/cryptoKeyVersions/1",
 	} {
 		for _, dryRun := range []bool{true, false} {
 			t.Run(fmt.Sprintf("%q dryRun=%v", key, dryRun), func(t *testing.T) {
@@ -146,6 +151,22 @@ func TestRun_invalidKmsKey_exit2_noNetwork(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+func TestRun_validKmsKey_acceptedInDryRun(t *testing.T) {
+	for _, key := range []string{
+		"projects/example.com:proj/locations/us-east1/keyRings/r/cryptoKeys/k/cryptoKeyVersions/12",
+		"projects/my-project-123/locations/europe-west1/keyRings/Ring_1-a/cryptoKeys/Key-2_b/cryptoKeyVersions/1",
+		"projects/123456789012/locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/3",
+	} {
+		t.Run(key, func(t *testing.T) {
+			r := &rt{}
+			rc, _ := newRC(t, testkit.RoundTripFunc(r.serve), output.FormatJSON)
+			if _, err := enrollcmd.Run(rc, enrollcmd.Input{Package: "com.example.app", KmsKey: key, DryRun: true}); err != nil {
+				t.Errorf("Run: %v", err)
+			}
+		})
 	}
 }
 
