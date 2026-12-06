@@ -5,6 +5,20 @@ All notable changes to `gplay` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.8.0](https://github.com/PollyGlot/google-play-cli/compare/v2.7.0...v2.8.0) (2026-12-06)
+
+
+### Features
+
+* **releases:** add version-code next to print the next free versionCode ([#994](https://github.com/PollyGlot/google-play-cli/issues/994)) ([52a141a](https://github.com/PollyGlot/google-play-cli/commit/52a141a5b3cc86606435ec59bae569017d2c6970))
+* **releases:** flag native libraries not aligned for 16 KB memory pages ([#995](https://github.com/PollyGlot/google-play-cli/issues/995)) ([dd9cf74](https://github.com/PollyGlot/google-play-cli/commit/dd9cf74a0ea40ebcfa1cb2446d54867ebe247837))
+* **releases:** warn or refuse an upload whose targetSdkVersion is below Play's requirement ([#993](https://github.com/PollyGlot/google-play-cli/issues/993)) ([22c479b](https://github.com/PollyGlot/google-play-cli/commit/22c479b10b37abc5421e90b133b32a2b47e29053))
+
+
+### Bug Fixes
+
+* **exit:** tell a disabled Play Developer API apart from a missing grant ([#992](https://github.com/PollyGlot/google-play-cli/issues/992)) ([8e7457b](https://github.com/PollyGlot/google-play-cli/commit/8e7457b0d2d45df9da85e147a91243489cb42c2a))
+
 ## [2.7.0](https://github.com/PollyGlot/google-play-cli/compare/v2.6.2...v2.7.0) (2026-12-02)
 
 
