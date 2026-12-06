@@ -229,12 +229,15 @@ func measure(rc *kernel.RunContext, hc *http.Client, pkg string, g gauge, thresh
 	if err != nil {
 		return nil, err
 	}
-	end := time.Now().UTC()
+	var end time.Time
 	zone := ""
 	for _, f := range fresh {
 		if f.Period == vitalscmd.DefaultPeriod && !f.LatestEnd.IsZero() {
 			end, zone = f.LatestEnd, f.TimeZone
 		}
+	}
+	if end.IsZero() {
+		return read(g, threshold, Window{Period: vitalscmd.DefaultPeriod}, vitals.Timeline{}, versionCodes, minUsers)
 	}
 	end = time.Date(end.Year(), end.Month(), end.Day(), 0, 0, 0, 0, time.UTC)
 	day := 24 * time.Hour

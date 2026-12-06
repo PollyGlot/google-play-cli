@@ -101,11 +101,11 @@ func read(g gauge, threshold Threshold, window Window, tl vitals.Timeline, versi
 			out = append(out, r)
 			continue
 		}
-		rate, rateOK, err := decimal(row.Metrics[g.Metric])
+		rate, rateOK, err := decimal(row.Metrics, g.Metric)
 		if err != nil {
 			return nil, fmt.Errorf("vitals health: %s of versionCode %s: %w", g.Metric, vc, err)
 		}
-		users, usersOK, err := decimal(row.Metrics[distinctUsersMetric])
+		users, usersOK, err := decimal(row.Metrics, distinctUsersMetric)
 		if err != nil {
 			return nil, fmt.Errorf("vitals health: %s of versionCode %s: %w", distinctUsersMetric, vc, err)
 		}
@@ -127,9 +127,13 @@ func read(g gauge, threshold Threshold, window Window, tl vitals.Timeline, versi
 	return out, nil
 }
 
-func decimal(s string) (float64, bool, error) {
-	if strings.TrimSpace(s) == "" {
+func decimal(metrics map[string]string, metric string) (float64, bool, error) {
+	s, present := metrics[metric]
+	if !present {
 		return 0, false, nil
+	}
+	if strings.TrimSpace(s) == "" {
+		return 0, true, nil
 	}
 	v, err := strconv.ParseFloat(s, 64)
 	if err != nil {
@@ -174,6 +178,8 @@ func summarize(readings []Reading, v Verdict) string {
 			continue
 		}
 		switch {
+		case r.Window.Date == "":
+			parts = append(parts, fmt.Sprintf("%s has no complete DAILY day reported yet for versionCode %s", r.Metric, r.VersionCode))
 		case r.Value == nil || r.DistinctUsers == nil:
 			parts = append(parts, fmt.Sprintf("%s has no data for versionCode %s on %s", r.Metric, r.VersionCode, r.Window.Date))
 		case v == Degraded:

@@ -51,9 +51,10 @@ func rows(metric string, rs ...row) string {
 }
 
 type world struct {
-	track string
-	crash string
-	anr   string
+	track     string
+	freshness string
+	crash     string
+	anr       string
 }
 
 func healthy() world {
@@ -74,6 +75,9 @@ func (w world) fake() *testkit.Fake {
 		case c.Method == http.MethodGet && strings.Contains(c.Path, "/tracks/"):
 			return http.StatusOK, w.track, true
 		case c.Method == http.MethodGet && strings.HasSuffix(c.Path, "MetricSet"):
+			if w.freshness != "" {
+				return http.StatusOK, w.freshness, true
+			}
 			return http.StatusOK, fresh, true
 		case strings.HasSuffix(c.Path, "crashRateMetricSet:query"):
 			return http.StatusOK, w.crash, true
@@ -372,6 +376,48 @@ func TestRun_releaseWithoutVersionCodes_isInsufficientData(t *testing.T) {
 	}
 	if !strings.Contains(err.Error(), "the release lists no versionCode") {
 		t.Errorf("message = %q, want it to say why", err.Error())
+	}
+}
+
+func TestRun_emptyDecimalIsZero_absentMetricIsNoData(t *testing.T) {
+	w := healthy()
+	w.crash = rows("userPerceivedCrashRate", row{"140", "", "12000"})
+	rc, stdout, _ := newRC(t, w.fake(), output.FormatJSON)
+	r, err := Run(rc, input())
+	if err != nil {
+		t.Fatalf("an empty decimal is 0 (google.type.Decimal), so a crash-free release is healthy, got %v", err)
+	}
+	rep := reportFrom(t, r, err, stdout)
+	if c := rep.Metrics[0]; c.Value == nil || *c.Value != 0 || c.Verdict != Healthy {
+		t.Errorf("crash = %+v, want value 0 and healthy", c)
+	}
+
+	w.crash = `{"rows":[{"startTime":{"year":2026,"month":12,"day":4},"aggregationPeriod":"DAILY",` +
+		`"dimensions":[{"dimension":"versionCode","int64Value":"140"}],` +
+		`"metrics":[{"metric":"distinctUsers","decimalValue":{"value":"12000"}}]}]}`
+	rc, _, _ = newRC(t, w.fake(), output.FormatJSON)
+	if _, err := Run(rc, input()); exit.For(err) != 71 {
+		t.Errorf("a row without the rate is no data: exit = %d (%v), want 71", exit.For(err), err)
+	}
+}
+
+func TestRun_noDailyFreshness_isInsufficientData_withoutQuerying(t *testing.T) {
+	w := healthy()
+	w.freshness = `{"freshnessInfo":{"freshnesses":[` +
+		`{"aggregationPeriod":"HOURLY","latestEndTime":{"year":2026,"month":12,"day":5,"hours":9,"timeZone":{"id":"UTC"}}}]}}`
+	fake := w.fake()
+	rc, _, _ := newRC(t, fake, output.FormatJSON)
+	_, err := Run(rc, input())
+	if code := exit.For(err); code != 71 {
+		t.Fatalf("exit = %d (%v), want 71: no complete day is known", code, err)
+	}
+	if !strings.Contains(err.Error(), "no complete DAILY day reported yet") {
+		t.Errorf("message = %q, want it to say why", err.Error())
+	}
+	for _, c := range fake.Calls() {
+		if strings.HasSuffix(c.Path, ":query") {
+			t.Errorf("no query expected without DAILY freshness: %s %s", c.Method, c.Path)
+		}
 	}
 }
 

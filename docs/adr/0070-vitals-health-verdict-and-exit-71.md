@@ -74,7 +74,8 @@ Play's overall bad-behavior thresholds are the defaults: user-perceived crash
 rate **1.09%**, user-perceived ANR rate **0.47%**, read on 2026-12-06 from
 <https://developer.android.com/topic/performance/vitals> ("What are the bad
 behavior thresholds?"). Play evaluates them over a 28-day average; this command
-compares one day with them, deliberately the stricter reading for a gate.
+compares one day with them, which reacts to a rollout within a day but can read
+higher or lower than the 28-day average.
 The per-device thresholds (8% per phone model) are out of scope.
 
 `--crash-threshold` and `--anr-threshold` override them, as a fraction
@@ -84,7 +85,11 @@ source (`play` or `flag`), so a reader never has to guess which applied.
 **Insufficient data** is a rate with no row for the release yet, or one resting
 on fewer than `--min-users` distinct users (default 1000, a gplay choice, not a
 Google figure: below it one crashing user moves the rate by a tenth of the
-crash threshold). The release verdict is degraded if any rate is degraded,
+crash threshold). The floor applies to Play's `distinctUsers`, which Play
+rounds to the nearest multiple of 10, 100, 1,000 or 1,000,000, so a count just
+under the floor can round up to it. A metric set whose freshness reports no
+DAILY day is insufficient data too, without a query, and a present rate whose
+decimal is empty is 0, as `google.type.Decimal` defines it. The release verdict is degraded if any rate is degraded,
 otherwise insufficient data if any rate is, otherwise healthy: a breach backed
 by enough users stands even when the other metric has no data.
 
@@ -124,6 +129,7 @@ that lists no versionCode has no reading and is insufficient data), since it com
   with the same "could not decide yet" outcome reuses them.
 - A run costs an Edit open and discard, one `tracks.get`, and for each metric
   set one freshness read and one query.
-- The numbers are the Reporting API's, so they match the Console's
-  user-perceived daily rate for the same version filter (#930), not its
-  28-day overview.
+- The numbers are the Reporting API's daily user-perceived rates. They should
+  match the Console's daily rate for the same version filter, not its 28-day
+  overview, but no live comparison has confirmed it yet (#930 compared
+  `crashRate` only).
