@@ -14,6 +14,7 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/oauth2"
 
+	"github.com/PollyGlot/google-play-cli/internal/apihint"
 	"github.com/PollyGlot/google-play-cli/internal/auth/keystore"
 	"github.com/PollyGlot/google-play-cli/internal/auth/resolver"
 	"github.com/PollyGlot/google-play-cli/internal/auth/serviceaccount"
@@ -225,6 +226,7 @@ func Run(boot Boot, in Inputs, fn func(*RunContext) (output.Renderable, error)) 
 	}
 	payload, runErr := fn(rc)
 	if runErr != nil {
+		runErr = apihint.ServiceDisabled(runErr)
 		rc.maybeWriteErrorEnvelope(runErr)
 		return runErr
 	}
