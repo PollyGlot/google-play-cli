@@ -434,6 +434,16 @@ to refuse it instead (exit 20, before any Edit is opened), so a CI job fails
 before Google does. Permanently private apps are exempt from the requirement:
 leave --strict-preflight off for them.
 
+When the artifact targets API level 35 or higher, the check also reads the
+program headers of every 64-bit native library (lib/arm64-v8a and lib/x86_64,
+in every module of an AAB) and flags one aligned below 16 KB, or, in an APK,
+stored uncompressed off a 16 KB boundary. For an AAB it also reads
+BundleConfig.pb and flags one that has Google Play store the libraries
+uncompressed at 4 KB zip alignment (Android Gradle Plugin older than 8.5.1).
+Google Play refuses such updates from 2027-02-01. Each one warns with the
+diagnostic code NATIVE_LIB_NOT_16KB_ALIGNED, and --strict-preflight refuses it
+the same way.
+
 Pass --mapping <mapping.txt> to upload the artifact's ProGuard/R8
 deobfuscation file in the same Edit, so Play vitals can symbolicate
 obfuscated crash stacks. A mapping belongs to one versionCode, so
@@ -527,8 +537,8 @@ signs the APK.`,
 	commitflags.Register(cmd, &in.Commit)
 	cmd.Flags().BoolVar(&in.Confirm, "confirm", false, "explicit confirmation required for production publishes (--complete / --staged on production)")
 	cmd.Flags().BoolVar(&in.DryRun, "dry-run", false, "validate inputs and preview the release payload without any HTTP call")
-	cmd.Flags().BoolVar(&in.SkipPreflight, "skip-preflight", false, "skip the local artifact check (container format, declared package name, target API level) and upload the file as-is")
-	cmd.Flags().BoolVar(&in.StrictPreflight, "strict-preflight", false, "refuse the upload (exit 20) instead of warning when an artifact's targetSdkVersion is below the level Google Play requires today")
+	cmd.Flags().BoolVar(&in.SkipPreflight, "skip-preflight", false, "skip the local artifact check (container format, declared package name, target API level, 16 KB page alignment) and upload the file as-is")
+	cmd.Flags().BoolVar(&in.StrictPreflight, "strict-preflight", false, "refuse the upload (exit 20) instead of warning when an artifact misses a Google Play requirement: target API level, 16 KB page alignment of native libraries")
 	cmd.Flags().StringVar(&in.DeviceTierConfig, "device-tier-config", "", "device tier config id, or LATEST, applied to every uploaded bundle (AAB only)")
 	cmd.Flags().IntSliceVar(&in.RetainVersionCodes, "retain-version-code", nil, "versionCode already uploaded that the new release keeps serving, passed to Google unchecked (repeatable)")
 	cmd.Flags().StringVar(&in.ExternallyHosted, "externally-hosted", "", "ExternallyHostedApk JSON file registering an APK served from your own host, added to the release (Managed Play private apps only)")

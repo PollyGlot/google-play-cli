@@ -55,6 +55,12 @@
       "meaning": "The artifact's targetSdkVersion is below the API level Google Play requires today for its form factor; a warning, refused under --strict-preflight"
     },
     {
+      "code": "NATIVE_LIB_NOT_16KB_ALIGNED",
+      "exitCode": 20,
+      "retryable": false,
+      "meaning": "A 64-bit native library in an artifact targeting API level 35 or higher is not aligned for 16 KB memory pages; a warning, refused under --strict-preflight"
+    },
+    {
       "code": "INVALID_ARGUMENT",
       "exitCode": 30,
       "retryable": false,

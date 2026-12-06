@@ -8,7 +8,8 @@ amended (2026-11-20): implementation decisions moved from code comments
 
 amended (2026-12-05): the preflight also checks Google Play policy, starting
 with the target API level, and warns unless `--strict-preflight` asks it to
-refuse (#977)
+refuse (#977); the 16 KB page-size check of native libraries joins it
+(#978)
 
 ## Context
 
@@ -145,6 +146,64 @@ reports it before the first byte is sent
   app sharing (`releases sharing upload`), expansion files, `customapps
   create` (permanently private apps are exempt) and `appstore apk upload`
   (a third-party store, not a Google Play submission) do not.
+
+## 16 KB page size (amended 2026-12-05)
+
+From 1 February 2027 Google Play refuses an update that targets API level 35
+or higher unless it supports 16 KB memory pages on 64-bit devices: every
+`PT_LOAD` segment of a 64-bit native library aligned to at least 16 KB
+(`2**14`), and an uncompressed library in an APK starting on a 16 KB
+boundary in the zip
+([source](https://developer.android.com/guide/practices/page-sizes)).
+
+- **Scope.** Only an artifact whose `targetSdkVersion` is 35 or higher is
+  checked. Only `lib/arm64-v8a/*.so` and `lib/x86_64/*.so` count, at the
+  root of an APK or of any module of an AAB (`<module>/lib/<abi>/*.so`);
+  32-bit ABIs, nested directories and assets are ignored. A stored
+  library's zip offset is checked in an APK; in an AAB the offset does not
+  carry over, so the bundle's own instructions are read instead (next
+  item).
+- **An AAB's `BundleConfig.pb` decides the zip alignment of the APKs Google
+  Play generates.** bundletool stores native libraries uncompressed at the
+  alignment it asks for, so a bundle whose ELF segments are all 16 KB
+  aligned still yields 4 KB aligned libraries, which fail to install on
+  16 KB devices; the fix is AGP 8.5.1 or higher
+  ([update packaging](https://developer.android.com/guide/practices/page-sizes#update-packaging)).
+  The preflight reads, from bundletool's `config.proto`,
+  `BundleConfig.bundletool` (1) `.version` (2) and
+  `BundleConfig.optimizations` (2) `.uncompress_native_libraries` (2)
+  `.enabled` (1) and `.alignment` (2), and resolves them as bundletool's
+  `OptimizationsMerger` does: an unset message falls back to the defaults of
+  the bundletool version that built the bundle (uncompressed from 0.6.0), and
+  `PAGE_ALIGNMENT_UNSPECIFIED` to 16 KB from 1.17.0 and 4 KB before it, a
+  pre-release of 1.17.0 counting as older; an empty version means the
+  current bundletool. `PAGE_ALIGNMENT_16K` and `_64K` pass; `_4K` and any
+  unknown value give 4 KB, as `ApkSerializerModule` does. A bundle whose
+  libraries resolve to uncompressed below 16 KB, with at least one 64-bit
+  library, gets one finding under the same code. A `BundleConfig.pb` that
+  does not parse, or whose version is not
+  `<major>.<minor>.<revision>[-<qualifier>]`, is a `NOTE:`.
+- **One finding per library.** Each names the zip path and the ABI under
+  `NATIVE_LIB_NOT_16KB_ALIGNED` and goes through the same warn-or-refuse
+  setting as the target API level: no second flag.
+- **Nothing is read when nothing would be checked.** Native libraries and
+  `BundleConfig.pb` are read only when the caller runs a policy and the
+  target is 35 or higher; `appstore apk upload`, `customapps create` and
+  `expansion-files upload` never read them.
+- **The read is a bounded prefix.** The preflight decompresses at most the
+  first 8 KiB of each library, charged to the same decompression budget as
+  the manifest, and decodes the ELF header and program headers from it with
+  `debug/elf`'s types. `elf.NewFile` is not used: it also reads the section
+  headers, which sit at the end of the file, so it would need the whole
+  library decompressed.
+- **A library gplay cannot read is a `NOTE:`, never a finding.** Not ELF, a
+  32-bit ELF under a 64-bit ABI, program headers past the prefix, no
+  `PT_LOAD` segment, or an exhausted budget: the note names the library and
+  says its alignment was not checked. A stored library's zip offset is still
+  checked, since it does not depend on the ELF.
+- **The check does not wait for the date.** It warns before 1 February 2027,
+  which is the point; a CI job that passes `--strict-preflight` refuses such
+  an artifact from the day it upgrades gplay.
 
 ## Implementation notes
 

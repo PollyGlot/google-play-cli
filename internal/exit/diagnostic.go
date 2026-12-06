@@ -19,6 +19,7 @@ const (
 	CodeValidationFailed   Code = "VALIDATION_FAILED"
 
 	CodeTargetSDKBelowRequirement Code = "TARGET_SDK_BELOW_REQUIREMENT"
+	CodeNativeLibNot16KBAligned   Code = "NATIVE_LIB_NOT_16KB_ALIGNED"
 
 	CodePermissionDenied     Code = "PERMISSION_DENIED"
 	CodeAPIDisabled          Code = "API_DISABLED"
@@ -55,6 +56,7 @@ var codeCatalog = []CodeDoc{
 	{CodeAPIDisabled, 11, false, "Authorization failed (403): the Google API is disabled in the service account's Cloud project; enable it under APIs & Services → Library"},
 	{CodeValidationFailed, 20, false, "Client-side validation rejected the input before the API accepted it"},
 	{CodeTargetSDKBelowRequirement, 20, false, "The artifact's targetSdkVersion is below the API level Google Play requires today for its form factor; a warning, refused under --strict-preflight"},
+	{CodeNativeLibNot16KBAligned, 20, false, "A 64-bit native library in an artifact targeting API level 35 or higher is not aligned for 16 KB memory pages; a warning, refused under --strict-preflight"},
 	{CodeInvalidArgument, 30, false, "The API rejected the request as malformed (400)"},
 	{CodeNotFound, 30, false, "The API found no such package, track, Edit or resource (404)"},
 	{CodeBasePlanNotDraft, 30, false, "The API refused to delete a base plan that is not DRAFT; keep it in the file with state: INACTIVE instead"},
