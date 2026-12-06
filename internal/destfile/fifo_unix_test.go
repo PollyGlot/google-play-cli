@@ -19,9 +19,11 @@ func TestStream_fifoDest_readerSeesEOFOnFailure_fifoKept(t *testing.T) {
 	if err := syscall.Mkfifo(dest, 0o600); err != nil {
 		t.Skipf("mkfifo: %v", err)
 	}
+	opened := make(chan struct{})
 	read := make(chan error, 1)
 	go func() {
 		r, err := os.Open(dest)
+		close(opened)
 		if err == nil {
 			_, err = io.Copy(io.Discard, r)
 			_ = r.Close()
@@ -35,7 +37,15 @@ func TestStream_fifoDest_readerSeesEOFOnFailure_fifoKept(t *testing.T) {
 	})
 
 	want := errors.New("404")
-	if _, err := destfile.Stream(dest, func(io.Writer) (int64, error) { return 0, want }); !errors.Is(err, want) {
+	_, err := destfile.Stream(dest, func(io.Writer) (int64, error) {
+		select {
+		case <-opened:
+			return 0, want
+		case <-time.After(5 * time.Second):
+			return 0, errors.New("the FIFO reader is still blocked: the dest was never opened before the fetch")
+		}
+	})
+	if !errors.Is(err, want) {
 		t.Fatalf("err = %v, want the fetch error", err)
 	}
 	select {
@@ -44,7 +54,7 @@ func TestStream_fifoDest_readerSeesEOFOnFailure_fifoKept(t *testing.T) {
 			t.Errorf("reader: %v", err)
 		}
 	case <-time.After(5 * time.Second):
-		t.Fatal("the FIFO reader is still blocked: the dest was never opened")
+		t.Fatal("the FIFO reader never saw the stream end")
 	}
 	if fi, err := os.Lstat(dest); err != nil || fi.Mode()&os.ModeNamedPipe == 0 {
 		t.Errorf("a FIFO dest must never be removed (err %v)", err)
