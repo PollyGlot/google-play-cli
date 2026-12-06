@@ -97,7 +97,7 @@ Of the 166 admin methods (203 total minus the 37 excluded by nature), **136 are 
 | `androidpublisher.edits.testers.patch` | ⚪ | redundant with `androidpublisher.edits.testers.update`: partial write of a single-field resource; `testers set` replaces the whole group list through `update` |
 | `androidpublisher.edits.testers.update` | ✅ | `gplay testers set` |
 | `androidpublisher.edits.tracks.create` | ✅ | `gplay tracks create` |
-| `androidpublisher.edits.tracks.get` | ✅ | `gplay tracks view`, `gplay tracks create`, `gplay releases list`, `gplay releases promote`, `gplay releases rollout`; read-before-write: tracks.update replaces the whole releases array; tracks create --if-exists skip reads before creating (ADR-0050) |
+| `androidpublisher.edits.tracks.get` | ✅ | `gplay tracks view`, `gplay tracks create`, `gplay releases list`, `gplay releases promote`, `gplay releases rollout`, `gplay vitals health`; read-before-write: tracks.update replaces the whole releases array; tracks create --if-exists skip reads before creating (ADR-0050) |
 | `androidpublisher.edits.tracks.list` | ✅ | `gplay tracks list`, `gplay apps audit`, `gplay releases version-code next` |
 | `androidpublisher.edits.tracks.patch` | ⚪ | redundant with `androidpublisher.edits.tracks.update`: partial write of a track; every release command sends the full track body through `update` |
 | `androidpublisher.edits.tracks.update` | ✅ | `gplay releases upload`, `gplay releases promote`, `gplay releases rollout`, `gplay releases halt`, `gplay releases resume`, `gplay releases complete`; the single write behind every release-state change (ADR-0002) |
@@ -204,12 +204,12 @@ Of the 166 admin methods (203 total minus the 37 excluded by nature), **136 are 
 | `playdeveloperreporting.apps.search` | ✅ | `gplay apps accessible list`; server-authoritative discovery, distinct from the local registry (ADR-0039) |
 | `playdeveloperreporting.vitals.anonrssandswapmemoryusage.get` | ✅ | `gplay vitals query anonrssandswapmemoryusage --describe` |
 | `playdeveloperreporting.vitals.anonrssandswapmemoryusage.query` | ✅ | `gplay vitals query anonrssandswapmemoryusage` |
-| `playdeveloperreporting.vitals.anrrate.get` | ✅ | `gplay vitals anr --describe`, `gplay vitals query anrrate --describe` |
-| `playdeveloperreporting.vitals.anrrate.query` | ✅ | `gplay vitals anr`, `gplay vitals query anrrate` |
+| `playdeveloperreporting.vitals.anrrate.get` | ✅ | `gplay vitals anr --describe`, `gplay vitals query anrrate --describe`, `gplay vitals health` |
+| `playdeveloperreporting.vitals.anrrate.query` | ✅ | `gplay vitals anr`, `gplay vitals query anrrate`, `gplay vitals health` |
 | `playdeveloperreporting.vitals.bitmapmemoryusage.get` | ✅ | `gplay vitals query bitmapmemoryusage --describe` |
 | `playdeveloperreporting.vitals.bitmapmemoryusage.query` | ✅ | `gplay vitals query bitmapmemoryusage` |
-| `playdeveloperreporting.vitals.crashrate.get` | ✅ | `gplay vitals crashes --describe`, `gplay vitals query crashrate --describe` |
-| `playdeveloperreporting.vitals.crashrate.query` | ✅ | `gplay vitals crashes`, `gplay vitals query crashrate` |
+| `playdeveloperreporting.vitals.crashrate.get` | ✅ | `gplay vitals crashes --describe`, `gplay vitals query crashrate --describe`, `gplay vitals health` |
+| `playdeveloperreporting.vitals.crashrate.query` | ✅ | `gplay vitals crashes`, `gplay vitals query crashrate`, `gplay vitals health` |
 | `playdeveloperreporting.vitals.errors.counts.get` | ✅ | `gplay vitals errors counts --describe` |
 | `playdeveloperreporting.vitals.errors.counts.query` | ✅ | `gplay vitals errors counts` |
 | `playdeveloperreporting.vitals.errors.issues.search` | ✅ | `gplay vitals errors issues` |

@@ -1,0 +1,407 @@
+package healthcmd
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strings"
+	"testing"
+
+	"golang.org/x/oauth2"
+
+	"github.com/PollyGlot/google-play-cli/internal/auth/serviceaccount"
+	"github.com/PollyGlot/google-play-cli/internal/auth/token"
+	"github.com/PollyGlot/google-play-cli/internal/exit"
+	"github.com/PollyGlot/google-play-cli/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/internal/output"
+	"github.com/PollyGlot/google-play-cli/internal/testkit"
+)
+
+const (
+	pkg = "com.example.app"
+
+	rollingTrack = `{"track":"production","releases":[` +
+		`{"name":"1.3.0","status":"completed","versionCodes":["130"]},` +
+		`{"name":"1.4.0","status":"inProgress","userFraction":0.1,"versionCodes":["140"]}]}`
+
+	fresh = `{"freshnessInfo":{"freshnesses":[` +
+		`{"aggregationPeriod":"HOURLY","latestEndTime":{"year":2026,"month":12,"day":5,"hours":9,"timeZone":{"id":"America/Los_Angeles"}}},` +
+		`{"aggregationPeriod":"DAILY","latestEndTime":{"year":2026,"month":12,"day":5,"timeZone":{"id":"America/Los_Angeles"}}}]}}`
+
+	noRows = `{"rows":[]}`
+)
+
+type row struct {
+	versionCode string
+	rate        string
+	users       string
+}
+
+func rows(metric string, rs ...row) string {
+	var parts []string
+	for _, r := range rs {
+		parts = append(parts, fmt.Sprintf(`{"startTime":{"year":2026,"month":12,"day":4,"timeZone":{"id":"America/Los_Angeles"}},"aggregationPeriod":"DAILY",`+
+			`"dimensions":[{"dimension":"versionCode","int64Value":%q}],`+
+			`"metrics":[{"metric":%q,"decimalValue":{"value":%q}},{"metric":"distinctUsers","decimalValue":{"value":%q}}]}`,
+			r.versionCode, metric, r.rate, r.users))
+	}
+	return `{"rows":[` + strings.Join(parts, ",") + `]}`
+}
+
+type world struct {
+	track string
+	crash string
+	anr   string
+}
+
+func healthy() world {
+	return world{
+		track: rollingTrack,
+		crash: rows("userPerceivedCrashRate", row{"130", "0.05", "90000"}, row{"140", "0.002", "12000"}),
+		anr:   rows("userPerceivedAnrRate", row{"130", "0.04", "90000"}, row{"140", "0.001", "12000"}),
+	}
+}
+
+func (w world) fake() *testkit.Fake {
+	return testkit.NewFake(func(c testkit.Call) (int, string, bool) {
+		switch {
+		case c.Method == http.MethodPost && strings.HasSuffix(c.Path, "/edits"):
+			return http.StatusOK, `{"id":"edit-1","expiryTimeSeconds":"1700000000"}`, true
+		case c.Method == http.MethodDelete && strings.Contains(c.Path, "/edits/"):
+			return http.StatusNoContent, "", true
+		case c.Method == http.MethodGet && strings.Contains(c.Path, "/tracks/"):
+			return http.StatusOK, w.track, true
+		case c.Method == http.MethodGet && strings.HasSuffix(c.Path, "MetricSet"):
+			return http.StatusOK, fresh, true
+		case strings.HasSuffix(c.Path, "crashRateMetricSet:query"):
+			return http.StatusOK, w.crash, true
+		case strings.HasSuffix(c.Path, "anrRateMetricSet:query"):
+			return http.StatusOK, w.anr, true
+		}
+		return 0, "", false
+	})
+}
+
+func newRC(t *testing.T, fake *testkit.Fake, format output.Format) (*kernel.RunContext, *bytes.Buffer, *bytes.Buffer) {
+	t.Helper()
+	sa, err := serviceaccount.Parse(testkit.ServiceAccountJSON(t))
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	ctx := context.WithValue(context.Background(), oauth2.HTTPClient, &http.Client{Transport: fake})
+	var stdout, stderr bytes.Buffer
+	rc := kernel.NewForTest(ctx, kernel.Boot{Stdout: &stdout, Stderr: &stderr}, kernel.Inputs{Format: format})
+	rc.Account = sa
+	rc.Scope = token.ReportingScope
+	return rc, &stdout, &stderr
+}
+
+func input() Input {
+	return Input{Package: pkg, Track: "production", MinUsers: DefaultMinUsers}
+}
+
+func reportFrom(t *testing.T, r output.Renderable, err error, stdout *bytes.Buffer) Report {
+	t.Helper()
+	if err == nil {
+		if r == nil {
+			t.Fatal("no renderable and no error")
+		}
+		if rerr := output.Render(stdout, output.FormatJSON, r.Renderers()); rerr != nil {
+			t.Fatalf("render: %v", rerr)
+		}
+	}
+	var rep Report
+	if jerr := json.Unmarshal(stdout.Bytes(), &rep); jerr != nil {
+		t.Fatalf("stdout is not the JSON report (%v):\n%s", jerr, stdout.String())
+	}
+	return rep
+}
+
+func TestRun_healthy_exitsZeroWithMetricsWindowAndPlayThresholds(t *testing.T) {
+	fake := healthy().fake()
+	rc, stdout, _ := newRC(t, fake, output.FormatJSON)
+	r, err := Run(rc, input())
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	rep := reportFrom(t, r, err, stdout)
+	if rep.Verdict != Healthy {
+		t.Fatalf("verdict = %q, want healthy", rep.Verdict)
+	}
+	if rep.Release.Name != "1.4.0" || strings.Join(rep.Release.VersionCodes, ",") != "140" {
+		t.Errorf("release = %+v, want the inProgress 1.4.0 (140)", rep.Release)
+	}
+	want := map[string]struct {
+		value     float64
+		threshold float64
+	}{
+		"userPerceivedCrashRate": {0.002, 0.0109},
+		"userPerceivedAnrRate":   {0.001, 0.0047},
+	}
+	if len(rep.Metrics) != len(want) {
+		t.Fatalf("metrics = %+v, want %d", rep.Metrics, len(want))
+	}
+	for _, m := range rep.Metrics {
+		w, ok := want[m.Metric]
+		if !ok {
+			t.Errorf("unexpected metric %q", m.Metric)
+			continue
+		}
+		if m.Value == nil || *m.Value != w.value {
+			t.Errorf("%s value = %v, want %v (versionCode 140 only)", m.Metric, m.Value, w.value)
+		}
+		if m.DistinctUsers == nil || *m.DistinctUsers != 12000 {
+			t.Errorf("%s distinctUsers = %v, want 12000", m.Metric, m.DistinctUsers)
+		}
+		if m.Threshold != (Threshold{Rate: w.threshold, Source: SourcePlay}) {
+			t.Errorf("%s threshold = %+v, want Play's %v", m.Metric, m.Threshold, w.threshold)
+		}
+		if m.Window != (Window{Period: "DAILY", Date: "2026-12-04", TimeZone: "America/Los_Angeles"}) {
+			t.Errorf("%s window = %+v, want the freshest complete day 2026-12-04", m.Metric, m.Window)
+		}
+	}
+}
+
+func TestRun_queriesOneDayEndingAtFreshness_slicedByVersionCode(t *testing.T) {
+	fake := healthy().fake()
+	rc, _, _ := newRC(t, fake, output.FormatJSON)
+	if _, err := Run(rc, input()); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	queries := 0
+	for _, c := range fake.Calls() {
+		if !strings.HasSuffix(c.Path, ":query") {
+			continue
+		}
+		queries++
+		var body struct {
+			Metrics      []string `json:"metrics"`
+			Dimensions   []string `json:"dimensions"`
+			TimelineSpec struct {
+				AggregationPeriod string         `json:"aggregationPeriod"`
+				StartTime         map[string]int `json:"startTime"`
+				EndTime           map[string]int `json:"endTime"`
+			} `json:"timelineSpec"`
+		}
+		if err := json.Unmarshal(c.Body, &body); err != nil {
+			t.Fatalf("query body: %v", err)
+		}
+		if len(body.Metrics) != 2 || body.Metrics[1] != "distinctUsers" {
+			t.Errorf("%s metrics = %v, want [<rate> distinctUsers]", c.Path, body.Metrics)
+		}
+		if strings.Join(body.Dimensions, ",") != "versionCode" {
+			t.Errorf("%s dimensions = %v, want [versionCode]", c.Path, body.Dimensions)
+		}
+		if body.TimelineSpec.AggregationPeriod != "DAILY" || body.TimelineSpec.StartTime["day"] != 4 || body.TimelineSpec.EndTime["day"] != 5 {
+			t.Errorf("%s timeline = %+v, want DAILY 2026-12-04..05", c.Path, body.TimelineSpec)
+		}
+	}
+	if queries != 2 {
+		t.Errorf("queries = %d, want 2 (crash rate and ANR rate)", queries)
+	}
+	for _, c := range fake.Calls() {
+		if c.Method == http.MethodPut || c.Method == http.MethodPatch || strings.HasSuffix(c.Path, ":commit") {
+			t.Errorf("vitals health must never write: %s %s", c.Method, c.Path)
+		}
+	}
+}
+
+func TestRun_degraded_rendersReportThenExits70(t *testing.T) {
+	w := healthy()
+	w.crash = rows("userPerceivedCrashRate", row{"140", "0.015", "12000"})
+	rc, stdout, _ := newRC(t, w.fake(), output.FormatJSON)
+	r, err := Run(rc, input())
+	if code := exit.For(err); code != 70 {
+		t.Fatalf("exit = %d (%v), want 70", code, err)
+	}
+	if r != nil {
+		t.Errorf("a degraded run renders its report itself, got a renderable too")
+	}
+	rep := reportFrom(t, nil, err, stdout)
+	if rep.Verdict != Degraded {
+		t.Errorf("verdict = %q, want degraded", rep.Verdict)
+	}
+	if !strings.Contains(err.Error(), "userPerceivedCrashRate 1.5% over the 1.09% threshold") {
+		t.Errorf("message = %q, want the breached metric and both rates", err.Error())
+	}
+}
+
+func TestRun_noDataYet_isInsufficientData_exit71(t *testing.T) {
+	w := healthy()
+	w.crash, w.anr = noRows, rows("userPerceivedAnrRate", row{"130", "0.001", "90000"})
+	rc, stdout, _ := newRC(t, w.fake(), output.FormatJSON)
+	_, err := Run(rc, input())
+	if code := exit.For(err); code != 71 {
+		t.Fatalf("exit = %d (%v), want 71", code, err)
+	}
+	if got := exit.Classify(err).Code; got != exit.CodeInsufficientData {
+		t.Errorf("diagnostic code = %q, want %q", got, exit.CodeInsufficientData)
+	}
+	rep := reportFrom(t, nil, err, stdout)
+	if rep.Verdict != InsufficientData {
+		t.Errorf("verdict = %q, want insufficient_data", rep.Verdict)
+	}
+	for _, m := range rep.Metrics {
+		if m.Value != nil || m.DistinctUsers != nil || m.Verdict != InsufficientData {
+			t.Errorf("%s = %+v, want no value and insufficient_data", m.Metric, m)
+		}
+		if m.Threshold.Rate == 0 || m.Window.Date == "" {
+			t.Errorf("%s must still show the threshold and window it would have used: %+v", m.Metric, m)
+		}
+	}
+}
+
+func TestRun_tooFewUsers_isInsufficientData(t *testing.T) {
+	w := healthy()
+	w.crash = rows("userPerceivedCrashRate", row{"140", "0.002", "400"})
+	rc, stdout, _ := newRC(t, w.fake(), output.FormatJSON)
+	_, err := Run(rc, input())
+	if code := exit.For(err); code != 71 {
+		t.Fatalf("exit = %d (%v), want 71", code, err)
+	}
+	rep := reportFrom(t, nil, err, stdout)
+	if rep.MinUsers != DefaultMinUsers {
+		t.Errorf("minDistinctUsers = %d, want %d", rep.MinUsers, DefaultMinUsers)
+	}
+
+	in := input()
+	in.MinUsers = 100
+	rc, _, _ = newRC(t, w.fake(), output.FormatJSON)
+	if _, err := Run(rc, in); err != nil {
+		t.Errorf("--min-users 100 must accept 400 users, got %v", err)
+	}
+}
+
+func TestRun_degradedWinsOverInsufficientData(t *testing.T) {
+	w := healthy()
+	w.crash = rows("userPerceivedCrashRate", row{"140", "0.03", "5000"})
+	w.anr = noRows
+	rc, _, _ := newRC(t, w.fake(), output.FormatJSON)
+	_, err := Run(rc, input())
+	if code := exit.For(err); code != 70 {
+		t.Fatalf("exit = %d (%v), want 70: a breach with enough users is a breach", code, err)
+	}
+}
+
+func TestRun_thresholdFlagsOverridePlay_andShowTheirSource(t *testing.T) {
+	w := healthy()
+	w.crash = rows("userPerceivedCrashRate", row{"140", "0.015", "12000"})
+	in := input()
+	in.Thresholds = map[string]string{"crash-threshold": "2%", "anr-threshold": "0.0005"}
+	rc, stdout, _ := newRC(t, w.fake(), output.FormatJSON)
+	_, err := Run(rc, in)
+	if code := exit.For(err); code != 70 {
+		t.Fatalf("exit = %d (%v), want 70: the ANR flag lowers its threshold below 0.1%%", code, err)
+	}
+	rep := reportFrom(t, nil, err, stdout)
+	got := map[string]Reading{}
+	for _, m := range rep.Metrics {
+		got[m.Metric] = m
+	}
+	if c := got["userPerceivedCrashRate"]; c.Threshold != (Threshold{Rate: 0.02, Source: SourceFlag}) || c.Verdict != Healthy {
+		t.Errorf("crash = %+v, want threshold 0.02 from the flag and healthy", c)
+	}
+	if a := got["userPerceivedAnrRate"]; a.Threshold != (Threshold{Rate: 0.0005, Source: SourceFlag}) || a.Verdict != Degraded {
+		t.Errorf("anr = %+v, want threshold 0.0005 from the flag and degraded", a)
+	}
+}
+
+func TestRun_severalVersionCodes_areWeightedByUsers(t *testing.T) {
+	w := healthy()
+	w.track = `{"track":"production","releases":[{"name":"1.4.0","status":"inProgress","userFraction":0.2,"versionCodes":["140","141"]}]}`
+	w.crash = rows("userPerceivedCrashRate", row{"140", "0.01", "3000"}, row{"141", "0.002", "1000"}, row{"130", "0.5", "90000"})
+	rc, stdout, _ := newRC(t, w.fake(), output.FormatJSON)
+	r, err := Run(rc, input())
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	rep := reportFrom(t, r, err, stdout)
+	c := rep.Metrics[0]
+	if c.DistinctUsers == nil || *c.DistinctUsers != 4000 {
+		t.Errorf("distinctUsers = %v, want 4000", c.DistinctUsers)
+	}
+	if c.Value == nil || *c.Value < 0.00799 || *c.Value > 0.00801 {
+		t.Errorf("value = %v, want 0.008 ((0.01*3000+0.002*1000)/4000)", c.Value)
+	}
+}
+
+func TestRun_noReleaseInProgress_exits30_beforeAnyVitalsCall(t *testing.T) {
+	for name, track := range map[string]string{
+		"completed only": `{"track":"production","releases":[{"name":"1.3.0","status":"completed","versionCodes":["130"]}]}`,
+		"empty track":    `{"track":"production"}`,
+		"halted rollout": `{"track":"production","releases":[{"name":"1.4.0","status":"halted","userFraction":0.1,"versionCodes":["140"]}]}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := healthy()
+			w.track = track
+			fake := w.fake()
+			rc, stdout, _ := newRC(t, fake, output.FormatJSON)
+			_, err := Run(rc, input())
+			if code := exit.For(err); code != 30 {
+				t.Fatalf("exit = %d (%v), want 30", code, err)
+			}
+			if !strings.Contains(err.Error(), "no release in progress") {
+				t.Errorf("message = %q", err.Error())
+			}
+			if stdout.Len() != 0 {
+				t.Errorf("no report expected on stdout, got %s", stdout.String())
+			}
+			for _, c := range fake.Calls() {
+				if strings.Contains(c.Host, "playdeveloperreporting") {
+					t.Errorf("no vitals call expected without a release in progress: %s %s", c.Method, c.Path)
+				}
+			}
+		})
+	}
+}
+
+func TestRun_usageErrors_exit2_offline(t *testing.T) {
+	for name, mutate := range map[string]func(*Input){
+		"no track":           func(in *Input) { in.Track = "" },
+		"threshold above 1":  func(in *Input) { in.Thresholds = map[string]string{"crash-threshold": "1.5"} },
+		"threshold not rate": func(in *Input) { in.Thresholds = map[string]string{"anr-threshold": "abc"} },
+		"threshold zero":     func(in *Input) { in.Thresholds = map[string]string{"anr-threshold": "0%"} },
+		"negative min users": func(in *Input) { in.MinUsers = -1 },
+	} {
+		t.Run(name, func(t *testing.T) {
+			fake := healthy().fake()
+			rc, _, _ := newRC(t, fake, output.FormatJSON)
+			in := input()
+			mutate(&in)
+			_, err := Run(rc, in)
+			if code := exit.For(err); code != 2 {
+				t.Fatalf("exit = %d (%v), want 2", code, err)
+			}
+			if len(fake.Calls()) != 0 || fake.TokenExchanges() != 0 {
+				t.Errorf("a usage error must be refused before any network call")
+			}
+		})
+	}
+}
+
+func TestParseThreshold_acceptsFractionsAndPercentages(t *testing.T) {
+	for spec, want := range map[string]float64{"0.0109": 0.0109, "1.09%": 0.0109, " 0.5 % ": 0.005, "50%": 0.5} {
+		got, err := ParseThreshold("crash-threshold", spec)
+		if err != nil || got < want-1e-12 || got > want+1e-12 {
+			t.Errorf("ParseThreshold(%q) = %v, %v; want %v", spec, got, err, want)
+		}
+	}
+}
+
+func TestRun_tableShowsVerdictThresholdsAndSource(t *testing.T) {
+	w := healthy()
+	w.anr = rows("userPerceivedAnrRate", row{"140", "0.009", "12000"})
+	rc, stdout, _ := newRC(t, w.fake(), output.FormatTable)
+	_, err := Run(rc, input())
+	if exit.For(err) != 70 {
+		t.Fatalf("exit = %d (%v), want 70", exit.For(err), err)
+	}
+	table := stdout.String()
+	for _, want := range []string{"production", "1.4.0", "degraded", "METRIC", "THRESHOLD", "userPerceivedAnrRate", "0.9%", "0.47% (play)", "1.09% (play)", "2026-12-04", "12000"} {
+		if !strings.Contains(table, want) {
+			t.Errorf("table missing %q:\n%s", want, table)
+		}
+	}
+}

@@ -21,5 +21,6 @@ func Catalog() []Doc {
 		{50, "Network (timeout, DNS, refused)", "yes"},
 		{60, "State conflict (open edit, rate-limited, ambiguous target, ...)", "sometimes"},
 		{70, "Findings present (a read-only check command completed and reported drift; NOT an error)", "no"},
+		{71, "Insufficient data (a read-only check command completed but had too little data to reach a verdict; NOT an error)", "no; re-run once more data is reported"},
 	}
 }

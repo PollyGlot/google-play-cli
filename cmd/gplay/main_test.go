@@ -585,6 +585,7 @@ func TestMutatingRegistry_pinsWriteCommands(t *testing.T) {
 		{[]string{"vitals", "errors", "reports"}, false},
 		{[]string{"vitals", "anomalies"}, false},
 		{[]string{"vitals", "releases"}, false},
+		{[]string{"vitals", "health"}, false},
 
 		{[]string{"metadata", "list"}, false},
 		{[]string{"metadata", "pull"}, false},
@@ -777,6 +778,7 @@ func TestStabilityRegistry_pinsPublicContract(t *testing.T) {
 		{[]string{"vitals", "errors", "reports"}, false},
 		{[]string{"vitals", "anomalies"}, false},
 		{[]string{"vitals", "releases"}, true},
+		{[]string{"vitals", "health"}, true},
 
 		{[]string{"metadata", "list"}, false},
 		{[]string{"metadata", "pull"}, false},
