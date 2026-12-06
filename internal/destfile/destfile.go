@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 type Error struct {
@@ -49,7 +50,7 @@ func linkTarget(path string) string {
 			return path
 		}
 		if !filepath.IsAbs(next) {
-			next = filepath.Join(filepath.Dir(path), next)
+			next = path[:strings.LastIndexAny(path, `/`+string(filepath.Separator))+1] + next
 		}
 		path = next
 	}

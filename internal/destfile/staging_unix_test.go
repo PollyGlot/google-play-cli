@@ -121,3 +121,28 @@ func TestStream_relativeSymlinkChain_successWritesFinalTarget(t *testing.T) {
 		t.Errorf("target = %q (err %v), want %q", got, err, "new")
 	}
 }
+
+func TestStream_dotDotLinkUnderSymlinkedFolder_resolvesLikeTheKernel(t *testing.T) {
+	dir := t.TempDir()
+	for _, d := range []string{"front", filepath.Join("actual", "sub")} {
+		if err := os.MkdirAll(filepath.Join(dir, d), 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Symlink(filepath.Join(dir, "actual", "sub"), filepath.Join(dir, "front", "dir")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join("..", "target.apk"), filepath.Join(dir, "actual", "sub", "out.apk")); err != nil {
+		t.Fatal(err)
+	}
+	dest := filepath.Join(dir, "front", "dir", "out.apk")
+	if _, err := destfile.Stream(dest, payload("new")); err != nil {
+		t.Fatalf("Stream: %v", err)
+	}
+	if got, err := os.ReadFile(dest); err != nil || string(got) != "new" {
+		t.Errorf("dest reads %q (err %v), want %q through the link", got, err, "new")
+	}
+	if _, err := os.Lstat(filepath.Join(dir, "front", "target.apk")); !os.IsNotExist(err) {
+		t.Errorf("a lexically cleaned target was created (lstat err %v)", err)
+	}
+}
