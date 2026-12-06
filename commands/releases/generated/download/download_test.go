@@ -145,6 +145,15 @@ func TestRun_failedDownload_leavesExistingDestIntact(t *testing.T) {
 			}
 			return nil, errors.New("connection reset")
 		})},
+		{"200 cut mid-body", testkit.RoundTripFunc(func(req *http.Request) (*http.Response, error) {
+			if resp, ok := testkit.TokenResponse(req); ok {
+				return resp, nil
+			}
+			return &http.Response{
+				StatusCode: 200,
+				Body:       io.NopCloser(io.MultiReader(strings.NewReader("PK\x03\x04half"), iotest.ErrReader(errors.New("connection reset")))),
+			}, nil
+		})},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -203,6 +212,18 @@ func TestRun_bodyCutMidStream_leavesNoPartialFile(t *testing.T) {
 	}
 	if _, statErr := os.Stat(dest); !os.IsNotExist(statErr) {
 		t.Errorf("a download cut mid-body must not leave a partial file at %s", dest)
+	}
+}
+
+func TestRun_destParentMissing_exit20_noRequest(t *testing.T) {
+	rt := &dlRT{status: 404}
+	rc, _, _ := newRC(t, testkit.RoundTripFunc(rt.serve))
+	dest := filepath.Join(t.TempDir(), "missing-dir", "out.apk")
+
+	err := downloadcmd.Run(rc, downloadcmd.Input{Package: "com.example.app", VersionCode: 142, DownloadID: "bad", Dest: dest})
+	assertExit(t, err, 20)
+	if len(rt.calls) != 0 {
+		t.Errorf("an unopenable --dest must fail before any request; calls=%v", rt.calls)
 	}
 }
 
