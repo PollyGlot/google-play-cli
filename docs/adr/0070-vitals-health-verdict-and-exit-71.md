@@ -59,10 +59,14 @@ verdicts.
   user-weighted variants would dilute a new release with its predecessor's
   days. `distinctUsers` comes from the same row, because Google warns against
   summing it across days.
-- **A release with several versionCodes gets one rate per metric**, the rates
-  weighted by each versionCode's distinct users. The versionCodes of one
-  release target different devices (ABI, density, form factor), so their user
-  sets barely overlap within a day.
+- **Each versionCode of the release is judged on its own**, one reading per
+  metric and versionCode, never averaged. A release can keep a versionCode
+  from an earlier one; a user-weighted average would let its healthy users
+  hide a new versionCode that is broken or not yet reported, and the
+  multiply-then-divide would also push a rate equal to its threshold just
+  above it. The release is degraded if any versionCode is, insufficient data
+  if any versionCode lacks data or has fewer than `--min-users` distinct
+  users, and healthy only when every versionCode is.
 
 ### Thresholds
 

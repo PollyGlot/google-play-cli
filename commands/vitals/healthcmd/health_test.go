@@ -308,22 +308,60 @@ func TestRun_thresholdFlagsOverridePlay_andShowTheirSource(t *testing.T) {
 	}
 }
 
-func TestRun_severalVersionCodes_areWeightedByUsers(t *testing.T) {
+func TestRun_eachVersionCodeIsJudgedOnItsOwn(t *testing.T) {
+	keptOld := `{"track":"production","releases":[{"name":"1.4.0","status":"inProgress","userFraction":0.2,"versionCodes":["140","95"]}]}`
+	for name, tc := range map[string]struct {
+		crash string
+		want  int
+		vc140 Verdict
+	}{
+		"a broken new versionCode under min-users is not hidden by a healthy old one": {
+			crash: rows("userPerceivedCrashRate", row{"140", "0.2", "300"}, row{"95", "0.001", "90000"}),
+			want:  71, vc140: InsufficientData,
+		},
+		"a new versionCode with no row yet is insufficient data": {
+			crash: rows("userPerceivedCrashRate", row{"95", "0.001", "90000"}),
+			want:  71, vc140: InsufficientData,
+		},
+		"a breached versionCode degrades the release": {
+			crash: rows("userPerceivedCrashRate", row{"140", "0.02", "3000"}, row{"95", "0.001", "90000"}),
+			want:  70, vc140: Degraded,
+		},
+		"every versionCode healthy": {
+			crash: rows("userPerceivedCrashRate", row{"140", "0.002", "3000"}, row{"95", "0.001", "90000"}),
+			want:  0, vc140: Healthy,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			w := healthy()
+			w.track = keptOld
+			w.crash = tc.crash
+			w.anr = rows("userPerceivedAnrRate", row{"140", "0.001", "3000"}, row{"95", "0.001", "90000"})
+			rc, stdout, _ := newRC(t, w.fake(), output.FormatJSON)
+			r, err := Run(rc, input())
+			if code := exit.For(err); code != tc.want {
+				t.Fatalf("exit = %d (%v), want %d", code, err, tc.want)
+			}
+			rep := reportFrom(t, r, err, stdout)
+			if len(rep.Metrics) != 4 {
+				t.Fatalf("metrics = %d readings, want one per metric and versionCode (4)", len(rep.Metrics))
+			}
+			for _, m := range rep.Metrics {
+				if m.Metric == "userPerceivedCrashRate" && m.VersionCode == "140" && m.Verdict != tc.vc140 {
+					t.Errorf("crash of 140 = %+v, want %s", m, tc.vc140)
+				}
+			}
+		})
+	}
+}
+
+func TestRun_rateExactlyAtThresholdIsHealthy(t *testing.T) {
 	w := healthy()
-	w.track = `{"track":"production","releases":[{"name":"1.4.0","status":"inProgress","userFraction":0.2,"versionCodes":["140","141"]}]}`
-	w.crash = rows("userPerceivedCrashRate", row{"140", "0.01", "3000"}, row{"141", "0.002", "1000"}, row{"130", "0.5", "90000"})
-	rc, stdout, _ := newRC(t, w.fake(), output.FormatJSON)
-	r, err := Run(rc, input())
-	if err != nil {
-		t.Fatalf("Run: %v", err)
-	}
-	rep := reportFrom(t, r, err, stdout)
-	c := rep.Metrics[0]
-	if c.DistinctUsers == nil || *c.DistinctUsers != 4000 {
-		t.Errorf("distinctUsers = %v, want 4000", c.DistinctUsers)
-	}
-	if c.Value == nil || *c.Value < 0.00799 || *c.Value > 0.00801 {
-		t.Errorf("value = %v, want 0.008 ((0.01*3000+0.002*1000)/4000)", c.Value)
+	w.crash = rows("userPerceivedCrashRate", row{"140", "0.0109", "1500"})
+	w.anr = rows("userPerceivedAnrRate", row{"140", "0.0047", "1500"})
+	rc, _, _ := newRC(t, w.fake(), output.FormatJSON)
+	if _, err := Run(rc, input()); err != nil {
+		t.Fatalf("a rate equal to Play's threshold is not above it, got %v", err)
 	}
 }
 
@@ -390,6 +428,14 @@ func TestParseThreshold_acceptsFractionsAndPercentages(t *testing.T) {
 	}
 }
 
+func TestParseThreshold_refusesNonRates(t *testing.T) {
+	for _, spec := range []string{"NaN", "nan%", "Inf", "-1%", "0", "100%", "abc", ""} {
+		if _, err := ParseThreshold("crash-threshold", spec); exit.For(err) != 2 {
+			t.Errorf("ParseThreshold(%q) = %v, want a usage error (exit 2)", spec, err)
+		}
+	}
+}
+
 func TestRun_tableShowsVerdictThresholdsAndSource(t *testing.T) {
 	w := healthy()
 	w.anr = rows("userPerceivedAnrRate", row{"140", "0.009", "12000"})
@@ -399,7 +445,7 @@ func TestRun_tableShowsVerdictThresholdsAndSource(t *testing.T) {
 		t.Fatalf("exit = %d (%v), want 70", exit.For(err), err)
 	}
 	table := stdout.String()
-	for _, want := range []string{"production", "1.4.0", "degraded", "METRIC", "THRESHOLD", "userPerceivedAnrRate", "0.9%", "0.47% (play)", "1.09% (play)", "2026-12-04", "12000"} {
+	for _, want := range []string{"production", "1.4.0", "degraded", "METRIC", "VERSION_CODE", "THRESHOLD", "userPerceivedAnrRate", "0.9%", "0.47% (play)", "1.09% (play)", "2026-12-04", "12000"} {
 		if !strings.Contains(table, want) {
 			t.Errorf("table missing %q:\n%s", want, table)
 		}

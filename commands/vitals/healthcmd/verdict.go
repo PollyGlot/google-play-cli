@@ -51,6 +51,7 @@ type Window struct {
 
 type Reading struct {
 	Metric        string    `json:"metric"`
+	VersionCode   string    `json:"versionCode"`
 	MetricSet     string    `json:"metricSet"`
 	Value         *float64  `json:"value"`
 	DistinctUsers *float64  `json:"distinctUsers"`
@@ -81,57 +82,49 @@ func ParseThreshold(flag, spec string) (float64, error) {
 	if err == nil && percent {
 		v /= 100
 	}
-	if err != nil || v <= 0 || v >= 1 {
+	if err != nil || !(v > 0 && v < 1) {
 		return 0, exit.Usagef("invalid --%s %q (want a rate above 0%% and below 100%%, as a fraction like 0.0109 or a percentage like 1.09%%)", flag, spec)
 	}
 	return v, nil
 }
 
-func read(g gauge, threshold Threshold, window Window, tl vitals.Timeline, versionCodes []string, minUsers int) (Reading, error) {
-	r := Reading{Metric: g.Metric, MetricSet: g.SetName, Threshold: threshold, Window: window}
-	wanted := make(map[string]bool, len(versionCodes))
-	for _, vc := range versionCodes {
-		wanted[vc] = true
-	}
-	var users, weighted float64
-	seen := false
+func read(g gauge, threshold Threshold, window Window, tl vitals.Timeline, versionCodes []string, minUsers int) ([]Reading, error) {
+	byCode := make(map[string]vitals.Row, len(tl.Rows))
 	for _, row := range tl.Rows {
-		if !wanted[row.Dimensions["versionCode"]] {
+		byCode[row.Dimensions["versionCode"]] = row
+	}
+	out := make([]Reading, 0, len(versionCodes))
+	for _, vc := range versionCodes {
+		r := Reading{Metric: g.Metric, VersionCode: vc, MetricSet: g.SetName, Threshold: threshold, Window: window, Verdict: InsufficientData}
+		row, ok := byCode[vc]
+		if !ok {
+			out = append(out, r)
 			continue
 		}
 		rate, rateOK, err := decimal(row.Metrics[g.Metric])
 		if err != nil {
-			return Reading{}, fmt.Errorf("vitals health: %s of versionCode %s: %w", g.Metric, row.Dimensions["versionCode"], err)
+			return nil, fmt.Errorf("vitals health: %s of versionCode %s: %w", g.Metric, vc, err)
 		}
-		n, usersOK, err := decimal(row.Metrics[distinctUsersMetric])
+		users, usersOK, err := decimal(row.Metrics[distinctUsersMetric])
 		if err != nil {
-			return Reading{}, fmt.Errorf("vitals health: %s of versionCode %s: %w", distinctUsersMetric, row.Dimensions["versionCode"], err)
+			return nil, fmt.Errorf("vitals health: %s of versionCode %s: %w", distinctUsersMetric, vc, err)
 		}
-		if !rateOK || !usersOK {
-			continue
+		if rateOK {
+			r.Value = &rate
 		}
-		seen = true
-		users += n
-		weighted += rate * n
+		if usersOK {
+			r.DistinctUsers = &users
+		}
+		switch {
+		case !rateOK || !usersOK || users < float64(minUsers):
+		case rate > threshold.Rate:
+			r.Verdict = Degraded
+		default:
+			r.Verdict = Healthy
+		}
+		out = append(out, r)
 	}
-	if !seen {
-		r.Verdict = InsufficientData
-		return r, nil
-	}
-	r.DistinctUsers = &users
-	if users > 0 {
-		value := weighted / users
-		r.Value = &value
-	}
-	switch {
-	case r.Value == nil || users < float64(minUsers):
-		r.Verdict = InsufficientData
-	case *r.Value > threshold.Rate:
-		r.Verdict = Degraded
-	default:
-		r.Verdict = Healthy
-	}
-	return r, nil
+	return out, nil
 }
 
 func decimal(s string) (float64, bool, error) {
@@ -178,12 +171,12 @@ func summarize(readings []Reading, v Verdict) string {
 			continue
 		}
 		switch {
-		case r.Value == nil:
-			parts = append(parts, r.Metric+" has no data on "+r.Window.Date)
+		case r.Value == nil || r.DistinctUsers == nil:
+			parts = append(parts, fmt.Sprintf("%s has no data for versionCode %s on %s", r.Metric, r.VersionCode, r.Window.Date))
 		case v == Degraded:
-			parts = append(parts, fmt.Sprintf("%s %s over the %s threshold", r.Metric, percent(*r.Value), percent(r.Threshold.Rate)))
+			parts = append(parts, fmt.Sprintf("%s %s over the %s threshold (versionCode %s)", r.Metric, percent(*r.Value), percent(r.Threshold.Rate), r.VersionCode))
 		default:
-			parts = append(parts, fmt.Sprintf("%s rests on %s distinct users", r.Metric, count(r.DistinctUsers)))
+			parts = append(parts, fmt.Sprintf("%s of versionCode %s rests on %s distinct users", r.Metric, r.VersionCode, count(r.DistinctUsers)))
 		}
 	}
 	return strings.Join(parts, "; ")

@@ -69,6 +69,7 @@ type Payload struct {
 
 var columns = []output.Column[Reading]{
 	{Key: "metric", Header: "METRIC", Value: func(r Reading) string { return r.Metric }},
+	{Key: "versionCode", Header: "VERSION_CODE", Value: func(r Reading) string { return r.VersionCode }},
 	{Key: "date", Header: "DATE", Value: func(r Reading) string { return r.Window.Date }},
 	{Key: "distinctUsers", Header: "DISTINCT_USERS", Value: func(r Reading) string { return count(r.DistinctUsers) }},
 	{Key: "value", Header: "VALUE", Value: func(r Reading) string {
@@ -147,11 +148,11 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 		MinUsers: in.MinUsers,
 	}
 	for i, g := range gauges {
-		r, err := measure(rc, reporting, pkg, g, thresholds[i], release.VersionCodes, in.MinUsers)
+		readings, err := measure(rc, reporting, pkg, g, thresholds[i], release.VersionCodes, in.MinUsers)
 		if err != nil {
 			return nil, err
 		}
-		rep.Metrics = append(rep.Metrics, r)
+		rep.Metrics = append(rep.Metrics, readings...)
 	}
 	rep.Verdict = overall(rep.Metrics)
 	rc.Notef("vitals are reported with a delay; each rate reads the freshest complete day Play reports for its metric set (the DATE column).")
@@ -215,18 +216,18 @@ func releaseInProgress(rc *kernel.RunContext, pkg, track string) (tracks.Release
 	}
 }
 
-func measure(rc *kernel.RunContext, hc *http.Client, pkg string, g gauge, threshold Threshold, versionCodes []string, minUsers int) (Reading, error) {
+func measure(rc *kernel.RunContext, hc *http.Client, pkg string, g gauge, threshold Threshold, versionCodes []string, minUsers int) ([]Reading, error) {
 	set, ok := vitals.MetricSetByName(g.SetName)
 	if !ok {
-		return Reading{}, fmt.Errorf("vitals health: unknown metric set %q", g.SetName)
+		return nil, fmt.Errorf("vitals health: unknown metric set %q", g.SetName)
 	}
 	raw, err := vitals.Describe(rc.Ctx, hc, set, pkg)
 	if err != nil {
-		return Reading{}, err
+		return nil, err
 	}
 	fresh, err := vitals.ParseFreshness(pkg, raw)
 	if err != nil {
-		return Reading{}, err
+		return nil, err
 	}
 	end := time.Now().UTC()
 	zone := ""
@@ -239,16 +240,16 @@ func measure(rc *kernel.RunContext, hc *http.Client, pkg string, g gauge, thresh
 	day := 24 * time.Hour
 	body, err := vitalscmd.BuildBody([]string{g.Metric, distinctUsersMetric}, []string{"versionCode"}, vitalscmd.DefaultPeriod, "", "", day, end, time.Time{})
 	if err != nil {
-		return Reading{}, err
+		return nil, err
 	}
 	window := Window{Period: vitalscmd.DefaultPeriod, Date: end.Add(-day).Format(time.DateOnly), TimeZone: zone}
 	resp, err := vitals.Query(rc.Ctx, hc, set, pkg, body)
 	if err != nil {
-		return Reading{}, err
+		return nil, err
 	}
 	tl, err := vitals.ParseTimeline(pkg, resp)
 	if err != nil {
-		return Reading{}, err
+		return nil, err
 	}
 	return read(g, threshold, window, tl, versionCodes, minUsers)
 }
@@ -269,8 +270,8 @@ or insufficient data. Read-only: it reads the track inside a read-only Edit
 For the one release whose status is inProgress, it reads the user-perceived
 crash rate and the user-perceived ANR rate of its versionCodes on the freshest
 complete DAILY window Play reports, with the distinct users each rate rests on.
-A release with several versionCodes gets one rate per metric, weighted by each
-versionCode's distinct users.
+Each versionCode of the release is judged on its own, never averaged with the
+others, so a versionCode kept from an earlier release cannot hide a new one.
 
 Each rate is compared with a threshold: by default Play's overall
 bad-behavior threshold (user-perceived crash rate ` + percent(gauges[0].PlayRate) + `, user-perceived ANR
@@ -279,10 +280,10 @@ given to --crash-threshold / --anr-threshold, as a fraction (0.0109) or a
 percentage (1.09%). The output always shows the threshold applied and where it
 came from (play or flag).
 
-A rate is degraded when it is above its threshold, and insufficient data when
-Play reports no row for the release yet or fewer than --min-users distinct
-users. The release is degraded if any rate is; otherwise insufficient data if
-any rate is; otherwise healthy.
+A versionCode's rate is degraded when it is above its threshold, and
+insufficient data when Play reports no row for that versionCode yet or fewer
+than --min-users distinct users. The release is degraded if any rate is;
+otherwise insufficient data if any rate is; otherwise healthy.
 
 Exit codes, so a CI step can branch on the verdict: 0 healthy, 70 degraded,
 71 insufficient data; the report is on stdout in all three cases. A track with
@@ -293,6 +294,7 @@ no release in progress exits 30.`,
   gplay vitals health --track production --crash-threshold 0.5% --anr-threshold 0.3% --min-users 5000
 
   # Branch on the verdict in CI
+  status=0
   gplay vitals health --track production --output json > health.json || status=$?`,
 		Args:          cobra.NoArgs,
 		SilenceUsage:  true,
