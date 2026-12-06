@@ -15,6 +15,9 @@ those two rules (#917)
 amended (2026-11-26): re-decoded listing items and tracks follow them too
 (#920)
 
+amended (2026-12-05): a 403 from a disabled API is `API_DISABLED`, still
+exit 11 (#991)
+
 ## Context
 
 Every upstream failure reaches the user as an exit code and, under
@@ -63,6 +66,25 @@ the comment purge (the `scripts/lint/comments.py` ratchet) gathers them here.
   remap those statuses to exit 20 (a malformed artifact); there
   `VALIDATION_FAILED` is the truthful code, and `NOT_FOUND` or
   `INVALID_ARGUMENT` would mislead.
+- **A 403 from a disabled API is `API_DISABLED`, not `PERMISSION_DENIED`.**
+  When the API is disabled in the service account's Cloud project, Google
+  answers 403 with the legacy reason `accessNotConfigured` and a
+  `google.rpc.ErrorInfo` detail of reason `SERVICE_DISABLED`; either one
+  marks it. The fix is to enable the API in that Cloud project, not to grant
+  access in Play Console, so a consumer acts differently and the code earns
+  its place ([ADR-0044](./0044-structured-diagnostic-codes.md)). The exit
+  code stays 11, the bucket of every 403, and exit 11's meaning names both
+  causes. The `ErrorInfo` reason joins `reasons[]` after the legacy ones,
+  without duplicates, so a body that carries only the newer format is
+  recognised too.
+- **The disabled-API hint replaces the not-invited one wherever it was
+  attached.** The command groups wrap every 403 in their "grant access in
+  Play Console" wording; `kernel.Run`, which every API command goes
+  through, rewraps a disabled-API failure so the message leads with the
+  enablement step and Google's own text, and `auth doctor` gives the same
+  step. The wrapped chain stays
+  underneath, so exit code and diagnostic code are unchanged by the
+  rewording.
 
 ### Failures without a status
 

@@ -14,6 +14,7 @@ import (
 	"github.com/spf13/cobra"
 	"golang.org/x/oauth2"
 
+	"github.com/PollyGlot/google-play-cli/internal/apihint"
 	"github.com/PollyGlot/google-play-cli/internal/auth/keystore"
 	"github.com/PollyGlot/google-play-cli/internal/auth/resolver"
 	"github.com/PollyGlot/google-play-cli/internal/auth/serviceaccount"
@@ -96,6 +97,26 @@ func ScopeFor(cmd *cobra.Command) string {
 		return ""
 	}
 	return cmd.Annotations[scopeAnnotation]
+}
+
+const tableByDefaultAnnotation = "gplay.tableByDefault"
+
+func TableByDefault(cmd *cobra.Command) *cobra.Command {
+	if cmd.Annotations == nil {
+		cmd.Annotations = map[string]string{}
+	}
+	cmd.Annotations[tableByDefaultAnnotation] = "true"
+	if f := cmd.Flags().Lookup("output"); f != nil {
+		f.Usage = "output format: table, json, or markdown (default: table, whatever the TTY, CI or $" + output.EnvDefaultOutput + ")"
+	}
+	return cmd
+}
+
+func DefaultFormat(cmd *cobra.Command) output.Format {
+	if cmd != nil && cmd.Annotations[tableByDefaultAnnotation] == "true" {
+		return output.FormatTable
+	}
+	return output.FormatAuto
 }
 
 const EnvReadonly = "GPLAY_READONLY"
@@ -225,6 +246,7 @@ func Run(boot Boot, in Inputs, fn func(*RunContext) (output.Renderable, error)) 
 	}
 	payload, runErr := fn(rc)
 	if runErr != nil {
+		runErr = apihint.ServiceDisabled(runErr)
 		rc.maybeWriteErrorEnvelope(runErr)
 		return runErr
 	}
@@ -581,9 +603,13 @@ func FromCobra(cmd *cobra.Command, format string) Inputs {
 	retry, _ := cmd.Flags().GetInt("retry")
 	dryRun, _ := cmd.Flags().GetBool("dry-run")
 	plan, _ := cmd.Flags().GetBool("plan")
+	requested := output.Format(format)
+	if requested == output.FormatAuto {
+		requested = DefaultFormat(cmd)
+	}
 	return Inputs{
 		Ctx:      cmd.Context(),
-		Format:   output.Format(format),
+		Format:   requested,
 		Verbose:  verbose,
 		Timeout:  timeout,
 		Retry:    retry,

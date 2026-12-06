@@ -39,9 +39,9 @@ var entries = []Entry{
 	},
 
 	{MethodID: "androidpublisher.edits.apks.addexternallyhosted", Commands: []string{"releases upload"}, Note: "--externally-hosted registers an APK served from the organisation's own host, Managed Play private apps only (#546)"},
-	{MethodID: "androidpublisher.edits.apks.list", Commands: []string{"releases artifacts list"}, Note: "the apk kind; read inside a read-only Edit or the pinned explicit one"},
+	{MethodID: "androidpublisher.edits.apks.list", Commands: []string{"releases artifacts list", "releases version-code next"}, Note: "the apk kind; read inside a read-only Edit or the pinned explicit one"},
 	{MethodID: "androidpublisher.edits.apks.upload", Commands: []string{"releases upload"}, Note: "an .apk payload rides releases upload (ADR-0036)"},
-	{MethodID: "androidpublisher.edits.bundles.list", Commands: []string{"releases artifacts list"}, Note: "the bundle kind; read inside a read-only Edit or the pinned explicit one"},
+	{MethodID: "androidpublisher.edits.bundles.list", Commands: []string{"releases artifacts list", "releases version-code next"}, Note: "the bundle kind; read inside a read-only Edit or the pinned explicit one"},
 	{MethodID: "androidpublisher.edits.bundles.upload", Commands: []string{"releases upload"}, Note: "the .aab path, resumable upload host"},
 	{MethodID: "androidpublisher.edits.countryavailability.get", Commands: []string{"tracks availability view"}},
 	{MethodID: "androidpublisher.edits.deobfuscationfiles.upload", Commands: []string{"releases mappings upload", "releases upload"}, Note: "releases upload calls it only with --mapping, in the same Edit"},
@@ -67,7 +67,7 @@ var entries = []Entry{
 		Commands: []string{"tracks view", "tracks create", "releases list", "releases promote", "releases rollout"},
 		Note:     "read-before-write: tracks.update replaces the whole releases array; tracks create --if-exists skip reads before creating (ADR-0050)",
 	},
-	{MethodID: "androidpublisher.edits.tracks.list", Commands: []string{"tracks list", "apps audit"}},
+	{MethodID: "androidpublisher.edits.tracks.list", Commands: []string{"tracks list", "apps audit", "releases version-code next"}},
 	{
 		MethodID: "androidpublisher.edits.tracks.update",
 		Commands: []string{"releases upload", "releases promote", "releases rollout", "releases halt", "releases resume", "releases complete"},

@@ -16,6 +16,10 @@ So the same command prints a human table in your terminal and clean JSON in
 a pipe or CI, with `--output` as the explicit override when the
 auto-detection isn't what you want (e.g. behind `tee`).
 
+One command prints a single value meant for a shell assignment, so its
+default is the bare value everywhere: `gplay releases version-code next`
+prints the integer unless `--output` is given, in CI and in a pipe too.
+
 ## `json` is API pass-through
 
 For commands that wrap a Google Play Developer API call, `--output json`

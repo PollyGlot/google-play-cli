@@ -82,6 +82,7 @@ import (
 	systemapkslist "github.com/PollyGlot/google-play-cli/commands/releases/system-apks/list"
 	systemapksview "github.com/PollyGlot/google-play-cli/commands/releases/system-apks/view"
 	"github.com/PollyGlot/google-play-cli/commands/releases/upload"
+	versioncodenext "github.com/PollyGlot/google-play-cli/commands/releases/version-code/next"
 	reportsfamily "github.com/PollyGlot/google-play-cli/commands/reports/familycmd"
 	reportslist "github.com/PollyGlot/google-play-cli/commands/reports/listcmd"
 	reviewshistory "github.com/PollyGlot/google-play-cli/commands/reviews/history"
@@ -175,6 +176,10 @@ func newReleasesGroup(boot kernel.Boot) *cobra.Command {
 		artifactslist.NewCommand(boot),
 	))
 
+	versionCode := kernel.Experimental(kernel.Group("version-code", "Compute versionCodes from what Play already holds",
+		kernel.TableByDefault(versioncodenext.NewCommand(boot)),
+	))
+
 	return kernel.Group("releases", "Manage app releases (upload, promote, rollout)",
 		kernel.MarkMutating(upload.NewCommand(boot)),
 		kernel.MarkMutating(promote.NewCommand(boot)),
@@ -192,6 +197,7 @@ func newReleasesGroup(boot kernel.Boot) *cobra.Command {
 		generated,
 		systemApks,
 		artifacts,
+		versionCode,
 	)
 }
 

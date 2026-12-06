@@ -73,6 +73,7 @@ Generated from the binary's own command registry, so it matches what
 - `gplay releases lifecycle`: Inspect release review and publication lifecycle states
 - `gplay releases sharing`: Upload builds to Internal App Sharing (private shareable links)
 - `gplay releases system-apks`: Create, list and download system APK variants (device system images)
+- `gplay releases version-code`: Compute versionCodes from what Play already holds
 - `gplay reports`: Read the monthly Bulk reports (installs, ...) from the Reporting bucket
 - `gplay reviews history`: Read the full review history for a package from the monthly CSV reports
 - `gplay schema`: Introspect the Google Play API surface offline

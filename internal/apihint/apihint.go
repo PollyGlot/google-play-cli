@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/PollyGlot/google-play-cli/internal/play/api"
 )
@@ -29,6 +30,29 @@ func (e *PackageNotFoundError) Error() string {
 }
 
 func (e *PackageNotFoundError) Unwrap() error { return e.Cause }
+
+type ServiceDisabledError struct {
+	API   *api.Error
+	Cause error
+}
+
+func (e *ServiceDisabledError) Error() string {
+	detail := e.Cause.Error()
+	var forbidden *ForbiddenError
+	if errors.As(e.Cause, &forbidden) {
+		detail = strings.Replace(detail, forbidden.Error(), forbidden.Cause.Error(), 1)
+	}
+	return "the Google API is disabled in the service account's Cloud project: enable it in the Google Cloud console (APIs & Services → Library), then retry: " + detail
+}
+
+func (e *ServiceDisabledError) Unwrap() error { return e.Cause }
+
+func ServiceDisabled(err error) error {
+	if apiErr, ok := api.ServiceDisabled(err); ok {
+		return &ServiceDisabledError{API: apiErr, Cause: err}
+	}
+	return err
+}
 
 func Status(err error) int {
 	var apiErr *api.Error
