@@ -32,3 +32,15 @@ The decision above stands; only its wire shape is corrected:
   (exit 2) that points to `--complete` (to `gplay releases complete` on
   `releases rollout`). Play has always refused that value, so no invocation
   that used to succeed stops working.
+
+## Amendment (2026-12-06, #1000): form-factor production tracks are production
+
+Play gives each form factor its own tracks, named `<prefix>:<track>`
+(`wear:production`, `automotive:production`, `tv:production`; `TrackConfig.track`
+in `docs/discovery/androidpublisher_v3.json`). gplay compared the track name
+with `production` exactly, so `wear:production` took the `completed` default
+and its transitions ran without `--confirm`. A form factor's production track
+reaches that form factor's users exactly as `production` does, so the rule
+above, the `--confirm` gate of ADR-0017 and `releases gate` (ADR-0071) apply
+to `production` and to every `<prefix>:production` alike. Form-factor testing
+tracks (`wear:beta`) keep the `completed` default.

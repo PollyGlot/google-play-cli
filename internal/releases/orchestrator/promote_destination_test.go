@@ -49,8 +49,10 @@ func TestPromote_countryTargetingFollowsTheFraction(t *testing.T) {
 		kept  bool
 	}{
 		{"a staged copy to production keeps it verbatim", "production", staged, true},
+		{"a staged copy to a form-factor production track keeps it verbatim", "wear:production", staged, true},
 		{"a completed copy cannot carry it", "production", complete, false},
 		{"a staged copy to another track cannot carry it", "beta", staged, false},
+		{"a staged copy to a form-factor testing track cannot carry it", "wear:beta", staged, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

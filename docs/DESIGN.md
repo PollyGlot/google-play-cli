@@ -291,8 +291,18 @@ without the permission test either.
 
 | Target track | Default status | Default userFraction |
 |---|---|---|
-| `production` | `draft` | — |
-| `internal` / `alpha` / `beta` / closed | `completed` | none (a completed release is a full rollout) |
+| `production`, `<form factor>:production` | `draft` | — |
+| `internal` / `alpha` / `beta` / closed, on any form factor | `completed` | none (a completed release is a full rollout) |
+
+A **production track** is `production` or a form-factor production track:
+Play names a form factor's tracks `<prefix>:<track>` (`wear:production`,
+`automotive:production`, `tv:production`, `android_xr:production`), per
+`TrackConfig.track` in the Discovery snapshot. Every production rule of
+gplay holds on both: the `draft` default above, `--confirm` on a transition
+that reaches users (below, ADR-0017), `releases gate`, and the
+`countryTargeting` a staged `promote` carries. `orchestrator.IsProductionTrack`
+is the one place that test lives; `wear:beta` and the other form-factor
+testing tracks keep the `completed` default and need no `--confirm`.
 
 Explicit overrides: `--complete`, `--staged <fraction>`, `--draft`.
 `userFraction` exists only on `inProgress` and `halted` releases, strictly
@@ -372,7 +382,8 @@ Each transition is its own verb:
 - `gplay releases complete` — status → `completed`, userFraction removed (a
   completed release carries none)
 
-On `production`, a transition that leaves the release in front of users
+On a production track (`production` or `<form factor>:production`, see
+Status defaults), a transition that leaves the release in front of users
 (`rollout`, `resume`, `complete`: status `inProgress` or `completed`) needs
 `--confirm` (exit `3` without it), like a non-draft `upload` or `promote`.
 `halt` does not: it reduces exposure. `--dry-run` runs before that check and
@@ -396,7 +407,7 @@ live path does (exit 60). Its JSON is gplay-shaped and carries `"plan": true`.
 the release in progress as `vitals health` does, then advances it to the next
 step of `--steps` above its live `userFraction` (a step of 100 completes it),
 halts it, or holds. It moves at most one step per run and stores nothing, so
-its schedule sets the pace. On production a live run needs `--confirm`, its
+its schedule sets the pace. On a production track a live run needs `--confirm`, its
 `--dry-run` reads the track and the vitals but writes nothing, and a pinned
 Edit is refused ([ADR-0071](./adr/0071-releases-gate-acts-on-the-vitals-verdict.md)).
 
@@ -405,7 +416,7 @@ replaces every release already there; it reads `--to` first and names the
 replaced versionCodes on the `✓` line, and `--plan` lists those releases
 before anything is sent (ADR-0054). `--from` equal to `--to` is exit 2. The
 source's `countryTargeting` carries over when the copy is a staged rollout
-on production, following the fraction as above. The `--dry-run` of these verbs stays offline
+on a production track, following the fraction as above. The `--dry-run` of these verbs stays offline
 and its JSON carries `"dryRun": true`, the ADR-0017 `requires` array and the
 `--version-code` asked for; promote's adds `"replacesDestination": true`.
 
