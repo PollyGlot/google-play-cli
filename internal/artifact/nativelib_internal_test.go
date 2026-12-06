@@ -70,3 +70,37 @@ func TestInspect_readsNativeLibrariesOnlyWhenThePageSizeCheckApplies(t *testing.
 		})
 	}
 }
+
+func TestReadEntry_chargesTheBudgetForBytesDecompressedBeforeAReadError(t *testing.T) {
+	body := bytes.Repeat([]byte{0xAB}, 64<<10)
+	var buf bytes.Buffer
+	zw := zip.NewWriter(&buf)
+	w, err := zw.CreateRaw(&zip.FileHeader{
+		Name:               aabBundleConfigPath,
+		Method:             zip.Store,
+		CRC32:              0xDEADBEEF,
+		CompressedSize64:   uint64(len(body)),
+		UncompressedSize64: uint64(len(body)),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := w.Write(body); err != nil {
+		t.Fatal(err)
+	}
+	if err := zw.Close(); err != nil {
+		t.Fatal(err)
+	}
+	zr, err := zip.NewReader(bytes.NewReader(buf.Bytes()), int64(buf.Len()))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	budget := int64(maxTotalDecompressedBytes)
+	if _, err := readEntry(zr.File[0], &budget); err == nil {
+		t.Fatal("readEntry accepted a member whose checksum does not match")
+	}
+	if want := int64(maxTotalDecompressedBytes - len(body)); budget != want {
+		t.Fatalf("budget after a failed read = %d, want %d", budget, want)
+	}
+}

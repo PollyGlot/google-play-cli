@@ -333,12 +333,12 @@ func readEntry(f *zip.File, budget *int64) ([]byte, error) {
 	defer func() { _ = rc.Close() }()
 
 	b, err := io.ReadAll(io.LimitReader(rc, cap64+1))
+	*budget -= min(int64(len(b)), cap64)
 	if err != nil {
 		return nil, err
 	}
 	if int64(len(b)) > cap64 {
 		return nil, fmt.Errorf("zip member expands past the %d-byte cap", cap64)
 	}
-	*budget -= int64(len(b))
 	return b, nil
 }
