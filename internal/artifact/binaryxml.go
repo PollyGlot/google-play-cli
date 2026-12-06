@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"strconv"
 	"unicode/utf16"
 )
 
@@ -11,13 +12,19 @@ const (
 	chunkTypeStringPool   = 0x0001
 	chunkTypeXML          = 0x0003
 	chunkTypeXMLStartElem = 0x0102
+	chunkTypeXMLEndElem   = 0x0103
 )
 
 const utf8Flag = 1 << 8
 
 const noEntry = 0xFFFFFFFF
 
-const typeString = 0x03
+const (
+	typeString  = 0x03
+	typeIntDec  = 0x10
+	typeIntHex  = 0x11
+	typeBoolean = 0x12
+)
 
 var errShortChunk = errors.New("truncated chunk")
 
@@ -25,66 +32,125 @@ const maxPoolDecodeBytes = maxManifestBytes
 
 var errPoolBudget = fmt.Errorf("string pool decodes more than %d bytes", maxPoolDecodeBytes)
 
-func parseBinaryXMLPackage(b []byte) (string, error) {
+func parseBinaryXMLManifest(b []byte) (manifest, error) {
 	if len(b) < 8 {
-		return "", errShortChunk
+		return manifest{}, errShortChunk
 	}
 	if binary.LittleEndian.Uint16(b[0:2]) != chunkTypeXML {
-		return "", fmt.Errorf("not a binary XML document (chunk type 0x%04x)", binary.LittleEndian.Uint16(b[0:2]))
+		return manifest{}, fmt.Errorf("not a binary XML document (chunk type 0x%04x)", binary.LittleEndian.Uint16(b[0:2]))
 	}
 	headerSize := int(binary.LittleEndian.Uint16(b[2:4]))
 	total := int(binary.LittleEndian.Uint32(b[4:8]))
 	if headerSize < 8 || headerSize > len(b) {
-		return "", errShortChunk
+		return manifest{}, errShortChunk
 	}
 	if total > len(b) || total <= 0 {
 		total = len(b)
 	}
 
-	var pool []string
+	var (
+		pool  []string
+		m     manifest
+		depth int
+	)
 	budget := maxPoolDecodeBytes
+walk:
 	for off := headerSize; off+8 <= total; {
 		ctype := int(binary.LittleEndian.Uint16(b[off : off+2]))
 		csize := int(binary.LittleEndian.Uint32(b[off+4 : off+8]))
 		if csize < 8 || off+csize > total {
-			return "", errShortChunk
+			if m.pkg != "" {
+				return manifest{pkg: m.pkg}, nil
+			}
+			return manifest{}, errShortChunk
 		}
 		chunk := b[off : off+csize]
+		off += csize
+
+		if m.pkg == "" {
+			switch ctype {
+			case chunkTypeStringPool:
+				p, err := parseStringPool(chunk, &budget)
+				if err != nil {
+					return manifest{}, err
+				}
+				pool = p
+			case chunkTypeXMLStartElem:
+				name, attrs, err := parseStartElement(chunk)
+				if err != nil {
+					return manifest{}, err
+				}
+				if str(pool, name) != "manifest" {
+					return manifest{}, fmt.Errorf("first element is %q, not <manifest>", str(pool, name))
+				}
+				pkg, err := manifestPackage(pool, attrs)
+				if err != nil {
+					return manifest{}, err
+				}
+				m.pkg = pkg
+				depth = 1
+			}
+			continue
+		}
 
 		switch ctype {
-		case chunkTypeStringPool:
-			p, err := parseStringPool(chunk, &budget)
-			if err != nil {
-				return "", err
-			}
-			pool = p
 		case chunkTypeXMLStartElem:
 			name, attrs, err := parseStartElement(chunk)
 			if err != nil {
-				return "", err
+				break walk
 			}
-			if str(pool, name) != "manifest" {
-				return "", fmt.Errorf("first element is %q, not <manifest>", str(pool, name))
+			depth++
+			if depth == 2 {
+				m.observe(str(pool, name), resolveAttrs(pool, attrs))
 			}
-			for _, a := range attrs {
-				if a.ns != noEntry || str(pool, a.name) != "package" {
-					continue
-				}
-				if v := str(pool, a.rawValue); v != "" {
-					return v, nil
-				}
-				if a.dataType == typeString {
-					if v := str(pool, a.data); v != "" {
-						return v, nil
-					}
-				}
-				return "", errors.New("<manifest> package attribute has no string value")
+		case chunkTypeXMLEndElem:
+			depth--
+			if depth == 0 {
+				return m, nil
 			}
-			return "", errors.New("<manifest> declares no package attribute")
 		}
-		off += csize
 	}
-	return "", errors.New("no <manifest> start element found")
+	if m.pkg == "" {
+		return manifest{}, errors.New("no <manifest> start element found")
+	}
+	return manifest{pkg: m.pkg}, nil
+}
+
+func manifestPackage(pool []string, attrs []xmlAttr) (string, error) {
+	for _, a := range attrs {
+		if a.ns != noEntry || str(pool, a.name) != "package" {
+			continue
+		}
+		if v := str(pool, a.rawValue); v != "" {
+			return v, nil
+		}
+		if a.dataType == typeString {
+			if v := str(pool, a.data); v != "" {
+				return v, nil
+			}
+		}
+		return "", errors.New("<manifest> package attribute has no string value")
+	}
+	return "", errors.New("<manifest> declares no package attribute")
+}
+
+func resolveAttrs(pool []string, attrs []xmlAttr) []manifestAttr {
+	out := make([]manifestAttr, 0, len(attrs))
+	for _, a := range attrs {
+		v := str(pool, a.rawValue)
+		switch a.dataType {
+		case typeString:
+			if v == "" {
+				v = str(pool, a.data)
+			}
+		case typeIntDec, typeIntHex:
+			v = strconv.Itoa(int(int32(a.data)))
+		case typeBoolean:
+			v = strconv.FormatBool(a.data != 0)
+		}
+		out = append(out, manifestAttr{ns: str(pool, a.ns), name: str(pool, a.name), value: v})
+	}
+	return out
 }
 
 func str(pool []string, idx uint32) string {

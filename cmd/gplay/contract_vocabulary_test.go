@@ -94,6 +94,7 @@ var flagVocabulary = map[string]string{
 	"changes-in-review":           "what an Edit commit does with changes already in review: cancel or error",
 	"changes-not-sent-for-review": "commit an Edit without sending its changes for review",
 	"skip-preflight":              "skip the local check before an upload or write",
+	"strict-preflight":            "refuse an upload the local check finds below a Google Play requirement, instead of warning",
 	"no-verify":                   "skip the remote access probe",
 	"live":                        "also check server-side state",
 

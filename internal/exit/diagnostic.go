@@ -18,6 +18,8 @@ const (
 	CodeAuthFailed         Code = "AUTH_FAILED"
 	CodeValidationFailed   Code = "VALIDATION_FAILED"
 
+	CodeTargetSDKBelowRequirement Code = "TARGET_SDK_BELOW_REQUIREMENT"
+
 	CodePermissionDenied     Code = "PERMISSION_DENIED"
 	CodeAPIDisabled          Code = "API_DISABLED"
 	CodeInvalidArgument      Code = "INVALID_ARGUMENT"
@@ -52,6 +54,7 @@ var codeCatalog = []CodeDoc{
 	{CodePermissionDenied, 11, false, "Authorization failed (403): the Account is not invited on this app"},
 	{CodeAPIDisabled, 11, false, "Authorization failed (403): the Google API is disabled in the service account's Cloud project; enable it under APIs & Services → Library"},
 	{CodeValidationFailed, 20, false, "Client-side validation rejected the input before the API accepted it"},
+	{CodeTargetSDKBelowRequirement, 20, false, "The artifact's targetSdkVersion is below the API level Google Play requires today for its form factor; a warning, refused under --strict-preflight"},
 	{CodeInvalidArgument, 30, false, "The API rejected the request as malformed (400)"},
 	{CodeNotFound, 30, false, "The API found no such package, track, Edit or resource (404)"},
 	{CodeBasePlanNotDraft, 30, false, "The API refused to delete a base plan that is not DRAFT; keep it in the file with state: INACTIVE instead"},

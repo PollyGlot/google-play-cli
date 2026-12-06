@@ -6,6 +6,10 @@ accepted
 
 amended (2026-11-20): implementation decisions moved from code comments
 
+amended (2026-12-05): the preflight also checks Google Play policy, starting
+with the target API level, and warns unless `--strict-preflight` asks it to
+refuse (#977)
+
 ## Context
 
 gplay uploaded whatever file it was handed. A wrong path (an APK where an
@@ -92,7 +96,55 @@ restoration.
   `internal/artifacttest` does that in-test, so no binary fixture enters the
   repo.
 - Signature verification, `versionCode` comparisons, and minSdk policy stay
-  out of scope: this ADR covers identity and container, not policy.
+  out of scope: this ADR covers identity and container, not policy. The
+  2026-12-05 amendment below admits dated Google Play requirements that the
+  manifest alone answers, and nothing else.
+
+## Policy checks (amended 2026-12-05)
+
+Google Play refuses an update whose `targetSdkVersion` is below the level it
+requires of the app's form factor
+([source](https://developer.android.com/google/play/requirements/target-sdk)).
+The fact sits in the manifest the readers already walk, so the preflight
+reports it before the first byte is sent
+([PRD #976](https://github.com/PollyGlot/google-play-cli/issues/976)).
+
+- **The requirement is data.** `internal/artifact/targetsdk.csv`, embedded in
+  the binary, holds one row per form factor, minimum level and effective
+  date, each with its source URL. A new Google deadline is a new row; a row
+  whose date is still ahead is not enforced, so it can land early.
+- **A policy finding warns; refusing is opt-in.** A warning on stderr carries
+  a diagnostic code ([ADR-0044](./0044-structured-diagnostic-codes.md)),
+  `TARGET_SDK_BELOW_REQUIREMENT`, and the upload proceeds. `--strict-preflight`
+  turns every finding into a refusal, exit `20` before any Edit is opened, as
+  for any preflight refusal. Warning by default keeps a team that holds a
+  Play extension, or ships a permanently private app the requirement exempts,
+  shipping; the flag lets a CI job fail in seconds instead of after Google's
+  rejection.
+- **The flag names the check it hardens.** It pairs with `--skip-preflight`,
+  which lifts the same check, so the two read as one concept with three
+  settings (off, warn, refuse) and passing both is misuse (exit `2`). It is
+  not a `--confirm`-style acknowledgment ([ADR-0017](./0017-write-safety-and-agent-resolvable-refusals.md)):
+  it adds a refusal instead of lifting one, so its absence never exits `3`.
+  The flag hardens every finding, not one check, so the 16 KB page-size
+  check (#978) joins it without a second flag.
+- **The form factor comes from required features.** A manifest that
+  requires `android.hardware.type.watch`, `android.software.leanback`,
+  `android.hardware.type.automotive` or an `android.software.xr.api.*`
+  feature gets that form factor's level. A feature declared
+  `required="false"` does not count: an app that also runs on phones answers
+  to the phone level. Anything else is phone and tablet, and the warning says
+  the level was assumed.
+- **A parser gap is still never a refusal.** A manifest whose `uses-sdk`
+  gplay cannot read (no numeric value, a binary-XML walk that stops before
+  `</manifest>`, a malformed child element) yields no target and a `NOTE:`,
+  never a finding. A walk cut short could also miss a form-factor feature and
+  hold a TV app to the phone level, so a partial walk keeps the package and
+  drops the target.
+- **Only release surfaces check policy.** `releases upload` does. Internal
+  app sharing (`releases sharing upload`), expansion files, `customapps
+  create` (permanently private apps are exempt) and `appstore apk upload`
+  (a third-party store, not a Google Play submission) do not.
 
 ## Implementation notes
 
