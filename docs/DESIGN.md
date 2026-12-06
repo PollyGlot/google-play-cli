@@ -115,7 +115,9 @@ before the rule was enforced; and the `vitals` presets (`vitals crashes`,
 `vitals anr`, …, `vitals anomalies`, `vitals errors counts|issues|reports`)
 plus `vitals query` are verb-less reads by design: there is no resource to
 `view`, only metric sets to query
-([ADR-0027](./adr/0027-vitals-second-service-scope-readonly.md)). The
+([ADR-0027](./adr/0027-vitals-second-service-scope-readonly.md)); `vitals
+health` follows them, named after the verdict it reports
+([ADR-0070](./adr/0070-vitals-health-verdict-and-exit-71.md)). The
 `reports` family leaves (`reports installs`, ...) follow the same pattern:
 each is named after the Bulk report it reads, next to `reports list`
 ([ADR-0050](./adr/0050-bulk-reports-header-driven-reporting-bucket.md)).
@@ -529,8 +531,8 @@ Read commands show the **live, committed** state. An Edit-scoped read
 (`releases list`, `tracks list`, `tracks view`, `tracks availability view`,
 `testers list`, `metadata list`, `metadata pull`, `metadata images list`,
 `metadata images pull`, `releases expansion-files view`, `apps view`,
-`apps details view`, `apps audit`) opens its own read-only Edit and discards
-it, even while an explicit Edit is pinned: after `edits begin` and
+`apps details view`, `apps audit`, `vitals health`) opens its own read-only
+Edit and discards it, even while an explicit Edit is pinned: after `edits begin` and
 `releases upload`, `releases list` still shows what is published, not what is
 staged. Reading the staged state is an opt-in: a read joins the pinned Edit
 only when passed `--edit`. No read takes `--edit` yet; it earns its place
@@ -1191,9 +1193,9 @@ beta, production, or any closed-track name)`. The check stays in the command
 rather than cobra's `MarkFlagRequired`, whose error would skip the command's
 own wording and, being untyped, exit `1` instead of `2`.
 
-**Exit 70 is not an error.** A check command that sweeps and reports (today only
-`gplay apps audit`, PRD #449) exits `70` when its report carries at least one
-finding: every call succeeded, the document on stdout is complete, and the
+**Exit 70 is not an error.** A check command that sweeps and reports
+(`gplay apps audit`, PRD #449, and `gplay vitals health` for a degraded
+release) exits `70` when its report carries at least one finding: every call succeeded, the document on stdout is complete, and the
 non-zero status exists purely so CI can gate on "clean" without parsing JSON. It
 is a distinct code precisely so an automated caller can tell *found drift* (`70`)
 from *could not look* (`10`/`11`/`30`/`40`/`50`); collapsing it into `1` would
@@ -1204,6 +1206,13 @@ summary printed on stderr. Build it with
 `exit.Findingsf(…)`, and never for a call that actually failed: a per-app API
 failure during a sweep is reported inside the document and drives the ordinary
 API code.
+
+**Exit 71 is not an error either.** A check command that ran but had too little
+data to decide (today `gplay vitals health`, when Play reports no row for the
+release yet or too few distinct users) exits `71`, with its report on stdout
+like `70`. A gate reads it as "hold": neither advance on no evidence nor halt
+on none. Build it with `exit.InsufficientDataf(…)`
+([ADR-0070](./adr/0070-vitals-health-verdict-and-exit-71.md)).
 
 **A repeated single-value flag is misuse, not last-wins.** pflag's default is to
 keep the last value silently, so `--to alpha --to production` promotes to

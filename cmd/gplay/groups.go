@@ -112,6 +112,7 @@ import (
 	tracksview "github.com/PollyGlot/google-play-cli/commands/tracks/view"
 	vitalsanomalies "github.com/PollyGlot/google-play-cli/commands/vitals/anomaliescmd"
 	vitalserrors "github.com/PollyGlot/google-play-cli/commands/vitals/errorscmd"
+	vitalshealth "github.com/PollyGlot/google-play-cli/commands/vitals/healthcmd"
 	vitalsquery "github.com/PollyGlot/google-play-cli/commands/vitals/query"
 	vitalsreleases "github.com/PollyGlot/google-play-cli/commands/vitals/releasescmd"
 	"github.com/PollyGlot/google-play-cli/commands/vitals/vitalscmd"
@@ -377,6 +378,7 @@ func newVitalsGroup(boot kernel.Boot) *cobra.Command {
 		vitalserrors.NewCommand(boot),
 		vitalsanomalies.NewCommand(boot),
 		kernel.Experimental(vitalsreleases.NewCommand(boot)),
+		kernel.Experimental(vitalshealth.NewCommand(boot)),
 	)
 	return withReportingScope(kernel.Group("vitals", "Read post-launch quality signals (crashes, ANRs, …) from Play vitals", leaves...))
 }

@@ -36,7 +36,8 @@ const (
 	CodeEditExpired          Code = "EDIT_EXPIRED"
 	CodeRateLimitExceeded    Code = "RATE_LIMIT_EXCEEDED"
 
-	CodeFindingsPresent Code = "FINDINGS_PRESENT"
+	CodeFindingsPresent  Code = "FINDINGS_PRESENT"
+	CodeInsufficientData Code = "INSUFFICIENT_DATA"
 )
 
 type CodeDoc struct {
@@ -70,6 +71,7 @@ var codeCatalog = []CodeDoc{
 	{CodeEditExpired, 60, false, "The pinned Edit expired; clear its pin with `gplay edits discard`, then begin a new Edit and replay the mutation"},
 	{CodeRateLimitExceeded, 60, true, "Rate or quota limit exceeded; back off and retry"},
 	{CodeFindingsPresent, 70, false, "A read-only check command completed and reported findings; not a failure"},
+	{CodeInsufficientData, 71, false, "A read-only check command completed but had too little data to reach a verdict; not a failure, re-run once more data is reported"},
 }
 
 func CodeCatalog() []CodeDoc {
@@ -193,6 +195,8 @@ func codeForExit(exitCode int) Code {
 		return CodeStateConflict
 	case FindingsCode:
 		return CodeFindingsPresent
+	case InsufficientDataCode:
+		return CodeInsufficientData
 	default:
 		return CodeGenericError
 	}

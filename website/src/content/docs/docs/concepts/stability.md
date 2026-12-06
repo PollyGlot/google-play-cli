@@ -79,6 +79,7 @@ Generated from the binary's own command registry, so it matches what
 - `gplay schema`: Introspect the Google Play API surface offline
 - `gplay signing`: Manage Play App Signing with a self-hosted Cloud KMS key (enterprise key custody)
 - `gplay subscriptions`: Pull and apply the app's subscription catalog as files (declarative)
+- `gplay vitals health`: Judge the release in progress on a track from its crash and ANR rates
 - `gplay vitals releases`: List the tracks, releases and version codes that carry vitals data
 
 Every other command is frozen, across `apps`, `auth`, `compliance`, `edits`,

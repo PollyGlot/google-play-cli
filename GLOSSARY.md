@@ -228,6 +228,10 @@ _Avoid_: androidvitals
 **Metric set**:
 The unit the Reporting API exposes per vital: named metrics queryable across dimensions over a timeline.
 
+**Health verdict**:
+The judgement `vitals health` passes on the release in progress on a track: healthy, degraded (a user-perceived crash or ANR rate above its threshold) or insufficient data (no data yet, or too few distinct users).
+_Avoid_: score, gate (the gate is the action #982 takes on a verdict)
+
 **Reporting bucket**:
 The developer's Cloud Storage bucket where Play deposits its monthly CSV exports (reviews, stats, sales). Object storage, not an API.
 

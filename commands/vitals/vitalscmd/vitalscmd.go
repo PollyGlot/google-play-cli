@@ -129,7 +129,7 @@ func Execute(rc *kernel.RunContext, p Params) (output.Renderable, error) {
 		return nil, err
 	}
 
-	body, err := buildBody(metrics, dimensions, period, p.Filter, cohort, since, time.Now().UTC(), latest)
+	body, err := BuildBody(metrics, dimensions, period, p.Filter, cohort, since, time.Now().UTC(), latest)
 	if err != nil {
 		return nil, err
 	}
@@ -220,7 +220,7 @@ func LatestEnd(rc *kernel.RunContext, hc *http.Client, set vitals.MetricSet, pkg
 	return time.Time{}, nil
 }
 
-func buildBody(metrics, dimensions []string, period, filter, cohort string, since time.Duration, now, latest time.Time) ([]byte, error) {
+func BuildBody(metrics, dimensions []string, period, filter, cohort string, since time.Duration, now, latest time.Time) ([]byte, error) {
 	hourly := period == "HOURLY"
 	var end, start time.Time
 	if hourly {

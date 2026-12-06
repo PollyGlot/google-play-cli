@@ -137,6 +137,12 @@
       "exitCode": 70,
       "retryable": false,
       "meaning": "A read-only check command completed and reported findings; not a failure"
+    },
+    {
+      "code": "INSUFFICIENT_DATA",
+      "exitCode": 71,
+      "retryable": false,
+      "meaning": "A read-only check command completed but had too little data to reach a verdict; not a failure, re-run once more data is reported"
     }
   ]
 }

@@ -37,9 +37,10 @@ means free to evolve. `--help` tells you which, per command.
 > `releases expansion-files`, `releases generated`, `releases lifecycle`,
 > `releases sharing`, `releases system-apks`, `releases version-code`,
 > `reports`, `reviews history`, `schema`, `signing`, `subscriptions`,
-> `vitals releases`. Every other command is frozen, across `apps`, `auth`,
-> `compliance`, `edits`, `exit-codes`, `init`, `install-skills`, `metadata`,
-> `releases`, `reviews`, `team`, `testers`, `tracks`, `version`, `vitals`.
+> `vitals health`, `vitals releases`. Every other command is frozen, across
+> `apps`, `auth`, `compliance`, `edits`, `exit-codes`, `init`, `install-skills`,
+> `metadata`, `releases`, `reviews`, `team`, `testers`, `tracks`, `version`,
+> `vitals`.
 > <!-- END GENERATED experimental-commands -->
 >
 > **`--help` is the source of truth**: the label is on the command itself.

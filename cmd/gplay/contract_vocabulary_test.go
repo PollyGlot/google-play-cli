@@ -81,6 +81,10 @@ var flagVocabulary = map[string]string{
 	"user-cohort":    "user view of a vitals metric query: OS_PUBLIC, APP_TESTERS or OS_BETA",
 	"sample-reports": "sample error reports to attach to each error issue",
 
+	"crash-threshold": "highest healthy user-perceived crash rate of a vitals health verdict",
+	"anr-threshold":   "highest healthy user-perceived ANR rate of a vitals health verdict",
+	"min-users":       "fewest distinct users a vitals rate must rest on to count in a verdict",
+
 	"include-partial-refunds": "also list quantity-based partial refunds (voided purchases)",
 
 	"include-buyer-location": "show the buyer city, state and postcode a finance Bulk report hides by default (ADR-0050)",
@@ -210,6 +214,7 @@ var verbPathExceptions = map[string]string{
 	"vitals errors counts":       "ADR-0027",
 	"vitals errors issues":       "ADR-0027",
 	"vitals errors reports":      "ADR-0027",
+	"vitals health":              "ADR-0070",
 	"reports installs":           "ADR-0050",
 	"reports ratings":            "ADR-0050",
 	"reports crashes":            "ADR-0050",
