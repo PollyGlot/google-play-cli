@@ -95,8 +95,11 @@ jobs:
 `--confirm` is required on production for every live run: a healthy verdict
 puts the release in front of more users. The job fails on `70` so a halt
 reaches a human; once fixed, resume the release with
-`gplay releases resume --package com.example.myapp --track production --confirm`,
-and the next run picks it up from its fraction.
+`gplay releases resume --package com.example.myapp --track production --version-code <versionCode> --confirm`,
+taking the versionCode from `gate.json` (`.health.release.versionCodes`): the
+track usually still holds the previous completed release, and without it the
+command stops on an ambiguous target (exit 60). The next run picks the release
+up from its fraction.
 
 Any other exit fails the job, `30` included. `30` means the gate found no
 release in progress: the gate already halted or completed it, nothing has

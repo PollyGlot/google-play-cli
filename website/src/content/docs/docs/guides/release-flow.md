@@ -64,8 +64,8 @@ gplay releases complete --track production --confirm
 ## If metrics go bad
 
 ```sh
-gplay releases halt --track production                # pause the staged rollout
-gplay releases resume --track production --confirm    # continue after the fix
+gplay releases halt --track production --version-code 1042                # pause the staged rollout
+gplay releases resume --track production --version-code 1042 --confirm    # continue after the fix
 ```
 
 A halted release stays on the track; `resume` picks it up where it stopped.
