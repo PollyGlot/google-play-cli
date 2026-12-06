@@ -21,6 +21,7 @@ const (
 	CodeTargetSDKBelowRequirement Code = "TARGET_SDK_BELOW_REQUIREMENT"
 
 	CodePermissionDenied     Code = "PERMISSION_DENIED"
+	CodeAPIDisabled          Code = "API_DISABLED"
 	CodeInvalidArgument      Code = "INVALID_ARGUMENT"
 	CodeNotFound             Code = "NOT_FOUND"
 	CodeBasePlanNotDraft     Code = "BASE_PLAN_NOT_DRAFT"
@@ -51,6 +52,7 @@ var codeCatalog = []CodeDoc{
 	{CodePolicyReadonly, 4, false, "Refused by the read-only environment policy; not resolvable by a flag"},
 	{CodeAuthFailed, 10, false, "Authentication failed: no Account, invalid credential, token refused"},
 	{CodePermissionDenied, 11, false, "Authorization failed (403): the Account is not invited on this app"},
+	{CodeAPIDisabled, 11, false, "Authorization failed (403): the Google API is disabled in the service account's Cloud project; enable it under APIs & Services → Library"},
 	{CodeValidationFailed, 20, false, "Client-side validation rejected the input before the API accepted it"},
 	{CodeTargetSDKBelowRequirement, 20, false, "The artifact's targetSdkVersion is below the API level Google Play requires today for its form factor; a warning, refused under --strict-preflight"},
 	{CodeInvalidArgument, 30, false, "The API rejected the request as malformed (400)"},
@@ -142,6 +144,9 @@ var reasonCodes = map[string]Code{
 }
 
 func classifyAPI(e *api.Error, exitCode int) Code {
+	if e.ServiceDisabled() {
+		return CodeAPIDisabled
+	}
 	for _, r := range e.Reasons {
 		if c, ok := reasonCodes[strings.ToLower(strings.TrimSpace(r))]; ok {
 			return c

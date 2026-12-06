@@ -69,3 +69,18 @@ func TestStatus(t *testing.T) {
 		t.Errorf("Status(non-api) = %d, want 0", got)
 	}
 }
+
+func TestServiceDisabled_keepsTheCommandContextAndDropsTheGrantHint(t *testing.T) {
+	disabled := &api.Error{StatusCode: 403, Message: "Google Play Android Developer API has not been used", Reasons: []string{"SERVICE_DISABLED"}}
+	wrapped := fmt.Errorf("applied 100 of 101 offers, edit e-1 kept open: %w", apihint.Forbidden("com.example.app", disabled))
+
+	got := apihint.ServiceDisabled(wrapped).Error()
+	for _, want := range []string{"APIs & Services → Library", "applied 100 of 101 offers, edit e-1 kept open", "has not been used"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("message %q, want it to contain %q", got, want)
+		}
+	}
+	if strings.Contains(got, "Setup → API access") {
+		t.Errorf("message %q still sends the user to Play Console", got)
+	}
+}

@@ -74,8 +74,10 @@ first).
 
 Read commands (`releases list`, `tracks list`, `metadata pull`, ...) keep
 showing the **live** state while an Edit is pinned: what is published, not
-what is staged. `releases artifacts list` is the one exception and also shows
-artifacts uploaded into the pinned Edit.
+what is staged. Two exceptions read inside the pinned Edit:
+`releases artifacts list` also shows artifacts uploaded there, and
+`releases version-code next` counts their versionCodes, so the value it prints
+is free for the next upload into that Edit.
 
 ## Committing while changes are in review
 

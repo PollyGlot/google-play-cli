@@ -37,6 +37,12 @@
       "meaning": "Authorization failed (403): the Account is not invited on this app"
     },
     {
+      "code": "API_DISABLED",
+      "exitCode": 11,
+      "retryable": false,
+      "meaning": "Authorization failed (403): the Google API is disabled in the service account's Cloud project; enable it under APIs & Services → Library"
+    },
+    {
       "code": "VALIDATION_FAILED",
       "exitCode": 20,
       "retryable": false,

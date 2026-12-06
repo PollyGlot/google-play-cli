@@ -77,6 +77,12 @@ func TestClassify_apiFailures(t *testing.T) {
 			wantExit: 11,
 		},
 		{
+			name:     "403 accessNotConfigured is a disabled API, same exit as any 403",
+			err:      &api.Error{Operation: "edits.insert", Package: "com.example.app", StatusCode: 403, Message: "API has not been used in project 1 before or it is disabled", Reasons: []string{"accessNotConfigured"}},
+			wantCode: exit.CodeAPIDisabled,
+			wantExit: 11,
+		},
+		{
 			name:     "404 refines the generic 4xx bucket",
 			err:      &api.Error{Operation: "tracks.get", Package: "com.example.app", StatusCode: 404, Message: "not found"},
 			wantCode: exit.CodeNotFound,
@@ -312,5 +318,21 @@ func TestClassify_throughRealCallPath(t *testing.T) {
 	}
 	if d.ExitCode != exit.For(err) {
 		t.Errorf("diagnostic exitCode %d disagrees with exit.For %d", d.ExitCode, exit.For(err))
+	}
+}
+
+func TestClassify_disabledAPIThroughRealCallPath(t *testing.T) {
+	for name, body := range map[string]string{
+		"legacy reason and ErrorInfo": testkit.ServiceDisabledBody,
+		"ErrorInfo only":              `{"error":{"code":403,"message":"disabled","status":"PERMISSION_DENIED","details":[{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"SERVICE_DISABLED"}]}}`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			hc := &http.Client{Transport: testkit.NewFake(testkit.Any(http.StatusForbidden, body))}
+			_, err := edits.OpenExplicit(context.Background(), hc, "com.example.app")
+			d := exit.Classify(err)
+			if d.Code != exit.CodeAPIDisabled || d.ExitCode != 11 || d.Retryable {
+				t.Errorf("code/exit/retryable = %s/%d/%v, want %s/11/false", d.Code, d.ExitCode, d.Retryable, exit.CodeAPIDisabled)
+			}
+		})
 	}
 }
