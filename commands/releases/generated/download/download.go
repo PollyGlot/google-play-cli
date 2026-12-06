@@ -1,15 +1,13 @@
 package download
 
 import (
-	"fmt"
-	"net/http"
-	"os"
-	"path/filepath"
+	"io"
 	"strings"
 
 	"github.com/spf13/cobra"
 
 	"github.com/PollyGlot/google-play-cli/commands/releases/generated/generatedcmd"
+	"github.com/PollyGlot/google-play-cli/internal/destfile"
 	"github.com/PollyGlot/google-play-cli/internal/exit"
 	"github.com/PollyGlot/google-play-cli/internal/kernel"
 	"github.com/PollyGlot/google-play-cli/internal/output"
@@ -24,15 +22,6 @@ type Input struct {
 	DownloadID  string
 	Dest        string
 }
-
-type localIOError struct {
-	path  string
-	cause error
-}
-
-func (e *localIOError) Error() string { return fmt.Sprintf("write %s: %v", e.path, e.cause) }
-func (e *localIOError) Unwrap() error { return e.cause }
-func (e *localIOError) ExitCode() int { return 20 }
 
 func Run(rc *kernel.RunContext, in Input) error {
 	if strings.TrimSpace(in.DownloadID) == "" {
@@ -62,44 +51,18 @@ func Run(rc *kernel.RunContext, in Input) error {
 		return nil
 	}
 
-	n, err := downloadToFile(rc, httpClient, pkg, in)
+	n, err := destfile.Stream(in.Dest, func(w io.Writer) (int64, error) {
+		n, err := generatedapks.Download(rc.Ctx, httpClient, pkg, in.VersionCode, in.DownloadID, w)
+		if err != nil {
+			return n, generatedcmd.Classify(pkg, err)
+		}
+		return n, nil
+	})
 	if err != nil {
 		return err
 	}
 	rc.Confirmf("wrote %d bytes to %s (downloadId %s)", n, in.Dest, in.DownloadID)
 	return nil
-}
-
-func downloadToFile(rc *kernel.RunContext, httpClient *http.Client, pkg string, in Input) (int64, error) {
-	mode := os.FileMode(0o644)
-	if fi, err := os.Stat(in.Dest); err == nil {
-		if fi.IsDir() {
-			return 0, &localIOError{path: in.Dest, cause: fmt.Errorf("is a directory")}
-		}
-		mode = fi.Mode().Perm()
-	}
-	tmp, err := os.CreateTemp(filepath.Dir(in.Dest), "."+filepath.Base(in.Dest)+".*.part")
-	if err != nil {
-		return 0, &localIOError{path: in.Dest, cause: err}
-	}
-	tmpPath := tmp.Name()
-	defer func() { _ = os.Remove(tmpPath) }()
-
-	n, derr := generatedapks.Download(rc.Ctx, httpClient, pkg, in.VersionCode, in.DownloadID, tmp)
-	closeErr := tmp.Close()
-	if derr != nil {
-		return 0, generatedcmd.Classify(pkg, derr)
-	}
-	if closeErr != nil {
-		return 0, &localIOError{path: in.Dest, cause: closeErr}
-	}
-	if err := os.Chmod(tmpPath, mode); err != nil {
-		return 0, &localIOError{path: in.Dest, cause: err}
-	}
-	if err := os.Rename(tmpPath, in.Dest); err != nil {
-		return 0, &localIOError{path: in.Dest, cause: err}
-	}
-	return n, nil
 }
 
 func NewCommand(boot kernel.Boot) *cobra.Command {

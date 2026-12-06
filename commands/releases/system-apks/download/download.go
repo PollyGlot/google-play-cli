@@ -1,13 +1,13 @@
 package download
 
 import (
-	"fmt"
-	"os"
+	"io"
 	"strings"
 
 	"github.com/spf13/cobra"
 
 	"github.com/PollyGlot/google-play-cli/commands/releases/system-apks/systemapkscmd"
+	"github.com/PollyGlot/google-play-cli/internal/destfile"
 	"github.com/PollyGlot/google-play-cli/internal/exit"
 	"github.com/PollyGlot/google-play-cli/internal/kernel"
 	"github.com/PollyGlot/google-play-cli/internal/output"
@@ -22,15 +22,6 @@ type Input struct {
 	VariantID   string
 	Dest        string
 }
-
-type localIOError struct {
-	path  string
-	cause error
-}
-
-func (e *localIOError) Error() string { return fmt.Sprintf("write %s: %v", e.path, e.cause) }
-func (e *localIOError) Unwrap() error { return e.cause }
-func (e *localIOError) ExitCode() int { return 20 }
 
 func Run(rc *kernel.RunContext, in Input) error {
 	id, err := systemapkscmd.ParseVariantID(in.VariantID)
@@ -61,19 +52,15 @@ func Run(rc *kernel.RunContext, in Input) error {
 		return nil
 	}
 
-	f, err := os.Create(in.Dest)
+	n, err := destfile.Stream(in.Dest, func(w io.Writer) (int64, error) {
+		n, err := systemapks.Download(rc.Ctx, httpClient, pkg, in.VersionCode, id, w)
+		if err != nil {
+			return n, systemapkscmd.Classify(pkg, err)
+		}
+		return n, nil
+	})
 	if err != nil {
-		return &localIOError{path: in.Dest, cause: err}
-	}
-	n, derr := systemapks.Download(rc.Ctx, httpClient, pkg, in.VersionCode, id, f)
-	closeErr := f.Close()
-	if derr != nil {
-		_ = os.Remove(in.Dest)
-		return systemapkscmd.Classify(pkg, derr)
-	}
-	if closeErr != nil {
-		_ = os.Remove(in.Dest)
-		return &localIOError{path: in.Dest, cause: closeErr}
+		return err
 	}
 	rc.Confirmf("wrote %d bytes to %s (variantId %d)", n, in.Dest, id)
 	return nil
