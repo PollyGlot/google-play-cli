@@ -78,6 +78,12 @@ trivially fixable one.
 - **`--role` and `--permissions` count as given when the flag is present**
   (`Flags().Changed`), so the guard tells an absent flag from an explicit
   value. An explicitly empty value currently passes it (#872).
+- **The production gate follows the track family, not one string.**
+  `--confirm` (and the ADR-0002 `draft` default) applies to `production` and
+to `<form-factor>:production` (`wear:production`, `automotive:production`,
+`tv:production`); `orchestrator.IsProductionTrack` is the one predicate
+behind both, so a form-factor track appears in `requires` exactly like
+`production` (#1000).
 - **The Routine tier reaches beyond `team`.** `apps details set` takes no
   `--confirm`, for the reason `testers set` takes none: contact details are
   low-stakes and reversible. It checks no email, URL or phone shape offline

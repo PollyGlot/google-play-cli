@@ -56,7 +56,7 @@ _Avoid_: metadata
 ## Tracks and testing
 
 **Standard track**:
-One of the four tracks Google Play provisions for every app: `internal`, `alpha`, `beta`, `production`.
+One of the four tracks Google Play provisions for every app: `internal`, `alpha`, `beta`, `production`. Play also provisions **form-factor production tracks** (`wear:production`, `automotive:production`, `tv:production`) for apps with a matching form-factor module; they count as production wherever gplay's safety gates ask whether a track is production (`orchestrator.IsProductionTrack`).
 
 **Closed track**:
 A testing track created by the app owner beyond the Standard tracks, the only kind gplay can create. `tracks list` labels it `custom` in its kind column; the concept is the same.

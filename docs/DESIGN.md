@@ -290,8 +290,13 @@ without the permission test either.
 
 | Target track | Default status | Default userFraction |
 |---|---|---|
-| `production` | `draft` | — |
+| `production`, `<form-factor>:production` | `draft` | — |
 | `internal` / `alpha` / `beta` / closed | `completed` | none (a completed release is a full rollout) |
+
+Play also has form-factor production tracks (`wear:production`,
+`automotive:production`, `tv:production`); they follow the production row.
+`orchestrator.IsProductionTrack` is the one predicate behind that row, the
+`--confirm` gate below and promote's `countryTargeting` carry-over.
 
 Explicit overrides: `--complete`, `--staged <fraction>`, `--draft`.
 `userFraction` exists only on `inProgress` and `halted` releases, strictly
@@ -371,7 +376,7 @@ Each transition is its own verb:
 - `gplay releases complete` — status → `completed`, userFraction removed (a
   completed release carries none)
 
-On `production`, a transition that leaves the release in front of users
+On a production track (`production` or `<form-factor>:production`), a transition that leaves the release in front of users
 (`rollout`, `resume`, `complete`: status `inProgress` or `completed`) needs
 `--confirm` (exit `3` without it), like a non-draft `upload` or `promote`.
 `halt` does not: it reduces exposure. `--dry-run` runs before that check and
@@ -396,7 +401,7 @@ replaces every release already there; it reads `--to` first and names the
 replaced versionCodes on the `✓` line, and `--plan` lists those releases
 before anything is sent (ADR-0054). `--from` equal to `--to` is exit 2. The
 source's `countryTargeting` carries over when the copy is a staged rollout
-on production, following the fraction as above. The `--dry-run` of these verbs stays offline
+on a production track, following the fraction as above. The `--dry-run` of these verbs stays offline
 and its JSON carries `"dryRun": true`, the ADR-0017 `requires` array and the
 `--version-code` asked for; promote's adds `"replacesDestination": true`.
 

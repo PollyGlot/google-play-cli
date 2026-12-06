@@ -8,7 +8,10 @@ sidebar:
 ## Tracks
 
 Google Play provisions four **standard tracks** for every app, in promotion
-order: `internal`, `alpha`, `beta`, `production`. Beyond those, an app can
+order: `internal`, `alpha`, `beta`, `production`. Apps with a form-factor
+module also get **form-factor production tracks** (`wear:production`,
+`automotive:production`, `tv:production`), which count as production
+everywhere gplay asks whether a track is production. Beyond those, an app can
 have **closed tracks** with custom names (`qa-team`, `external-beta`, …),
 the only kind gplay can create, because closed testing is the only type the
 API's create endpoint supports:
@@ -31,11 +34,12 @@ What status a new release gets depends on the target track:
 
 | Target track | Default status | Default userFraction |
 | --- | --- | --- |
-| `production` | **`draft`** | n/a |
+| `production`, `<form-factor>:production` | **`draft`** | n/a |
 | `internal` / `alpha` / `beta` / closed | `completed` | n/a |
 
 Shipping to real users is always explicit: `--complete` (100%) or
-`--staged <fraction>`, and on production those additionally require
+`--staged <fraction>`, and on a production track (`production` or
+`<form-factor>:production`) those additionally require
 `--confirm`. A fraction exists only on a staged release and is strictly
 between 0 and 1: a completed release carries none, and `--staged 1.0` is
 refused in favor of `--complete`. Everything else defaults to the behavior you'd expect from a

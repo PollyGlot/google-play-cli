@@ -76,7 +76,7 @@ var registry = []Check{
 	{
 		ID:          CheckNoProductionRelease,
 		Severity:    SeverityWarning,
-		Description: "the production track carries no release",
+		Description: "the production track, or a form-factor production track, carries no release",
 		Eval:        evalNoProductionRelease,
 	},
 }
@@ -263,7 +263,7 @@ func blankNoteLocales(notes []tracks.LocalizedText) []string {
 
 func evalNoProductionRelease(s Snapshot, _ Context) []Finding {
 	for _, t := range s.Tracks {
-		if t.Track != ProductionTrack {
+		if !tracks.IsProduction(t.Track) {
 			continue
 		}
 		if len(t.Releases) > 0 {
@@ -273,8 +273,8 @@ func evalNoProductionRelease(s Snapshot, _ Context) []Finding {
 			Package:  s.Package,
 			Check:    CheckNoProductionRelease,
 			Severity: SeverityWarning,
-			Message:  "the production track carries no release",
-			Evidence: map[string]string{"track": ProductionTrack, "reason": "empty"},
+			Message:  "the " + t.Track + " track carries no release",
+			Evidence: map[string]string{"track": t.Track, "reason": "empty"},
 		}}
 	}
 	return []Finding{{

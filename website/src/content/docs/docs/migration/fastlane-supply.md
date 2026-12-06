@@ -22,7 +22,8 @@ supply's `release_status` defaults to `completed`
 ([`options.rb`][fl-options]), so `--track production` publishes to every user.
 `gplay releases upload --track production` creates a **draft** release that
 reaches no user, unless you pass `--complete` or `--staged <fraction>`, and
-both of those require `--confirm` on production
+both of those require `--confirm` on a production track (`production` or
+`<form-factor>:production`)
 ([ADR-0002](https://github.com/PollyGlot/google-play-cli/blob/main/docs/adr/0002-safe-production-defaults.md)).
 On every other track, an upload is `completed` at 100%, like supply.
 :::
@@ -226,8 +227,9 @@ gplay releases upload app-release.aab --track beta --release-notes-dir "$NOTES"
 
 supply publishes with `release_status: completed` unless told otherwise
 ([`options.rb`][fl-options]). gplay never reaches production users by default:
-an upload or a promotion to production is a `draft` unless you pass
-`--complete` or `--staged`, and those need `--confirm` on production, or the
+an upload or a promotion to production, or to a form-factor production track
+such as `wear:production`, is a `draft` unless you pass `--complete` or
+`--staged`, and those need `--confirm` on a production track, or the
 command stops with exit `3` naming the missing flag. A pipeline that relied
 on supply's default needs `--complete --confirm` (or `--staged <fraction>
 --confirm`) added. See [Tracks and releases](/docs/concepts/tracks-and-releases/).

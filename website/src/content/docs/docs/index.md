@@ -26,8 +26,9 @@ is what you'd build today if you started fresh.
   Developer API response shape, with no custom envelope to learn. The Google
   docs *are* the schema docs. See
   [output formats](/docs/concepts/output-formats/).
-- **Safe by default on production.** Uploading or promoting to the
-  `production` track creates a `draft` release unless you explicitly pass
+- **Safe by default on production.** Uploading or promoting to `production`
+  or a form-factor production track (`wear:production`, `automotive:production`,
+  `tv:production`) creates a `draft` release unless you explicitly pass
   `--complete` or `--staged <fraction>`. A typo can't ship to 100% of users.
 
 ## What it covers today

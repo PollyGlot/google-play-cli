@@ -304,11 +304,12 @@ halted or draft release there is removed): --plan reads both tracks and
 lists the releases it would replace, without changing anything; --dry-run
 reads no track, so it cannot name them. --from and --to must differ.
 
-Targeting production defaults to a draft release, which reaches no user,
-unless --complete or --staged is supplied (both require --confirm there).
-Release notes carry over from the source unless --release-notes /
---release-notes-dir is passed. The source's country targeting carries over
-to a staged rollout on production (--staged); Play allows it nowhere else.
+Targeting production, or a form-factor production track such as
+wear:production, defaults to a draft release, which reaches no user, unless
+--complete or --staged is supplied (both require --confirm there). Release
+notes carry over from the source unless --release-notes / --release-notes-dir
+is passed. The source's country targeting carries over to a staged rollout on
+a production track (--staged); Play allows it nowhere else.
 
 When the source track has multiple coexisting releases (e.g. inProgress +
 halted), pass --version-code N or --release-name <name> to pick one.`,
@@ -354,7 +355,7 @@ halted), pass --version-code N or --release-name <name> to pick one.`,
 	cmd.Flags().IntVar(&in.UpdatePriority, "update-priority", 0, "in-app update priority on the destination, 0 to 5 (default: carry over the source release's priority)")
 	cmd.Flags().BoolVar(&in.KeepEditOnFailure, "keep-edit-on-failure", false, "skip the auto-discard cleanup on failure (debug)")
 	commitflags.Register(cmd, &in.Commit)
-	cmd.Flags().BoolVar(&in.Confirm, "confirm", false, "explicit confirmation required when promoting to production with --complete / --staged")
+	cmd.Flags().BoolVar(&in.Confirm, "confirm", false, "explicit confirmation required when promoting to a production track with --complete / --staged")
 	cmd.Flags().BoolVar(&in.DryRun, "dry-run", false, "validate inputs and preview the release payload without any HTTP call")
 	cmd.Flags().BoolVar(&in.Plan, "plan", false, "read both tracks and show the release this copies, the state it lands in, and the releases on --to it replaces, without changing anything (needs an Account)")
 	kernel.ExperimentalFlag(cmd, "plan")

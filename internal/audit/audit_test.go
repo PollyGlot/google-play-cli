@@ -195,6 +195,7 @@ func TestNoProductionRelease(t *testing.T) {
 		tracksIn   []tracks.Track
 		wantFind   bool
 		wantReason string
+		wantTrack  string
 	}{
 		{
 			name:     "production with a release is clean",
@@ -212,6 +213,21 @@ func TestNoProductionRelease(t *testing.T) {
 			wantFind:   true,
 			wantReason: "absent",
 		},
+		{
+			name:     "form-factor production with a release is clean",
+			tracksIn: []tracks.Track{{Track: "wear:production", Releases: []tracks.Release{{Name: "1.0", Status: "completed"}}}},
+		},
+		{
+			name:       "form-factor production configured but empty",
+			tracksIn:   []tracks.Track{{Track: "wear:production"}},
+			wantFind:   true,
+			wantReason: "empty",
+			wantTrack:  "wear:production",
+		},
+		{
+			name:     "only a form-factor production track still counts as shipping",
+			tracksIn: []tracks.Track{{Track: "internal"}, {Track: "tv:production", Releases: []tracks.Release{{Name: "2.0", Status: "completed"}}}},
+		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -228,6 +244,9 @@ func TestNoProductionRelease(t *testing.T) {
 			}
 			if got[0].Evidence["reason"] != tc.wantReason {
 				t.Errorf("evidence reason = %q, want %q", got[0].Evidence["reason"], tc.wantReason)
+			}
+			if tc.wantTrack != "" && got[0].Evidence["track"] != tc.wantTrack {
+				t.Errorf("evidence track = %q, want %q", got[0].Evidence["track"], tc.wantTrack)
 			}
 		})
 	}

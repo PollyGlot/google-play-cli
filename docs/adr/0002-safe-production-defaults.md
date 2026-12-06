@@ -15,6 +15,16 @@ The rationale is asymmetric blast radius. A faulty internal/alpha release is see
 - Documented in `--help` of every affected command, not just the top-level docs — users discover the rule at the moment they need it.
 - Migration note for ex-Fastlane users belongs in `docs/CI_CD.md` (or equivalent) since it's the single most likely source of "why didn't my CI publish?" tickets.
 
+## Amendment (2026-12-06, #1000): form-factor production tracks
+
+Play also exposes form-factor production tracks: `wear:production`,
+`automotive:production` and `tv:production`. This ADR's rule is "a production
+track defaults to `draft`", so it covers them too; the literal string
+`production` was an implementation detail, not the scope. The same track
+family drives the `--confirm` gate (ADR-0017) and promote's carry-over of
+`countryTargeting`, through the single `orchestrator.IsProductionTrack`
+predicate.
+
 ## Amendment (2026-11-02, #731, #733): a completed release carries no fraction
 
 This ADR first wrote the non-production default as

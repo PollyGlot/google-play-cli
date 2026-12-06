@@ -66,7 +66,8 @@ gplay releases rollout --track production --staged 0.10
 ```
 
 :::note[Safe by default]
-Targeting `production` creates a **draft** release unless you explicitly
+Targeting `production` (or a form-factor production track such as
+`wear:production`) creates a **draft** release unless you explicitly
 pass `--complete` or `--staged <fraction>`. Completing or staging a
 production release additionally requires `--confirm`. Nothing reaches users
 by accident. See [Tracks & releases](/docs/concepts/tracks-and-releases/).

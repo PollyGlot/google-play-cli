@@ -32,6 +32,10 @@ const (
 	FormFactorAutomotive   = "AUTOMOTIVE"
 )
 
+func IsProduction(name string) bool {
+	return name == "production" || strings.HasSuffix(name, ":production")
+}
+
 const (
 	StatusDraft      = "draft"
 	StatusInProgress = "inProgress"

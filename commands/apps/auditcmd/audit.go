@@ -340,7 +340,7 @@ Checks (IDs are stable, usable as CI filters):
   locale-drift           the app's Listing locales are a subset of the set
                          seen across the audited apps (needs 2+ apps)
   empty-release-notes    a shipped release has no (or blank) release notes
-  no-production-release  the production track carries no release
+  no-production-release  the production track, or a form-factor production track, carries no release
 
 Select with --check (repeatable, defaults to all) and --skip-check. The report
 names the apps and checks that actually ran, so a partial sweep is never read

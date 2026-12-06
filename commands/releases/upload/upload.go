@@ -456,9 +456,10 @@ name it yourself (a versionName such as 2.4.1, say): it is the name the
 Play Console shows and the one --release-name matches on releases promote,
 rollout, complete, halt and resume.
 
-Targeting production defaults to a draft release, which reaches no user,
-unless --complete or --staged is supplied (both require --confirm there).
-Any string is accepted as --track so Closed tracks with custom names just
+Targeting production, or a form-factor production track such as
+wear:production, defaults to a draft release, which reaches no user, unless
+--complete or --staged is supplied (both require --confirm there). Any string
+is accepted as --track so Closed tracks with custom names just
 work. See https://gplay.sh/docs/concepts/tracks-and-releases/
 
 [experimental] APK upload: Google has required the AAB for new apps
@@ -535,7 +536,7 @@ signs the APK.`,
 	cmd.Flags().IntVar(&in.UpdatePriority, "update-priority", 0, "in-app update priority of the release, 0 (default) to 5 (highest), read by the app through the Play in-app updates API")
 	cmd.Flags().BoolVar(&in.KeepEditOnFailure, "keep-edit-on-failure", false, "skip the auto-discard cleanup on failure (debug)")
 	commitflags.Register(cmd, &in.Commit)
-	cmd.Flags().BoolVar(&in.Confirm, "confirm", false, "explicit confirmation required for production publishes (--complete / --staged on production)")
+	cmd.Flags().BoolVar(&in.Confirm, "confirm", false, "explicit confirmation required for production publishes (--complete / --staged on a production track)")
 	cmd.Flags().BoolVar(&in.DryRun, "dry-run", false, "validate inputs and preview the release payload without any HTTP call")
 	cmd.Flags().BoolVar(&in.SkipPreflight, "skip-preflight", false, "skip the local artifact check (container format, declared package name, target API level, 16 KB page alignment) and upload the file as-is")
 	cmd.Flags().BoolVar(&in.StrictPreflight, "strict-preflight", false, "refuse the upload (exit 20) instead of warning when an artifact misses a Google Play requirement: target API level, 16 KB page alignment of native libraries")

@@ -12,6 +12,24 @@ import (
 	"github.com/PollyGlot/google-play-cli/internal/testkit"
 )
 
+func TestIsProduction(t *testing.T) {
+	tests := map[string]bool{
+		"production":            true,
+		"wear:production":       true,
+		"automotive:production": true,
+		"tv:production":         true,
+		"production:beta":       false,
+		"beta":                  false,
+		"wear:beta":             false,
+		"":                      false,
+	}
+	for track, want := range tests {
+		if got := tracks.IsProduction(track); got != want {
+			t.Errorf("IsProduction(%q) = %v, want %v", track, got, want)
+		}
+	}
+}
+
 func fakeWith(status int, body string) *testkit.Fake {
 	return testkit.NewFake(testkit.Any(status, body))
 }

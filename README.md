@@ -58,8 +58,9 @@ means free to evolve. `--help` tells you which, per command.
 - **API-faithful.** `--output json` returns the raw Google Play Developer
   API response shape, with no custom envelope to learn. The Google docs *are*
   the schema docs.
-- **Safe by default on production.** Uploading or promoting to the
-  `production` track creates a `draft` release unless you explicitly
+- **Safe by default on production.** Uploading or promoting to `production`
+  or a form-factor production track (`wear:production`, `automotive:production`,
+  `tv:production`) creates a `draft` release unless you explicitly
   `--complete` or `--staged <fraction>`.
   See [ADR-0002](docs/adr/0002-safe-production-defaults.md).
 

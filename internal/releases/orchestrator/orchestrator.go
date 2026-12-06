@@ -283,6 +283,10 @@ func buildRelease(uploaded []int, opts Opts) tracks.Release {
 
 const TrackProduction = "production"
 
+func IsProductionTrack(track string) bool {
+	return tracks.IsProduction(track)
+}
+
 const (
 	FormatBundle           = "bundle"
 	FormatAPK              = "apk"

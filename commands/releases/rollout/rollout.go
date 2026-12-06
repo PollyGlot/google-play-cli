@@ -262,7 +262,7 @@ func bindCommonFlags(cmd *cobra.Command, in *Input, outputFlag *string) {
 	cmd.Flags().StringVar(&in.ReleaseName, "release-name", "", "pick the release with this name (disambiguator)")
 	cmd.Flags().BoolVar(&in.KeepEditOnFailure, "keep-edit-on-failure", false, "skip the auto-discard cleanup on failure (debug)")
 	commitflags.Register(cmd, &in.Commit)
-	cmd.Flags().BoolVar(&in.Confirm, "confirm", false, "required to roll out / resume / complete a release on production (reaches real users)")
+	cmd.Flags().BoolVar(&in.Confirm, "confirm", false, "required to roll out / resume / complete a release on a production track (`production` or `<form-factor>:production`, e.g. `wear:production`; reaches real users)")
 	cmd.Flags().BoolVar(&in.DryRun, "dry-run", false, "validate inputs and preview the transition without any HTTP call")
 	cmd.Flags().BoolVar(&in.Plan, "plan", false, "read the live track and show the release this targets, the state it ends in, and the releases it supersedes or keeps, without changing anything (needs an Account)")
 	kernel.ExperimentalFlag(cmd, "plan")

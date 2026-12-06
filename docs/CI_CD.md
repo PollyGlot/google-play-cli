@@ -217,8 +217,9 @@ pipelines the attestation check is the only thing you need to add.
 ## 6. Migration from `fastlane supply`
 
 Coming from Fastlane, the single most common surprise is that
-`gplay releases upload --track production` does **not** publish 100% by
-default: it creates a `draft` release that you (or a follow-up command)
+`gplay releases upload --track production` (or a form-factor production
+track such as `wear:production`) does **not** publish 100% by default: it
+creates a `draft` release that you (or a follow-up command)
 must explicitly promote with `--complete` or `--staged <fraction>`. This is
 deliberate; see [ADR-0002](adr/0002-safe-production-defaults.md). On every
 other track the behavior matches Fastlane (`completed` at 100%).
