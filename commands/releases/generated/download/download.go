@@ -2,7 +2,9 @@ package download
 
 import (
 	"fmt"
+	"net/http"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -60,22 +62,44 @@ func Run(rc *kernel.RunContext, in Input) error {
 		return nil
 	}
 
-	f, err := os.Create(in.Dest)
+	n, err := downloadToFile(rc, httpClient, pkg, in)
 	if err != nil {
-		return &localIOError{path: in.Dest, cause: err}
-	}
-	n, derr := generatedapks.Download(rc.Ctx, httpClient, pkg, in.VersionCode, in.DownloadID, f)
-	closeErr := f.Close()
-	if derr != nil {
-		_ = os.Remove(in.Dest)
-		return generatedcmd.Classify(pkg, derr)
-	}
-	if closeErr != nil {
-		_ = os.Remove(in.Dest)
-		return &localIOError{path: in.Dest, cause: closeErr}
+		return err
 	}
 	rc.Confirmf("wrote %d bytes to %s (downloadId %s)", n, in.Dest, in.DownloadID)
 	return nil
+}
+
+func downloadToFile(rc *kernel.RunContext, httpClient *http.Client, pkg string, in Input) (int64, error) {
+	mode := os.FileMode(0o644)
+	if fi, err := os.Stat(in.Dest); err == nil {
+		if fi.IsDir() {
+			return 0, &localIOError{path: in.Dest, cause: fmt.Errorf("is a directory")}
+		}
+		mode = fi.Mode().Perm()
+	}
+	tmp, err := os.CreateTemp(filepath.Dir(in.Dest), "."+filepath.Base(in.Dest)+".*.part")
+	if err != nil {
+		return 0, &localIOError{path: in.Dest, cause: err}
+	}
+	tmpPath := tmp.Name()
+	defer func() { _ = os.Remove(tmpPath) }()
+
+	n, derr := generatedapks.Download(rc.Ctx, httpClient, pkg, in.VersionCode, in.DownloadID, tmp)
+	closeErr := tmp.Close()
+	if derr != nil {
+		return 0, generatedcmd.Classify(pkg, derr)
+	}
+	if closeErr != nil {
+		return 0, &localIOError{path: in.Dest, cause: closeErr}
+	}
+	if err := os.Chmod(tmpPath, mode); err != nil {
+		return 0, &localIOError{path: in.Dest, cause: err}
+	}
+	if err := os.Rename(tmpPath, in.Dest); err != nil {
+		return 0, &localIOError{path: in.Dest, cause: err}
+	}
+	return n, nil
 }
 
 func NewCommand(boot kernel.Boot) *cobra.Command {

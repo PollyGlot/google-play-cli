@@ -130,6 +130,89 @@ func TestRun_404_exit30_noPartialFile(t *testing.T) {
 	}
 }
 
+func TestRun_failedDownload_leavesExistingDestIntact(t *testing.T) {
+	const previous = "previous-apk-bytes"
+	cases := []struct {
+		name string
+		rt   http.RoundTripper
+	}{
+		{"404", testkit.RoundTripFunc((&dlRT{status: 404}).serve)},
+		{"transport error", testkit.RoundTripFunc(func(req *http.Request) (*http.Response, error) {
+			if resp, ok := testkit.TokenResponse(req); ok {
+				return resp, nil
+			}
+			return nil, errors.New("connection reset")
+		})},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			rc, _, _ := newRC(t, c.rt)
+			dir := t.TempDir()
+			dest := filepath.Join(dir, "out.apk")
+			if err := os.WriteFile(dest, []byte(previous), 0o600); err != nil {
+				t.Fatalf("WriteFile: %v", err)
+			}
+
+			err := downloadcmd.Run(rc, downloadcmd.Input{Package: "com.example.app", VersionCode: 142, DownloadID: "bad", Dest: dest})
+			if err == nil {
+				t.Fatal("expected the download to fail")
+			}
+			got, rerr := os.ReadFile(dest)
+			if rerr != nil || string(got) != previous {
+				t.Errorf("existing dest = %q (err %v), want it intact as %q", got, rerr, previous)
+			}
+			assertOnlyEntry(t, dir, "out.apk")
+		})
+	}
+}
+
+func TestRun_success_replacesExistingDest(t *testing.T) {
+	rt := &dlRT{}
+	rc, _, _ := newRC(t, testkit.RoundTripFunc(rt.serve))
+	dir := t.TempDir()
+	dest := filepath.Join(dir, "out.apk")
+	if err := os.WriteFile(dest, []byte("a much longer previous payload than the new one"), 0o640); err != nil {
+		t.Fatalf("WriteFile: %v", err)
+	}
+
+	if err := downloadcmd.Run(rc, downloadcmd.Input{Package: "com.example.app", VersionCode: 142, DownloadID: "dl-abc", Dest: dest}); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	got, err := os.ReadFile(dest)
+	if err != nil || string(got) != apkBytes {
+		t.Errorf("dest = %q (err %v), want %q", got, err, apkBytes)
+	}
+	if fi, err := os.Stat(dest); err != nil || fi.Mode().Perm() != 0o640 {
+		t.Errorf("dest mode = %v (err %v), want the existing 0640 kept", fi.Mode().Perm(), err)
+	}
+	assertOnlyEntry(t, dir, "out.apk")
+}
+
+func TestRun_destIsDirectory_exit20_noNetwork(t *testing.T) {
+	rt := &dlRT{}
+	rc, _, _ := newRC(t, testkit.RoundTripFunc(rt.serve))
+	err := downloadcmd.Run(rc, downloadcmd.Input{Package: "com.example.app", VersionCode: 142, DownloadID: "dl-abc", Dest: t.TempDir()})
+	assertExit(t, err, 20)
+	if len(rt.calls) != 0 {
+		t.Errorf("must not reach the network; calls=%v", rt.calls)
+	}
+}
+
+func assertOnlyEntry(t *testing.T, dir, name string) {
+	t.Helper()
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatalf("ReadDir: %v", err)
+	}
+	if len(entries) != 1 || entries[0].Name() != name {
+		names := make([]string, 0, len(entries))
+		for _, e := range entries {
+			names = append(names, e.Name())
+		}
+		t.Errorf("dir holds %v, want only %s (no leftover temp file)", names, name)
+	}
+}
+
 func TestRun_403_exit11(t *testing.T) {
 	rt := &dlRT{status: 403}
 	rc, _, _ := newRC(t, testkit.RoundTripFunc(rt.serve))
