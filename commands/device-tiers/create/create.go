@@ -11,6 +11,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/PollyGlot/google-play-cli/commands/device-tiers/devicetierscmd"
+	"github.com/PollyGlot/google-play-cli/internal/exit"
 	"github.com/PollyGlot/google-play-cli/internal/kernel"
 	"github.com/PollyGlot/google-play-cli/internal/output"
 	"github.com/PollyGlot/google-play-cli/internal/play/devicetiers"
@@ -93,6 +94,9 @@ func validateBody(body []byte) error {
 	}
 	if !json.Valid(body) {
 		return &validationError{msg: "the DeviceTierConfig body is not valid JSON"}
+	}
+	if bytes.TrimSpace(body)[0] != '{' {
+		return exit.Usagef("the DeviceTierConfig body must be a JSON object ({...}), not an array, string, number, boolean or null")
 	}
 	var probe struct {
 		ID json.RawMessage `json:"deviceTierConfigId"`

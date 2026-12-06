@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -125,6 +126,28 @@ func TestRun_malformedJSON_exit20(t *testing.T) {
 	}
 	if len(fake.Calls()) != 0 || fake.TokenExchanges() != 0 {
 		t.Errorf("must not reach the network; calls=%v tokens=%d", fake.Calls(), fake.TokenExchanges())
+	}
+}
+
+func TestRun_nonObjectBody_exit2_noNetwork(t *testing.T) {
+	for _, body := range []string{`[]`, `null`, `"config"`, `42`, `true`} {
+		for _, dryRun := range []bool{true, false} {
+			t.Run(fmt.Sprintf("%s dryRun=%v", body, dryRun), func(t *testing.T) {
+				fake := newFake()
+				rc := newRC(t, fake)
+				rc.Stdin = strings.NewReader(" " + body + "\n")
+				_, err := createcmd.Run(rc, createcmd.Input{Package: "com.example.app", DryRun: dryRun})
+				if got := exitOf(t, err); got != 2 {
+					t.Errorf("exit = %d, want 2; err=%v", got, err)
+				}
+				if !strings.Contains(err.Error(), "JSON object") {
+					t.Errorf("error should name the expected JSON object: %v", err)
+				}
+				if len(fake.Calls()) != 0 || fake.TokenExchanges() != 0 {
+					t.Errorf("must not reach the network; calls=%v tokens=%d", fake.Calls(), fake.TokenExchanges())
+				}
+			})
+		}
 	}
 }
 
