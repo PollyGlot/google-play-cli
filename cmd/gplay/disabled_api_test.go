@@ -43,7 +43,7 @@ func runAgainst403(t *testing.T, body string) (stdout, stderr string, code int) 
 	ctx := context.WithValue(context.Background(), oauth2.HTTPClient,
 		&http.Client{Transport: testkit.NewFake(testkit.Any(http.StatusForbidden, body))})
 	code = execute(ctx, root, &errOut, func(err error) {
-		writeFailureEnvelope(&out, out.Len() > 0, args, err)
+		writeFailureEnvelope(&out, out.Len() > 0, root, args, err)
 	})
 	return out.String(), errOut.String(), code
 }
