@@ -275,6 +275,14 @@ func TestRun_healthy_aStepJustBelow100AdvancesWithoutCompleting(t *testing.T) {
 	}
 }
 
+func TestRun_healthy_justBelow100_completesOnA100Step(t *testing.T) {
+	_, doc, err := run(t, healthy(rolling(0.9999999995)), input("5,100"))
+	assertExit(t, err, 0)
+	if doc.Decision.Action != "complete" {
+		t.Errorf("decision = %+v, want complete: the 100%% step stays reachable", doc.Decision)
+	}
+}
+
 func TestRun_healthyAtTheTopOfALadderBelow100_holdsAndWritesNothing(t *testing.T) {
 	for _, live := range []float64{0.5, 0.7} {
 		fake, doc, err := run(t, healthy(rolling(live)), input("1,5,20,50"))
@@ -413,26 +421,36 @@ func TestRun_releaseMovedBetweenVerdictAndWrite_writesNothingAndExits60(t *testi
 func TestRun_releaseChangedByHandBetweenVerdictAndWrite_writesNothingAndExits60(t *testing.T) {
 	judged := `{"track":"production","releases":[{"name":"1.4.0","status":"inProgress","userFraction":0.05,"versionCodes":["140","141"]}]}`
 	cases := []struct {
-		name string
-		now  string
+		name   string
+		now    string
+		judged string
 	}{
-		{"fraction moved", strings.Replace(judged, "0.05", "0.1", 1)},
-		{"versionCodes changed", strings.Replace(judged, `"141"`, `"142"`, 1)},
-		{"renamed", strings.Replace(judged, `"1.4.0"`, `"1.4.1"`, 1)},
-		{"replaced", strings.Replace(judged, `["140","141"]`, `["150"]`, 1)},
+		{"fraction moved", strings.Replace(judged, "0.05", "0.1", 1), ""},
+		{"versionCodes changed", strings.Replace(judged, `"141"`, `"142"`, 1), ""},
+		{"renamed", strings.Replace(judged, `"1.4.0"`, `"1.4.1"`, 1), ""},
+		{"replaced", strings.Replace(judged, `["140","141"]`, `["150"]`, 1), ""},
+		{"unnamed then named", strings.Replace(judged, `"name":"1.4.0",`, `"name":"1.4.1",`, 1), strings.Replace(judged, `"name":"1.4.0",`, "", 1)},
 	}
 	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			p := healthy(judged)
-			p.tracks = []string{judged, tc.now}
-			p.crash = rows("userPerceivedCrashRate", "0.002", "12000", "140", "141")
-			p.anr = rows("userPerceivedAnrRate", "0.001", "12000", "140", "141")
-			fake, _, err := run(t, p, input("1,5,20,50,100"))
-			assertExit(t, err, 60)
-			if w := writes(fake); len(w) != 0 {
-				t.Errorf("writes = %v, want none", w)
-			}
-		})
+		for _, dryRun := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/dryRun=%v", tc.name, dryRun), func(t *testing.T) {
+				before := judged
+				if tc.judged != "" {
+					before = tc.judged
+				}
+				p := healthy(before)
+				p.tracks = []string{before, tc.now}
+				p.crash = rows("userPerceivedCrashRate", "0.002", "12000", "140", "141")
+				p.anr = rows("userPerceivedAnrRate", "0.001", "12000", "140", "141")
+				in := input("1,5,20,50,100")
+				in.DryRun = dryRun
+				fake, _, err := run(t, p, in)
+				assertExit(t, err, 60)
+				if w := writes(fake); len(w) != 0 {
+					t.Errorf("writes = %v, want none", w)
+				}
+			})
+		}
 	}
 }
 

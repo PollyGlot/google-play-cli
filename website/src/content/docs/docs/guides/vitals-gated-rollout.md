@@ -40,7 +40,7 @@ run sees after the gate halted or completed the release.
 The gate does not start a rollout; start it at the first step yourself:
 
 ```sh
-gplay releases rollout --track production --staged 0.01 --confirm
+gplay releases rollout --track production --version-code 1042 --staged 0.01 --confirm
 ```
 
 Then preview a decision. `--dry-run` reads the track and the vitals, prints the
@@ -84,19 +84,29 @@ jobs:
           gplay releases gate --package com.example.myapp --track production \
             --steps 1,5,20,50,100 --confirm --output json > gate.json || status=$?
           jq -r '.decision // empty | "\(.action): \(.reason)"' gate.json
+          jq -r '.health.release // empty | "release \(.name) versionCodes \(.versionCodes | join(","))"' gate.json
           case "$status" in
             0)  echo "healthy: advanced, completed, or at the top of the ladder" ;;
             71) echo "::notice::not enough data yet: held, nothing written" ;;
             70) echo "::error::crash or ANR rate over its threshold: rollout halted"; exit 1 ;;
             *)  exit "$status" ;;
           esac
+
+      - name: Keep the gate report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gate-report
+          path: gate.json
 ```
 
 `--confirm` is required on production for every live run: a healthy verdict
 puts the release in front of more users. The job fails on `70` so a halt
 reaches a human; once fixed, resume the release with
 `gplay releases resume --package com.example.myapp --track production --version-code <versionCode> --confirm`,
-taking the versionCode from `gate.json` (`.health.release.versionCodes`): the
+taking the versionCode from the job log or the `gate-report` artifact
+(`.health.release.versionCodes` in `gate.json`), or from
+`gplay releases list --track production`: the
 track usually still holds the previous completed release, and without it the
 command stops on an ambiguous target (exit 60). The next run picks the release
 up from its fraction.

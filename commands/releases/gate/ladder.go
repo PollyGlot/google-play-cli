@@ -52,7 +52,7 @@ func ParseSteps(specs []string) (Ladder, error) {
 
 func (l Ladder) next(live float64) (float64, bool) {
 	for _, step := range l {
-		if step > live+tolerance {
+		if step > live+tolerance || (step == 1 && live < 1) {
 			return step, true
 		}
 	}

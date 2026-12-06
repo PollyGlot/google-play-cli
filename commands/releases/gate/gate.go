@@ -234,14 +234,14 @@ func act(rc *kernel.RunContext, in Input, rep healthcmd.Report, d Decision, move
 		Confirm:      in.Confirm,
 		Plan:         in.DryRun,
 		Expect: func(now tracks.Release) error {
-			if now.Status != tracks.StatusInProgress || math.Abs(now.UserFraction-rep.Release.UserFraction) > tolerance || !sameVersionCodes(now.VersionCodes, rep.Release.VersionCodes) {
+			if now.Name != rep.Release.Name || now.Status != tracks.StatusInProgress || math.Abs(now.UserFraction-rep.Release.UserFraction) > tolerance || !sameVersionCodes(now.VersionCodes, rep.Release.VersionCodes) {
 				return &releaseMovedError{judged: rep.Release, now: &now}
 			}
 			return nil
 		},
 	})
 	var gone *orchestrator.ReleaseNotFoundError
-	if !in.DryRun && errors.As(err, &gone) {
+	if errors.As(err, &gone) {
 		return nil, &releaseMovedError{judged: rep.Release}
 	}
 	return result, err

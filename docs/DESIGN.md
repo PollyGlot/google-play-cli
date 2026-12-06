@@ -540,9 +540,10 @@ Read commands show the **live, committed** state. An Edit-scoped read
 (`releases list`, `tracks list`, `tracks view`, `tracks availability view`,
 `testers list`, `metadata list`, `metadata pull`, `metadata images list`,
 `metadata images pull`, `releases expansion-files view`, `apps view`,
-`apps details view`, `apps audit`, `vitals health`, and the verdict of
-`releases gate`) opens its own read-only
-Edit and discards it, even while an explicit Edit is pinned: after `edits begin` and
+`apps details view`, `apps audit`, `vitals health`) opens its own read-only
+Edit and discards it, even while an explicit Edit is pinned (`releases gate`
+is the exception: it refuses a pinned Edit with exit 60 before any call,
+`--dry-run` included, ADR-0071): after `edits begin` and
 `releases upload`, `releases list` still shows what is published, not what is
 staged. Reading the staged state is an opt-in: a read joins the pinned Edit
 only when passed `--edit`. No read takes `--edit` yet; it earns its place
