@@ -30,16 +30,30 @@ func open(path string) (f *os.File, created string, err error) {
 	if !errors.Is(err, fs.ErrNotExist) {
 		return f, "", err
 	}
-	f, err = os.OpenFile(path, os.O_RDWR|os.O_CREATE, 0o666)
-	if err != nil {
+	target := linkTarget(path)
+	f, err = os.OpenFile(target, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o666)
+	if err == nil {
+		return f, target, nil
+	}
+	if !errors.Is(err, fs.ErrExist) {
 		return nil, "", err
 	}
-	target, err := filepath.EvalSymlinks(path)
-	if err != nil {
-		_ = f.Close()
-		return nil, "", err
+	f, err = os.OpenFile(path, os.O_RDWR, 0)
+	return f, "", err
+}
+
+func linkTarget(path string) string {
+	for range 40 {
+		next, err := os.Readlink(path)
+		if err != nil {
+			return path
+		}
+		if !filepath.IsAbs(next) {
+			next = filepath.Join(filepath.Dir(path), next)
+		}
+		path = next
 	}
-	return f, target, nil
+	return path
 }
 
 func Stream(path string, fetch func(w io.Writer) (int64, error)) (int64, error) {

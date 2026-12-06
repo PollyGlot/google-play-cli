@@ -102,3 +102,22 @@ func assertOnlyEntry(t *testing.T, dir, name string) {
 		t.Errorf("folder holds %v, want only %s", names, name)
 	}
 }
+
+func TestStream_relativeSymlinkChain_successWritesFinalTarget(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, "sub"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("sub/hop", filepath.Join(dir, "out.apk")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink("target.apk", filepath.Join(dir, "sub", "hop")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := destfile.Stream(filepath.Join(dir, "out.apk"), payload("new")); err != nil {
+		t.Fatalf("Stream: %v", err)
+	}
+	if got, err := os.ReadFile(filepath.Join(dir, "sub", "target.apk")); err != nil || string(got) != "new" {
+		t.Errorf("target = %q (err %v), want %q", got, err, "new")
+	}
+}
