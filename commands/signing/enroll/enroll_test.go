@@ -121,6 +121,14 @@ func TestRun_invalidKmsKey_exit2_noNetwork(t *testing.T) {
 		"/projects/p/locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/1",
 		kmsKey + "/extra",
 		" " + kmsKey,
+		kmsKey + " ",
+		kmsKey + "\n",
+		"projects/p/locations/global/keyRings/r r/cryptoKeys/k/cryptoKeyVersions/1",
+		"projects/p/locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/one",
+		"projects/p/locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/0",
+		"projects/p/locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/01",
+		"projects/*/locations/*/keyRings/*/cryptoKeys/*/cryptoKeyVersions/*",
+		"projects/*/locations/*/keyRings/*/cryptoKeys/*/cryptoKeyVersions/1",
 	} {
 		for _, dryRun := range []bool{true, false} {
 			t.Run(fmt.Sprintf("%q dryRun=%v", key, dryRun), func(t *testing.T) {
