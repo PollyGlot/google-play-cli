@@ -37,14 +37,24 @@ func TestStream_fifoDest_readerSeesEOFOnFailure_fifoKept(t *testing.T) {
 	})
 
 	want := errors.New("404")
-	_, err := destfile.Stream(dest, func(io.Writer) (int64, error) {
-		select {
-		case <-opened:
-			return 0, want
-		case <-time.After(5 * time.Second):
-			return 0, errors.New("the FIFO reader is still blocked: the dest was never opened before the fetch")
-		}
-	})
+	streamed := make(chan error, 1)
+	go func() {
+		_, err := destfile.Stream(dest, func(io.Writer) (int64, error) {
+			select {
+			case <-opened:
+				return 0, want
+			case <-time.After(5 * time.Second):
+				return 0, errors.New("the FIFO reader is still blocked: the dest was never opened before the fetch")
+			}
+		})
+		streamed <- err
+	}()
+	var err error
+	select {
+	case err = <-streamed:
+	case <-time.After(10 * time.Second):
+		t.Fatal("Stream blocked on the FIFO")
+	}
 	if !errors.Is(err, want) {
 		t.Fatalf("err = %v, want the fetch error", err)
 	}
