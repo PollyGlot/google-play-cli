@@ -66,9 +66,9 @@ Of the 166 admin methods (203 total minus the 37 excluded by nature), **136 are 
 | `androidpublisher.appstorecatalog.recentappviews.get` | ✅ | `gplay appstore catalog view` |
 | `androidpublisher.appstorecatalog.recentupdateevents.list` | ✅ | `gplay appstore catalog events list` |
 | `androidpublisher.edits.apks.addexternallyhosted` | ✅ | `gplay releases upload`; --externally-hosted registers an APK served from the organisation's own host, Managed Play private apps only (#546) |
-| `androidpublisher.edits.apks.list` | ✅ | `gplay releases artifacts list`; the apk kind; read inside a read-only Edit or the pinned explicit one |
+| `androidpublisher.edits.apks.list` | ✅ | `gplay releases artifacts list`, `gplay releases version-code next`; the apk kind; read inside a read-only Edit or the pinned explicit one |
 | `androidpublisher.edits.apks.upload` | ✅ | `gplay releases upload`; an .apk payload rides releases upload (ADR-0036) |
-| `androidpublisher.edits.bundles.list` | ✅ | `gplay releases artifacts list`; the bundle kind; read inside a read-only Edit or the pinned explicit one |
+| `androidpublisher.edits.bundles.list` | ✅ | `gplay releases artifacts list`, `gplay releases version-code next`; the bundle kind; read inside a read-only Edit or the pinned explicit one |
 | `androidpublisher.edits.bundles.upload` | ✅ | `gplay releases upload`; the .aab path, resumable upload host |
 | `androidpublisher.edits.commit` | ✅ | `gplay edits commit`; also called implicitly at the end of every mutating Edit-scoped command |
 | `androidpublisher.edits.countryavailability.get` | ✅ | `gplay tracks availability view` |
@@ -98,7 +98,7 @@ Of the 166 admin methods (203 total minus the 37 excluded by nature), **136 are 
 | `androidpublisher.edits.testers.update` | ✅ | `gplay testers set` |
 | `androidpublisher.edits.tracks.create` | ✅ | `gplay tracks create` |
 | `androidpublisher.edits.tracks.get` | ✅ | `gplay tracks view`, `gplay tracks create`, `gplay releases list`, `gplay releases promote`, `gplay releases rollout`; read-before-write: tracks.update replaces the whole releases array; tracks create --if-exists skip reads before creating (ADR-0050) |
-| `androidpublisher.edits.tracks.list` | ✅ | `gplay tracks list`, `gplay apps audit` |
+| `androidpublisher.edits.tracks.list` | ✅ | `gplay tracks list`, `gplay apps audit`, `gplay releases version-code next` |
 | `androidpublisher.edits.tracks.patch` | ⚪ | redundant with `androidpublisher.edits.tracks.update`: partial write of a track; every release command sends the full track body through `update` |
 | `androidpublisher.edits.tracks.update` | ✅ | `gplay releases upload`, `gplay releases promote`, `gplay releases rollout`, `gplay releases halt`, `gplay releases resume`, `gplay releases complete`; the single write behind every release-state change (ADR-0002) |
 | `androidpublisher.edits.validate` | ✅ | `gplay edits validate` |

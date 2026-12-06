@@ -296,6 +296,37 @@ done
 exit 1
 ```
 
+## Pick the next free versionCode
+
+A versionCode derived from a build number or a timestamp can collide with one
+Play already holds, and the upload then fails with "Version code X has already
+been used". `gplay releases version-code next` prints the highest versionCode
+of every uploaded artifact and every release on every track (halted releases
+and closed tracks included), plus one:
+
+```bash
+VERSION_CODE=$(gplay releases version-code next --package com.example.myapp)
+./gradlew bundleRelease -PversionCode="$VERSION_CODE"
+```
+
+Gradle does not apply `-PversionCode` on its own: the module's build script has
+to read the property, for example in `app/build.gradle.kts`:
+
+```kotlin
+android {
+    defaultConfig {
+        versionCode = (findProperty("versionCode") as String?)?.toInt() ?: 1
+    }
+}
+```
+
+It prints the bare integer even in CI, where other commands default to JSON,
+and on failure it prints nothing to stdout and exits non-zero. It is a read,
+allowed under `GPLAY_READONLY`. While an explicit Edit is pinned
+(`gplay edits begin`), it reads inside that Edit, so an artifact already
+uploaded there counts. `--output json` adds where the highest versionCode was
+found. The command is `[experimental]`.
+
 ## Splitting the pipeline
 
 A common shape across workflows:

@@ -483,6 +483,7 @@ func TestMutatingRegistry_pinsWriteCommands(t *testing.T) {
 		{[]string{"releases", "system-apks", "view"}, false},
 		{[]string{"releases", "system-apks", "download"}, false},
 		{[]string{"releases", "artifacts", "list"}, false},
+		{[]string{"releases", "version-code", "next"}, false},
 
 		{[]string{"tracks", "list"}, false},
 		{[]string{"tracks", "view"}, false},
@@ -682,6 +683,7 @@ func TestStabilityRegistry_pinsPublicContract(t *testing.T) {
 		{[]string{"releases", "system-apks", "view"}, true},
 		{[]string{"releases", "system-apks", "download"}, true},
 		{[]string{"releases", "artifacts", "list"}, true},
+		{[]string{"releases", "version-code", "next"}, true},
 
 		{[]string{"tracks", "list"}, false},
 		{[]string{"tracks", "view"}, false},

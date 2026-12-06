@@ -102,6 +102,7 @@ passes the same admission test:
 | `migrate` | `subscriptions prices migrate` | move existing subscribers onto the current price (money-moving, not `set`) |
 | `history` | `reviews history` | read the full review history from the monthly CSV reports, beyond the API's window |
 | `audit` | `apps audit` | sweep apps for consistency drift, read-only, reporting findings (exit `70`) |
+| `next` | `releases version-code next` | compute the next free versionCode from every artifact and track release (#979); `view` would claim a resource Play stores, and this value is stored nowhere |
 
 `submit` joined with the 2.0.0 renames (#597): `appstore submit` sends a hosted
 app's assembled details to Google review, immediately and irrevocably. `set`
@@ -540,7 +541,10 @@ semantics they shipped with (ADR-0042).
 
 `releases artifacts list` (`[experimental]`, #543) predates this rule and reads
 inside the pinned Edit without `--edit`, so that artifacts uploaded there are
-visible. It is the one known exception.
+visible. `releases version-code next` (`[experimental]`, #979) reads the
+same way, since its answer must be free for the next upload, and an upload
+joins the pinned Edit: a value read from the live state alone could already be
+taken by an artifact staged there. These are the two known exceptions.
 
 `releases lifecycle list` (`[experimental]`, #964) reads release lifecycle summaries
 through `applications.tracks.releases.list`, outside the Edit model. Unlike
@@ -761,6 +765,22 @@ resources, where no single upstream body exists to mirror: `apps audit`
 renders a gplay-owned document and ships `[experimental]` for that reason. Its
 check IDs (`lingering-drafts`, ...) are frozen from day one all the same, so a
 CI filter written against one keeps working: an ID is retired, never renamed.
+`releases version-code next` computes one value from three resources
+(`edits.tracks.list`, `edits.bundles.list`, `edits.apks.list`), so its JSON is
+a gplay-owned document too, `{"package","nextVersionCode","highestVersionCode","foundIn"}`,
+shipped `[experimental]` on the `apps audit` precedent.
+
+### Commands whose default is `table`
+
+`auto` serves a command whose output is read as data. A command whose output
+is a single value fed to a shell assignment is the other case:
+`releases version-code next` prints the bare integer unless `--output` is
+given, whatever the TTY, `CI` or `$GPLAY_DEFAULT_OUTPUT`, so
+`VERSION_CODE=$(gplay releases version-code next)` works in CI. Its failure
+writes no JSON error envelope to stdout either, unless `--output json` was
+passed, so the assignment captures nothing on failure and the exit code still
+reports it. A leaf opts in with `kernel.TableByDefault`, which also rewrites
+its `--output` help; the leaf contract test checks that help.
 
 ### `--output table`
 

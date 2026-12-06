@@ -5,6 +5,9 @@ import (
 	"os"
 	"strings"
 
+	"github.com/spf13/cobra"
+
+	"github.com/PollyGlot/google-play-cli/internal/kernel"
 	"github.com/PollyGlot/google-play-cli/internal/output"
 )
 
@@ -21,11 +24,17 @@ func (t *stdoutTally) Write(p []byte) (int, error) {
 
 func (t *stdoutTally) Fd() uintptr { return t.f.Fd() }
 
-func writeFailureEnvelope(stdout io.Writer, wrote bool, argv []string, err error) {
+func writeFailureEnvelope(stdout io.Writer, wrote bool, root *cobra.Command, argv []string, err error) {
 	if err == nil || wrote {
 		return
 	}
-	format, ferr := output.Resolve(output.Format(outputFlagValue(argv)), stdout)
+	requested := output.Format(outputFlagValue(argv))
+	if requested == output.FormatAuto {
+		if cmd, _, ferr := root.Find(argv); ferr == nil {
+			requested = kernel.DefaultFormat(cmd)
+		}
+	}
+	format, ferr := output.Resolve(requested, stdout)
 	if ferr != nil || format != output.FormatJSON {
 		return
 	}

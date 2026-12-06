@@ -180,6 +180,7 @@ var verbVocabulary = map[string]string{
 	"migrate": "domain",
 	"history": "domain",
 	"audit":   "domain",
+	"next":    "domain",
 
 	"submit": "domain",
 }
