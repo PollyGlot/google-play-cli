@@ -1,5 +1,5 @@
 {
-  "revision": "20261201",
+  "revision": "20261203",
   "services": {
     "androidpublisher": {
       "rootUrl": "https://androidpublisher.googleapis.com/",
