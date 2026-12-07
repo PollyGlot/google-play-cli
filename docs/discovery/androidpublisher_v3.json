@@ -6106,7 +6106,7 @@
       }
     }
   },
-  "revision": "20261201",
+  "revision": "20261203",
   "rootUrl": "https://androidpublisher.googleapis.com/",
   "schemas": {
     "Abi": {
