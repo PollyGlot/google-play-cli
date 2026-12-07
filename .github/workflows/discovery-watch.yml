@@ -68,7 +68,7 @@ run-name: Discovery Watch${{ inputs.tag && format(' ({0})', inputs.tag) || '' }}
 #      it to the letter. Final message in French, three lines at most.
 #
 # b. Store its webhook URL as the secret T3_DISCOVERY_TRIAGE_WEBHOOK_URL and
-#    the signing secret as T3_WEBHOOK_SECRET.
+#    the signing secret as T3_DISCOVERY_TRIAGE_WEBHOOK_SECRET.
 # c. Replay on a merged refresh PR (dispatch this workflow with "pr"), then set
 #    the variable AGENT_RUNTIME to "t3". Any other value, or none, calls the
 #    routine above: switching back is a variable edit.
@@ -444,7 +444,7 @@ jobs:
           # generated on the routine page; without it the endpoint answers 401.
           API_TOKEN: ${{ secrets.DISCOVERY_TRIAGE_API_TOKEN }}
           T3_URL: ${{ secrets.T3_DISCOVERY_TRIAGE_WEBHOOK_URL }}
-          T3_SECRET: ${{ secrets.T3_WEBHOOK_SECRET }}
+          T3_SECRET: ${{ secrets.T3_DISCOVERY_TRIAGE_WEBHOOK_SECRET }}
           PR: ${{ steps.target.outputs.pr }}
           KIND: ${{ steps.target.outputs.kind }}
           URL: ${{ steps.target.outputs.url }}
@@ -475,7 +475,7 @@ jobs:
           # that with gh.
           if [ "${RUNTIME:-}" = "t3" ]; then
             if [ -z "${T3_URL:-}" ] || [ -z "${T3_SECRET:-}" ]; then
-              skip "AGENT_RUNTIME is \`t3\` but the T3_DISCOVERY_TRIAGE_WEBHOOK_URL or T3_WEBHOOK_SECRET secret is not set"
+              skip "AGENT_RUNTIME is \`t3\` but the T3_DISCOVERY_TRIAGE_WEBHOOK_URL or T3_DISCOVERY_TRIAGE_WEBHOOK_SECRET secret is not set"
             fi
             code=$(jq -n --arg pr "$PR" --arg kind "$KIND" --arg url "$URL" --arg repo "$REPO" \
                 '{pr: $pr, kind: $kind, url: $url, repository: $repo}' \
