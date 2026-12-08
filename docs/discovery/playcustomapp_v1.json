@@ -158,7 +158,7 @@
       }
     }
   },
-  "revision": "20261203",
+  "revision": "20261207",
   "rootUrl": "https://playcustomapp.googleapis.com/",
   "schemas": {
     "CustomApp": {
