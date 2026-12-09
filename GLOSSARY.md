@@ -58,6 +58,9 @@ _Avoid_: metadata
 **Standard track**:
 One of the four tracks Google Play provisions for every app: `internal`, `alpha`, `beta`, `production`.
 
+**Production track**:
+`production`, or a form factor's own production track, named `<form factor>:production` (`wear:production`, `automotive:production`, `tv:production`). Every production safety rule (the `draft` default, `--confirm`, `releases gate`) holds on all of them alike; a form factor's testing tracks (`wear:beta`) do not count.
+
 **Closed track**:
 A testing track created by the app owner beyond the Standard tracks, the only kind gplay can create. `tracks list` labels it `custom` in its kind column; the concept is the same.
 _Avoid_: custom track
@@ -230,7 +233,15 @@ The unit the Reporting API exposes per vital: named metrics queryable across dim
 
 **Health verdict**:
 The judgement `vitals health` passes on the release in progress on a track: healthy, degraded (a user-perceived crash or ANR rate above its threshold) or insufficient data (no data yet, or too few distinct users).
-_Avoid_: score, gate (the gate is the action #982 takes on a verdict)
+_Avoid_: score, gate (the gate is the action taken on a verdict)
+
+**Gate**:
+What `releases gate` does with a Health verdict on the release in progress: healthy advances its userFraction to the next step of the declared rollout ladder (a step of 100 completes it), degraded halts it, insufficient data holds it unchanged. The current step is the live userFraction, never stored.
+_Avoid_: auto-rollout, autopilot, promote (moving a release between tracks)
+
+**Rollout ladder**:
+The increasing userFraction percentages a gated release climbs, one step per run, declared with `--steps`.
+_Avoid_: stages, schedule (the CI schedule sets how often the gate runs, not where it stops)
 
 **Reporting bucket**:
 The developer's Cloud Storage bucket where Play deposits its monthly CSV exports (reviews, stats, sales). Object storage, not an API.

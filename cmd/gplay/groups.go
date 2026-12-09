@@ -69,6 +69,7 @@ import (
 	expansionset "github.com/PollyGlot/google-play-cli/commands/releases/expansion-files/set"
 	expansionupload "github.com/PollyGlot/google-play-cli/commands/releases/expansion-files/upload"
 	expansionview "github.com/PollyGlot/google-play-cli/commands/releases/expansion-files/view"
+	releasesgate "github.com/PollyGlot/google-play-cli/commands/releases/gate"
 	generateddownload "github.com/PollyGlot/google-play-cli/commands/releases/generated/download"
 	generatedlist "github.com/PollyGlot/google-play-cli/commands/releases/generated/list"
 	releaseslifecyclelist "github.com/PollyGlot/google-play-cli/commands/releases/lifecycle/list"
@@ -188,6 +189,7 @@ func newReleasesGroup(boot kernel.Boot) *cobra.Command {
 		kernel.MarkMutating(rollout.NewHaltCommand(boot)),
 		kernel.MarkMutating(rollout.NewResumeCommand(boot)),
 		kernel.MarkMutating(rollout.NewCompleteCommand(boot)),
+		kernel.Experimental(kernel.MarkMutating(releasesgate.NewCommand(boot))),
 		releaseslist.NewCommand(boot),
 		kernel.Experimental(kernel.Group("lifecycle", "Inspect release review and publication lifecycle states",
 			releaseslifecyclelist.NewCommand(boot),

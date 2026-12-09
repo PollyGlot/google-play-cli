@@ -117,29 +117,57 @@ func fraction(f float64) string {
 }
 
 func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
+	rep, err := Evaluate(rc, in)
+	if err != nil {
+		return nil, err
+	}
+	payload := Payload{Report: rep}
+	verdictErr := Outcome(rep)
+	if verdictErr == nil {
+		return payload, nil
+	}
+	if err := output.Render(rc.Stdout, rc.Format, payload.Renderers()); err != nil {
+		return nil, err
+	}
+	return nil, verdictErr
+}
+
+func Validate(in Input) error {
 	if in.Track == "" {
-		return nil, exit.Usagef("missing --track: pass --track <name> (internal, alpha, beta, production, or any closed-track name)")
+		return exit.Usagef("missing --track: pass --track <name> (internal, alpha, beta, production, or any closed-track name)")
+	}
+	if _, err := resolveThresholds(in); err != nil {
+		return err
+	}
+	if in.MinUsers < 0 {
+		return exit.Usagef("invalid --min-users %d (want 0 or more)", in.MinUsers)
+	}
+	return nil
+}
+
+func Evaluate(rc *kernel.RunContext, in Input) (Report, error) {
+	if err := Validate(in); err != nil {
+		return Report{}, err
 	}
 	pkg, err := rc.Package(in.Package)
 	if err != nil {
-		return nil, err
+		return Report{}, err
 	}
 	thresholds, err := resolveThresholds(in)
 	if err != nil {
-		return nil, err
-	}
-	if in.MinUsers < 0 {
-		return nil, exit.Usagef("invalid --min-users %d (want 0 or more)", in.MinUsers)
+		return Report{}, err
 	}
 
 	release, err := releaseInProgress(rc, pkg, in.Track)
 	if err != nil {
-		return nil, err
+		return Report{}, err
 	}
 
-	reporting, err := rc.AuthedClient()
+	reporter := *rc
+	reporter.Scope = token.ReportingScope
+	reporting, err := reporter.AuthedClient()
 	if err != nil {
-		return nil, err
+		return Report{}, err
 	}
 	rep := Report{
 		Package:  pkg,
@@ -150,22 +178,13 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 	for i, g := range gauges {
 		readings, err := measure(rc, reporting, pkg, g, thresholds[i], release.VersionCodes, in.MinUsers)
 		if err != nil {
-			return nil, err
+			return Report{}, err
 		}
 		rep.Metrics = append(rep.Metrics, readings...)
 	}
 	rep.Verdict = overall(rep.Metrics)
 	rc.Notef("vitals are reported with a delay; each rate reads the freshest complete day Play reports for its metric set (the DATE column).")
-
-	payload := Payload{Report: rep}
-	verdictErr := outcome(rep)
-	if verdictErr == nil {
-		return payload, nil
-	}
-	if err := output.Render(rc.Stdout, rc.Format, payload.Renderers()); err != nil {
-		return nil, err
-	}
-	return nil, verdictErr
+	return rep, nil
 }
 
 func resolveThresholds(in Input) ([]Threshold, error) {
@@ -261,7 +280,7 @@ func NewCommand(boot kernel.Boot) *cobra.Command {
 	var (
 		outputFlag string
 		in         Input
-		thresholds = map[string]*string{}
+		collect    func(*cobra.Command)
 	)
 	cmd := &cobra.Command{
 		Use:   "health",
@@ -303,23 +322,31 @@ no release in progress exits 30.`,
 		SilenceUsage:  true,
 		SilenceErrors: true,
 		RunE: func(cmd *cobra.Command, _ []string) error {
-			in.Thresholds = map[string]string{}
-			for _, g := range gauges {
-				if cmd.Flags().Changed(g.Flag) {
-					in.Thresholds[g.Flag] = *thresholds[g.Flag]
-				}
-			}
+			collect(cmd)
 			return kernel.RunCobra(cmd, boot, outputFlag, func(rc *kernel.RunContext) (output.Renderable, error) {
 				return Run(rc, in)
 			})
 		},
 	}
 	output.RegisterFlag(cmd, &outputFlag)
+	collect = BindFlags(cmd, &in)
+	return cmd
+}
+
+func BindFlags(cmd *cobra.Command, in *Input) func(*cobra.Command) {
+	thresholds := map[string]*string{}
 	cmd.Flags().StringVar(&in.Package, "package", "", "Android package name (overrides .gplay/config.json pin)")
 	cmd.Flags().StringVar(&in.Track, "track", "", "track whose release in progress is judged (internal, alpha, beta, production, or any closed-track name) (required)")
 	for _, g := range gauges {
 		thresholds[g.Flag] = cmd.Flags().String(g.Flag, percent(g.PlayRate), "highest healthy "+g.Metric+" (Play's bad-behavior threshold by default), as a fraction or a percentage")
 	}
 	cmd.Flags().IntVar(&in.MinUsers, "min-users", DefaultMinUsers, "fewest distinct users a rate must rest on to count; below it the verdict is insufficient data")
-	return cmd
+	return func(cmd *cobra.Command) {
+		in.Thresholds = map[string]string{}
+		for _, g := range gauges {
+			if cmd.Flags().Changed(g.Flag) {
+				in.Thresholds[g.Flag] = *thresholds[g.Flag]
+			}
+		}
+	}
 }

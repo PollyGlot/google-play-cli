@@ -59,7 +59,7 @@ func (s ReleaseState) resolve(track string) ReleaseState {
 	if s.status != "" {
 		return s
 	}
-	if track == TrackProduction {
+	if IsProductionTrack(track) {
 		return Draft()
 	}
 	return Completed()
