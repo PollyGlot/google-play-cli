@@ -112,7 +112,7 @@ site-only change is **not** a `feat`/`fix` of the binary. Type those commits:
 | Use | For |
 |---|---|
 | `docs(website):` | Site content, copy, docs pages |
-| `chore(website):` / `build(website):` | Worker, `wrangler.toml`, site CI/tooling |
+| `chore(website):` / `build(website):` | Worker, `cloudflare.config.ts`, site CI/tooling |
 
 None of those bump the version or land in the CLI `CHANGELOG.md`. Reserve
 `feat`/`fix` for changes to the CLI itself.
