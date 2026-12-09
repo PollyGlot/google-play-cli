@@ -83,7 +83,7 @@ generated CLI reference), and *workflow dispatch* trigger
 which builds the gplay binary, builds the site, then runs `cf build` and
 `cf deploy --prebuilt` from this directory. `cf` and the wrangler it delegates
 the bundling to are pinned in [`package.json`](package.json)
-([ADR-0071](../../docs/adr/0071-cf-deploys-the-gplay-sh-worker.md)). On pull
+([ADR-0072](../../docs/adr/0072-cf-deploys-the-gplay-sh-worker.md)). On pull
 requests, `site.yml` runs the same build and `cf deploy --prebuilt --dry-run`.
 
 This needs one repo secret, `CLOUDFLARE_API_TOKEN`, and one repo variable,

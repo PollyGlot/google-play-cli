@@ -1,4 +1,4 @@
-# ADR-0071: `cf` deploys the gplay.sh Worker, wrangler only bundles it
+# ADR-0072: `cf` deploys the gplay.sh Worker, wrangler only bundles it
 
 ## Status
 

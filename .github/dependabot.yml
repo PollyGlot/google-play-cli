@@ -86,7 +86,7 @@ updates:
           - patch
 
   # The Cloudflare CLI (cf) and the wrangler it delegates the bundling to,
-  # pinned exactly for deploy-site.yml (ADR-0071). Same week of cooldown: they
+  # pinned exactly for deploy-site.yml (ADR-0072). Same week of cooldown: they
   # run in the job that holds the Cloudflare token.
   - package-ecosystem: npm
     directory: "/deploy/gplay.sh"
