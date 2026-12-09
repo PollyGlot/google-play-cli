@@ -8,7 +8,9 @@ name: Site
 #   - site: builds gplay (the CLI reference is generated from its --help), then
 #     `npm run check` in website/: astro build, astro check, and
 #     scripts/check-dist.mjs over the built dist (internal links and anchors,
-#     links to untracked repo paths, flags whose `--` became a dash).
+#     links to untracked repo paths, flags whose `--` became a dash). Then
+#     `cf build` and `cf deploy --prebuilt --dry-run` in deploy/gplay.sh, so a
+#     broken cloudflare.config.ts fails here rather than on the deploy from main.
 #   - worker: the routing tests of deploy/gplay.sh/worker.js, on node:test
 #     with a fake asset binding and no network.
 #
@@ -53,7 +55,9 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-          cache-dependency-path: website/package-lock.json
+          cache-dependency-path: |
+            website/package-lock.json
+            deploy/gplay.sh/package-lock.json
 
       - name: Build gplay (source of the generated CLI reference)
         run: make build
@@ -65,6 +69,16 @@ jobs:
       - name: Build and check the site
         working-directory: website
         run: npm run check
+
+      - name: Build the Worker and dry-run its deploy
+        working-directory: deploy/gplay.sh
+        env:
+          CF_SEND_TELEMETRY: 'false'
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          npm ci --ignore-scripts
+          npx cf build
+          npx cf deploy --prebuilt --dry-run
 
   worker:
     name: Worker routing tests

@@ -1,0 +1,13 @@
+{
+  "name": "gplay-site",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "cf build",
+    "deploy": "cf deploy --prebuilt"
+  },
+  "devDependencies": {
+    "cf": "1.0.0",
+    "wrangler": "4.170.0"
+  }
+}
