@@ -146,6 +146,9 @@ asks for them.
   for a draft, so a `workflow_dispatch` replay on a release that is already
   published fails with "already exists" instead of updating it; re-run the
   failed job instead, or turn the release back into a draft first.
+  `release.replace_existing_artifacts` lets that replay, and a re-run after a
+  partial upload, overwrite the assets the draft already holds instead of
+  failing on a duplicate.
 
 - **A job that calls a local reusable workflow grants at least what the
   called jobs request.** GitHub rejects an under-granting call at startup

@@ -130,6 +130,7 @@ release:
   # it. The header below only applies on the manual `git tag` path.
   mode: keep-existing
   use_existing_draft: true
+  replace_existing_artifacts: true
   draft: false
   prerelease: auto
   name_template: "v{{.Version}}"
