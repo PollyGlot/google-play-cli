@@ -1,7 +1,7 @@
 {
   "repo": "PollyGlot/google-play-cli-skills",
   "url": "https://github.com/PollyGlot/google-play-cli-skills.git",
-  "commit": "e06274950d3b9362a6c801b72c2ea4cf3f12cec0",
+  "commit": "2558d142a40e53719604397d765e462aab8836f0",
   "subdir": "skills",
   "skills": [
     "gplay-apps",
