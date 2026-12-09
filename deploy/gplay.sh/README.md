@@ -111,7 +111,15 @@ make build                       # produces bin/gplay for the CLI reference
 cd website && npm ci && npm run build && cd -
 ```
 
-Authenticate to Cloudflare once — either an interactive login (nothing to
+Install the pinned Cloudflare CLI in this directory, so every `npx cf` below,
+the login included, runs the version from `package-lock.json`:
+
+```bash
+cd deploy/gplay.sh
+npm ci
+```
+
+Authenticate to Cloudflare once, either an interactive login (nothing to
 store) or a scoped token in the environment:
 
 ```bash
@@ -122,19 +130,16 @@ export CLOUDFLARE_ACCOUNT_ID=…   # needed if the token can't auto-discover it
 ```
 
 The account ID stays out of `cloudflare.config.ts` (a public file): CI reads it
-from the `CLOUDFLARE_ACCOUNT_ID` repository variable. Then build and deploy from
-this directory:
+from the `CLOUDFLARE_ACCOUNT_ID` repository variable. Then build and deploy:
 
 ```bash
-cd deploy/gplay.sh
-npm ci
 npx cf build
 npx cf deploy --prebuilt --dry-run   # bindings and upload size, no upload
 npx cf deploy --prebuilt
 ```
 
 Logs: observability is on, so `npx cf observability tail --worker gplay-site`
-streams live invocations, and Workers Logs keeps them queryable in the dashboard.
+streams live invocations after `cf auth login` (the CI token lacks the scope), and Workers Logs keeps them queryable in the dashboard.
 
 `workersDev: false`, so the Worker has **no public `*.workers.dev` URL** — it
 is reachable only through its custom domains. To smoke-test before binding DNS,

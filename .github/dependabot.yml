@@ -102,6 +102,7 @@ updates:
       prefix: chore
       include: scope
     groups:
-      cloudflare-cli:
-        patterns:
-          - "*"
+      cloudflare-cli-minor-patch:
+        update-types:
+          - minor
+          - patch
