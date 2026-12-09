@@ -3,7 +3,7 @@ name: Deploy gplay.sh
 # Builds the gplay website and deploys it to Cloudflare as one Worker that
 # serves both the static site (website/dist, uploaded as Worker static assets)
 # and the dynamic /install endpoint, with the Cloudflare CLI `cf` pinned in
-# deploy/gplay.sh/package.json (ADR-0071). Replaces the former GitHub Pages workflow.
+# deploy/gplay.sh/package.json (ADR-0072). Replaces the former GitHub Pages workflow.
 #
 # The CLI reference pages are generated at build time from the compiled gplay
 # binary (website/scripts/gen-reference.mjs), so a published release also
