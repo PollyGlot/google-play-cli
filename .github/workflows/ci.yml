@@ -403,7 +403,7 @@ jobs:
       - name: Em dash gate (help text and error messages reach users)
         run: bash scripts/dash-gate.sh
 
-      - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e # v10.4.1
 
       - name: Comment ratchet (no file gains comment lines)
         run: scripts/lint/comments.py check
