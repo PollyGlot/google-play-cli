@@ -139,10 +139,13 @@ asks for them.
   (`release.use_existing_draft`, found by its `v<version>` name) and publishes
   it last (`release.draft: false`). The jobs that read the release by tag
   (contributors, announce) already `needs:` GoReleaser, so they see it
-  published. Cost: with `use_existing_draft`, GoReleaser looks only for a
-  draft, so a `workflow_dispatch` replay on a release that is already
-  published fails with "already exists" instead of updating it; turn the
-  release back into a draft first.
+  published. GoReleaser publishes with `GITHUB_TOKEN`, whose events start no
+  workflow, so `deploy-site.yml` no longer listens to `release: published`: the
+  release commit touches `website/` (release-please `extra-files`) and deploys
+  through its CI run. Cost: with `use_existing_draft`, GoReleaser looks only
+  for a draft, so a `workflow_dispatch` replay on a release that is already
+  published fails with "already exists" instead of updating it; re-run the
+  failed job instead, or turn the release back into a draft first.
 
 - **A job that calls a local reusable workflow grants at least what the
   called jobs request.** GitHub rejects an under-granting call at startup
