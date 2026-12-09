@@ -152,9 +152,9 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 	}
 	in.Health.Package = pkg
 	track := in.Health.Track
-	production := track == orchestrator.TrackProduction
+	production := orchestrator.IsProductionTrack(track)
 	if production && !in.DryRun && !in.Confirm {
-		return nil, exit.SafetyFlag("confirm", "releases gate on production requires --confirm: a healthy verdict puts the release in front of more users (preview with --dry-run)")
+		return nil, exit.SafetyFlag("confirm", "releases gate on %s requires --confirm: a healthy verdict puts the release in front of more users (preview with --dry-run)", track)
 	}
 	pinned, err := rc.ExplicitEditID(pkg)
 	if err != nil {

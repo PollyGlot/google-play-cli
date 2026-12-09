@@ -387,23 +387,50 @@ func TestRun_dryRun_readsAndPlansButOpensNoMutatingEdit(t *testing.T) {
 }
 
 func TestRun_productionWithoutConfirm_exits3BeforeAnyCall(t *testing.T) {
+	for _, track := range []string{"production", "wear:production", "automotive:production", "tv:production"} {
+		t.Run(track, func(t *testing.T) {
+			in := input("1,5,20,50,100")
+			in.Confirm = false
+			in.Health.Track = track
+			fake, _, err := run(t, healthy(strings.Replace(rolling(0.05), "production", track, 1)), in)
+			assertExit(t, err, 3)
+			if !strings.Contains(err.Error(), "on "+track+" requires --confirm") {
+				t.Errorf("err = %q, want it to name %s", err, track)
+			}
+			if len(fake.Calls()) != 0 || fake.TokenExchanges() != 0 {
+				t.Errorf("calls = %v, want none", fake.Calls())
+			}
+		})
+	}
+}
+
+func TestRun_formFactorProductionDryRun_requiresConfirm(t *testing.T) {
 	in := input("1,5,20,50,100")
 	in.Confirm = false
-	fake, _, err := run(t, healthy(rolling(0.05)), in)
-	assertExit(t, err, 3)
-	if len(fake.Calls()) != 0 || fake.TokenExchanges() != 0 {
-		t.Errorf("calls = %v, want none", fake.Calls())
+	in.DryRun = true
+	in.Health.Track = "wear:production"
+	_, doc, err := run(t, healthy(strings.Replace(rolling(0.05), "production", "wear:production", 1)), in)
+	assertExit(t, err, 0)
+	if len(doc.Requires) != 1 || doc.Requires[0] != "confirm" {
+		t.Errorf("requires = %v, want [confirm] on wear:production", doc.Requires)
 	}
 }
 
 func TestRun_otherTrack_advancesWithoutConfirm(t *testing.T) {
-	in := input("1,5,20,50,100")
-	in.Confirm = false
-	in.Health.Track = "beta"
-	fake, _, err := run(t, healthy(strings.Replace(rolling(0.05), "production", "beta", 1)), in)
-	assertExit(t, err, 0)
-	if rel := trackUpdate(t, fake); rel["userFraction"] != 0.2 {
-		t.Errorf("tracks.update release = %v, want 0.2", rel)
+	for _, track := range []string{"beta", "wear:beta"} {
+		t.Run(track, func(t *testing.T) {
+			in := input("1,5,20,50,100")
+			in.Confirm = false
+			in.Health.Track = track
+			fake, doc, err := run(t, healthy(strings.Replace(rolling(0.05), "production", track, 1)), in)
+			assertExit(t, err, 0)
+			if rel := trackUpdate(t, fake); rel["userFraction"] != 0.2 {
+				t.Errorf("tracks.update release = %v, want 0.2", rel)
+			}
+			if len(doc.Requires) != 0 {
+				t.Errorf("requires = %v, want none on %s", doc.Requires, track)
+			}
+		})
 	}
 }
 
