@@ -84,3 +84,24 @@ updates:
         update-types:
           - minor
           - patch
+
+  # The Cloudflare CLI (cf) and the wrangler it delegates the bundling to,
+  # pinned exactly for deploy-site.yml (ADR-0071). Same week of cooldown: they
+  # run in the job that holds the Cloudflare token.
+  - package-ecosystem: npm
+    directory: "/deploy/gplay.sh"
+    schedule:
+      interval: cron
+      cronjob: "0 5 1,15 * *"
+      timezone: Europe/Paris
+    cooldown:
+      default-days: 7
+    labels:
+      - dependencies
+    commit-message:
+      prefix: chore
+      include: scope
+    groups:
+      cloudflare-cli:
+        patterns:
+          - "*"

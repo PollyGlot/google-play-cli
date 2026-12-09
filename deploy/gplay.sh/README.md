@@ -35,8 +35,8 @@ deliberately **not** published (OAuth/OIDC, MCP, RFC 9727 API catalog) — are
 reasoned through in
 [ADR-0029](../../docs/adr/0029-agent-discovery-surface.md).
 
-`run_worker_first = true` in [`wrangler.toml`](wrangler.toml) is what lets the
-handler intercept `/install`, the docs/www hostnames, and Markdown negotiation
+`runWorkerFirst: true` in [`cloudflare.config.ts`](cloudflare.config.ts) is what
+lets the handler intercept `/install`, the docs/www hostnames, and Markdown negotiation
 before falling through to asset serving.
 
 ### Which installer `/install` serves
@@ -65,7 +65,7 @@ redirects (the `/docs2` lookalike included), the `/install` route's headers,
 logging and 405 branch, `Accept` q-value negotiation, Markdown twin lookup with
 304 passthrough, and the `Link`/`Vary`/security headers. The `/install` tag
 resolution and its fail-closed answers live in
-[`install.test.mjs`](install.test.mjs). No network, no wrangler:
+[`install.test.mjs`](install.test.mjs). No network, no Cloudflare CLI:
 
 ```bash
 make worker-test   # node --test on both files
@@ -80,8 +80,11 @@ The "Docs sanity" required check runs both on every PR, and
 `website/**` or `deploy/gplay.sh/**`, every published release (to refresh the
 generated CLI reference), and *workflow dispatch* trigger
 [`.github/workflows/deploy-site.yml`](../../.github/workflows/deploy-site.yml),
-which builds the gplay binary, builds the site, and runs `wrangler deploy` for
-you.
+which builds the gplay binary, builds the site, then runs `cf build` and
+`cf deploy --prebuilt` from this directory. `cf` and the wrangler it delegates
+the bundling to are pinned in [`package.json`](package.json)
+([ADR-0071](../../docs/adr/0071-cf-deploys-the-gplay-sh-worker.md)). On pull
+requests, `site.yml` runs the same build and `cf deploy --prebuilt --dry-run`.
 
 This needs one repo secret, `CLOUDFLARE_API_TOKEN`, and one repo variable,
 `CLOUDFLARE_ACCOUNT_ID`:
@@ -100,7 +103,7 @@ broader zone permissions and is therefore done **manually**, never from CI.
 
 ### Manual deploy (first-time domain binding / dispatch / debugging)
 
-The assets must exist before `wrangler deploy`, so build the site first:
+The assets must exist before `cf build`, so build the site first:
 
 ```bash
 # from the repo root
@@ -112,22 +115,30 @@ Authenticate to Cloudflare once — either an interactive login (nothing to
 store) or a scoped token in the environment:
 
 ```bash
-npx wrangler login
+npx cf auth login
 # or
 export CLOUDFLARE_API_TOKEN=…
 export CLOUDFLARE_ACCOUNT_ID=…   # needed if the token can't auto-discover it
 ```
 
-Then deploy from this directory:
+The account ID stays out of `cloudflare.config.ts` (a public file): CI reads it
+from the `CLOUDFLARE_ACCOUNT_ID` repository variable. Then build and deploy from
+this directory:
 
 ```bash
 cd deploy/gplay.sh
-npx wrangler deploy
+npm ci
+npx cf build
+npx cf deploy --prebuilt --dry-run   # bindings and upload size, no upload
+npx cf deploy --prebuilt
 ```
 
-`workers_dev = false`, so the Worker has **no public `*.workers.dev` URL** — it
+Logs: observability is on, so `npx cf observability tail --worker gplay-site`
+streams live invocations, and Workers Logs keeps them queryable in the dashboard.
+
+`workersDev: false`, so the Worker has **no public `*.workers.dev` URL** — it
 is reachable only through its custom domains. To smoke-test before binding DNS,
-temporarily set `workers_dev = true` (or toggle the Worker URL on in the
+temporarily set `workersDev: true` (or toggle the Worker URL on in the
 dashboard → Domains), test, then turn it back off:
 
 ```bash
