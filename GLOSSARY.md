@@ -58,6 +58,9 @@ _Avoid_: metadata
 **Standard track**:
 One of the four tracks Google Play provisions for every app: `internal`, `alpha`, `beta`, `production`.
 
+**Production track**:
+`production`, or a form factor's own production track, named `<form factor>:production` (`wear:production`, `automotive:production`, `tv:production`). Every production safety rule (the `draft` default, `--confirm`, `releases gate`) holds on all of them alike; a form factor's testing tracks (`wear:beta`) do not count.
+
 **Closed track**:
 A testing track created by the app owner beyond the Standard tracks, the only kind gplay can create. `tracks list` labels it `custom` in its kind column; the concept is the same.
 _Avoid_: custom track

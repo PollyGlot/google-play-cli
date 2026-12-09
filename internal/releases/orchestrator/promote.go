@@ -385,7 +385,7 @@ func buildPromoteRelease(source tracks.Release, opts PromoteOpts) tracks.Release
 		priority = opts.UpdatePriority
 	}
 	var targeting json.RawMessage
-	if opts.ToTrack == TrackProduction && state.UserFraction() > 0 {
+	if IsProductionTrack(opts.ToTrack) && state.UserFraction() > 0 {
 		targeting = source.CountryTargeting
 	}
 	return tracks.Release{

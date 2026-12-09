@@ -281,7 +281,15 @@ func buildRelease(uploaded []int, opts Opts) tracks.Release {
 	}
 }
 
-const TrackProduction = "production"
+const trackProduction = "production"
+
+func IsProductionTrack(track string) bool {
+	if track == trackProduction {
+		return true
+	}
+	formFactor, alias, ok := strings.Cut(track, ":")
+	return ok && formFactor != "" && alias == trackProduction
+}
 
 const (
 	FormatBundle           = "bundle"
