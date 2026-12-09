@@ -65,7 +65,7 @@ jobs:
       # on provenance/signature, see "Verify the install" below.
       - uses: PollyGlot/setup-gplay@v1
         with:
-          version: v2.8.0 # x-release-please-version
+          version: v2.9.0 # x-release-please-version
 
       # Verify auth before any mutating call.
       - run: gplay auth doctor --package com.example.myapp
