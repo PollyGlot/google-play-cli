@@ -166,8 +166,9 @@ func changedPlay(leaf string, calls []testkit.Call) bool {
 }
 
 type exampleWorld struct {
-	track string
-	pin   bool
+	track  string
+	pin    bool
+	vitals bool
 }
 
 var defaultWorld = exampleWorld{track: `{"track":%q,"releases":[
@@ -181,6 +182,15 @@ var exampleWorlds = map[string]exampleWorld{
 ]}`},
 	"edits commit":  {track: defaultWorld.track, pin: true},
 	"edits discard": {track: defaultWorld.track, pin: true},
+	"releases gate": {track: defaultWorld.track, vitals: true},
+}
+
+const exampleFreshness = `{"freshnessInfo":{"freshnesses":[{"aggregationPeriod":"DAILY","latestEndTime":{"year":2026,"month":12,"day":5,"timeZone":{"id":"America/Los_Angeles"}}}]}}`
+
+func exampleVitalsRows(metric string) string {
+	return `{"rows":[{"aggregationPeriod":"DAILY","startTime":{"year":2026,"month":12,"day":4,"timeZone":{"id":"America/Los_Angeles"}},` +
+		`"dimensions":[{"dimension":"versionCode","int64Value":"1042"}],` +
+		`"metrics":[{"metric":"` + metric + `","decimalValue":{"value":"0.001"}},{"metric":"distinctUsers","decimalValue":{"value":"20000"}}]}]}`
 }
 
 const exampleMembers = `{"users":[
@@ -201,6 +211,12 @@ func exampleFake(w exampleWorld) *testkit.Fake {
 			return http.StatusOK, "", true
 		case strings.Contains(c.Query, "upload_id="), strings.HasPrefix(c.Path, "/upload/"):
 			return http.StatusOK, exampleMedia, true
+		case w.vitals && c.Method == http.MethodGet && strings.HasSuffix(c.Path, "MetricSet"):
+			return http.StatusOK, exampleFreshness, true
+		case w.vitals && strings.HasSuffix(c.Path, "crashRateMetricSet:query"):
+			return http.StatusOK, exampleVitalsRows("userPerceivedCrashRate"), true
+		case w.vitals && strings.HasSuffix(c.Path, "anrRateMetricSet:query"):
+			return http.StatusOK, exampleVitalsRows("userPerceivedAnrRate"), true
 		case c.Method == http.MethodPost && strings.HasSuffix(c.Path, "/edits"):
 			return http.StatusOK, `{"id":"example-edit","expiryTimeSeconds":"1700000000"}`, true
 		case strings.HasSuffix(c.Path, ":commit") || strings.HasSuffix(c.Path, ":validate"):

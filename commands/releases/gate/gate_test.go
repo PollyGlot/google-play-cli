@@ -1,0 +1,528 @@
+package gate_test
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"strings"
+	"testing"
+
+	"golang.org/x/oauth2"
+
+	"github.com/PollyGlot/google-play-cli/commands/releases/gate"
+	"github.com/PollyGlot/google-play-cli/commands/vitals/healthcmd"
+	"github.com/PollyGlot/google-play-cli/internal/auth/serviceaccount"
+	"github.com/PollyGlot/google-play-cli/internal/config"
+	"github.com/PollyGlot/google-play-cli/internal/config/configtest"
+	"github.com/PollyGlot/google-play-cli/internal/editpin"
+	"github.com/PollyGlot/google-play-cli/internal/exit"
+	"github.com/PollyGlot/google-play-cli/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/internal/output"
+	"github.com/PollyGlot/google-play-cli/internal/testkit"
+)
+
+const (
+	pkg = "com.example.app"
+
+	freshness = `{"freshnessInfo":{"freshnesses":[` +
+		`{"aggregationPeriod":"DAILY","latestEndTime":{"year":2026,"month":12,"day":5,"timeZone":{"id":"America/Los_Angeles"}}}]}}`
+)
+
+func rolling(fraction float64) string {
+	return fmt.Sprintf(`{"track":"production","releases":[`+
+		`{"name":"1.3.0","status":"completed","versionCodes":["130"]},`+
+		`{"name":"1.4.0","status":"inProgress","userFraction":%v,"versionCodes":["140"]}]}`, fraction)
+}
+
+func rows(metric, rate, users string, codes ...string) string {
+	if len(codes) == 0 {
+		codes = []string{"140"}
+	}
+	out := make([]string, len(codes))
+	for i, code := range codes {
+		out[i] = fmt.Sprintf(`{"startTime":{"year":2026,"month":12,"day":4,"timeZone":{"id":"America/Los_Angeles"}},"aggregationPeriod":"DAILY",`+
+			`"dimensions":[{"dimension":"versionCode","int64Value":%q}],`+
+			`"metrics":[{"metric":%q,"decimalValue":{"value":%q}},{"metric":"distinctUsers","decimalValue":{"value":%q}}]}`, code, metric, rate, users)
+	}
+	return `{"rows":[` + strings.Join(out, ",") + `]}`
+}
+
+type play struct {
+	tracks []string
+	gets   int
+	crash  string
+	anr    string
+}
+
+func healthy(track string) *play {
+	return &play{
+		tracks: []string{track},
+		crash:  rows("userPerceivedCrashRate", "0.002", "12000"),
+		anr:    rows("userPerceivedAnrRate", "0.001", "12000"),
+	}
+}
+
+func degraded(track string) *play {
+	p := healthy(track)
+	p.crash = rows("userPerceivedCrashRate", "0.03", "12000")
+	return p
+}
+
+func thin(track string) *play {
+	p := healthy(track)
+	p.crash = rows("userPerceivedCrashRate", "0.002", "40")
+	return p
+}
+
+func (p *play) current() string {
+	i := min(p.gets, len(p.tracks)-1)
+	return p.tracks[i]
+}
+
+func (p *play) fake() *testkit.Fake {
+	return testkit.NewFake(func(c testkit.Call) (int, string, bool) {
+		switch {
+		case c.Method == http.MethodPost && strings.HasSuffix(c.Path, "/edits"):
+			return http.StatusOK, `{"id":"edit-1","expiryTimeSeconds":"1700000000"}`, true
+		case c.Method == http.MethodDelete && strings.Contains(c.Path, "/edits/"):
+			return http.StatusNoContent, "", true
+		case c.Method == http.MethodGet && strings.Contains(c.Path, "/tracks/"):
+			body := p.current()
+			p.gets++
+			return http.StatusOK, body, true
+		case c.Method == http.MethodPut && strings.Contains(c.Path, "/tracks/"):
+			p.tracks = []string{string(c.Body)}
+			p.gets = 0
+			return http.StatusOK, string(c.Body), true
+		case strings.HasSuffix(c.Path, ":commit"):
+			return http.StatusOK, `{"id":"edit-1"}`, true
+		case c.Method == http.MethodGet && strings.HasSuffix(c.Path, "MetricSet"):
+			return http.StatusOK, freshness, true
+		case strings.HasSuffix(c.Path, "crashRateMetricSet:query"):
+			return http.StatusOK, p.crash, true
+		case strings.HasSuffix(c.Path, "anrRateMetricSet:query"):
+			return http.StatusOK, p.anr, true
+		}
+		return 0, "", false
+	})
+}
+
+func newRC(t *testing.T, fake *testkit.Fake) (*kernel.RunContext, *bytes.Buffer) {
+	t.Helper()
+	sa, err := serviceaccount.Parse(testkit.ServiceAccountJSON(t))
+	if err != nil {
+		t.Fatalf("Parse: %v", err)
+	}
+	ctx := context.WithValue(context.Background(), oauth2.HTTPClient, &http.Client{Transport: fake})
+	var stdout bytes.Buffer
+	rc := kernel.NewForTest(ctx, kernel.Boot{Stdout: &stdout}, kernel.Inputs{Format: output.FormatJSON})
+	rc.Account = sa
+	return rc, &stdout
+}
+
+func input(steps string) gate.Input {
+	return gate.Input{
+		Health:  healthcmd.Input{Package: pkg, Track: "production", MinUsers: healthcmd.DefaultMinUsers},
+		Steps:   strings.Split(steps, ","),
+		Confirm: true,
+	}
+}
+
+type document struct {
+	DryRun   bool `json:"dryRun"`
+	Steps    []float64
+	Decision struct {
+		Action string  `json:"action"`
+		From   float64 `json:"fromUserFraction"`
+		To     float64 `json:"toUserFraction"`
+	} `json:"decision"`
+	Health struct {
+		Verdict string `json:"verdict"`
+	} `json:"health"`
+	Plan *struct {
+		Status       string  `json:"status"`
+		UserFraction float64 `json:"userFraction"`
+	} `json:"plan"`
+	Result *struct {
+		Status       string  `json:"status"`
+		UserFraction float64 `json:"userFraction"`
+	} `json:"result"`
+	Requires []string `json:"requires"`
+}
+
+func run(t *testing.T, p *play, in gate.Input) (*testkit.Fake, document, error) {
+	t.Helper()
+	fake := p.fake()
+	rc, stdout := newRC(t, fake)
+	r, err := gate.Run(rc, in)
+	if r != nil {
+		if rerr := output.Render(stdout, output.FormatJSON, r.Renderers()); rerr != nil {
+			t.Fatalf("render: %v", rerr)
+		}
+	}
+	var doc document
+	if stdout.Len() > 0 {
+		if jerr := json.Unmarshal(stdout.Bytes(), &doc); jerr != nil {
+			t.Fatalf("stdout is not the gate document (%v):\n%s", jerr, stdout.String())
+		}
+	}
+	return fake, doc, err
+}
+
+func writes(f *testkit.Fake) []string {
+	var out []string
+	for _, c := range f.Calls() {
+		if c.Method == http.MethodPut || c.Method == http.MethodPatch || strings.HasSuffix(c.Path, ":commit") {
+			out = append(out, c.Method+" "+c.Path)
+		}
+	}
+	return out
+}
+
+func committed(f *testkit.Fake) bool {
+	for _, c := range f.Calls() {
+		if c.Method == http.MethodPost && strings.HasSuffix(c.Path, ":commit") {
+			return true
+		}
+	}
+	return false
+}
+
+func trackUpdate(t *testing.T, f *testkit.Fake) map[string]any {
+	t.Helper()
+	for _, c := range f.Calls() {
+		if c.Method != http.MethodPut || !strings.Contains(c.Path, "/tracks/") {
+			continue
+		}
+		var body struct {
+			Releases []map[string]any `json:"releases"`
+		}
+		if err := json.Unmarshal(c.Body, &body); err != nil {
+			t.Fatalf("tracks.update body: %v", err)
+		}
+		for _, r := range body.Releases {
+			if codes, _ := r["versionCodes"].([]any); len(codes) == 1 && codes[0] == "140" {
+				return r
+			}
+		}
+		t.Fatalf("tracks.update carries no release 140: %s", c.Body)
+	}
+	t.Fatalf("no tracks.update sent; calls %v", f.Calls())
+	return nil
+}
+
+func assertExit(t *testing.T, err error, want int) {
+	t.Helper()
+	if got := exit.For(err); got != want {
+		t.Fatalf("exit = %d (%v), want %d", got, err, want)
+	}
+}
+
+func TestRun_healthy_advancesToTheNextStepAboveTheLiveFraction(t *testing.T) {
+	cases := []struct {
+		name string
+		live float64
+		want float64
+	}{
+		{"on a step", 0.05, 0.2},
+		{"between two steps", 0.1, 0.2},
+		{"below the first step", 0.005, 0.01},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			fake, doc, err := run(t, healthy(rolling(tc.live)), input("1,5,20,50,100"))
+			assertExit(t, err, 0)
+			rel := trackUpdate(t, fake)
+			if rel["status"] != "inProgress" || rel["userFraction"] != tc.want {
+				t.Errorf("tracks.update release = %v, want inProgress at %v", rel, tc.want)
+			}
+			if len(writes(fake)) != 2 {
+				t.Errorf("writes = %v, want one tracks.update and one commit", writes(fake))
+			}
+			if doc.Decision.Action != "advance" || doc.Decision.From != tc.live || doc.Decision.To != tc.want {
+				t.Errorf("decision = %+v, want advance %v -> %v", doc.Decision, tc.live, tc.want)
+			}
+			if doc.Result == nil || doc.Result.UserFraction != tc.want {
+				t.Errorf("result = %+v, want the write at %v", doc.Result, tc.want)
+			}
+		})
+	}
+}
+
+func TestRun_healthy_lastStepCompletesTheRollout(t *testing.T) {
+	fake, doc, err := run(t, healthy(rolling(0.5)), input("1,5,20,50,100"))
+	assertExit(t, err, 0)
+	rel := trackUpdate(t, fake)
+	if _, has := rel["userFraction"]; rel["status"] != "completed" || has {
+		t.Errorf("tracks.update release = %v, want completed with no userFraction", rel)
+	}
+	if doc.Decision.Action != "complete" || doc.Result == nil || doc.Result.Status != "completed" {
+		t.Errorf("document = %+v, want a completed result", doc)
+	}
+}
+
+func TestRun_healthy_aStepJustBelow100AdvancesWithoutCompleting(t *testing.T) {
+	fake, doc, err := run(t, healthy(rolling(0.05)), input("5,99.99999995"))
+	assertExit(t, err, 0)
+	rel := trackUpdate(t, fake)
+	if f, _ := rel["userFraction"].(float64); rel["status"] != "inProgress" || f >= 1 || f < 0.999999999 {
+		t.Errorf("tracks.update release = %v, want inProgress just below 1", rel)
+	}
+	if doc.Decision.Action != "advance" {
+		t.Errorf("decision = %+v, want advance", doc.Decision)
+	}
+}
+
+func TestRun_healthy_justBelow100_completesOnA100Step(t *testing.T) {
+	_, doc, err := run(t, healthy(rolling(0.9999999995)), input("5,100"))
+	assertExit(t, err, 0)
+	if doc.Decision.Action != "complete" {
+		t.Errorf("decision = %+v, want complete: the 100%% step stays reachable", doc.Decision)
+	}
+}
+
+func TestRun_healthyAtTheTopOfALadderBelow100_holdsAndWritesNothing(t *testing.T) {
+	for _, live := range []float64{0.5, 0.7} {
+		fake, doc, err := run(t, healthy(rolling(live)), input("1,5,20,50"))
+		assertExit(t, err, 0)
+		if w := writes(fake); len(w) != 0 {
+			t.Errorf("live %v: writes = %v, want none", live, w)
+		}
+		if doc.Decision.Action != "hold" || doc.Result != nil || doc.Plan != nil {
+			t.Errorf("live %v: document = %+v, want a hold with no transition", live, doc)
+		}
+	}
+}
+
+func TestRun_degraded_haltsKeepingTheFractionAndExits70(t *testing.T) {
+	fake, doc, err := run(t, degraded(rolling(0.2)), input("1,5,20,50,100"))
+	assertExit(t, err, 70)
+	rel := trackUpdate(t, fake)
+	if rel["status"] != "halted" || rel["userFraction"] != 0.2 {
+		t.Errorf("tracks.update release = %v, want halted at 0.2", rel)
+	}
+	if !committed(fake) {
+		t.Errorf("writes = %v, want the halt committed", writes(fake))
+	}
+	if doc.Decision.Action != "halt" || doc.Health.Verdict != "degraded" || doc.Result == nil || doc.Result.Status != "halted" {
+		t.Errorf("document = %+v, want the halt result on stdout before the exit", doc)
+	}
+}
+
+func TestRun_insufficientData_holdsWritesNothingAndExits71(t *testing.T) {
+	fake, doc, err := run(t, thin(rolling(0.05)), input("1,5,20,50,100"))
+	assertExit(t, err, 71)
+	if w := writes(fake); len(w) != 0 {
+		t.Errorf("writes = %v, want none", w)
+	}
+	if doc.Decision.Action != "hold" || doc.Health.Verdict != "insufficient_data" {
+		t.Errorf("document = %+v, want a hold on insufficient data", doc)
+	}
+}
+
+func TestRun_rerunOnTheStateItLeft_writesNothing(t *testing.T) {
+	cases := []struct {
+		name      string
+		world     *play
+		steps     string
+		firstExit int
+		rerunExit int
+	}{
+		{"advance to the top of a capped ladder", healthy(rolling(0.05)), "5,20", 0, 0},
+		{"complete", healthy(rolling(0.5)), "1,5,20,50,100", 0, 30},
+		{"halt", degraded(rolling(0.2)), "1,5,20,50,100", 70, 30},
+		{"hold on insufficient data", thin(rolling(0.05)), "1,5,20,50,100", 71, 71},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, _, err := run(t, tc.world, input(tc.steps))
+			assertExit(t, err, tc.firstExit)
+			fake, _, err := run(t, tc.world, input(tc.steps))
+			assertExit(t, err, tc.rerunExit)
+			if w := writes(fake); len(w) != 0 {
+				t.Errorf("re-run writes = %v, want none", w)
+			}
+		})
+	}
+}
+
+func TestRun_dryRun_readsAndPlansButOpensNoMutatingEdit(t *testing.T) {
+	cases := []struct {
+		name       string
+		world      *play
+		wantExit   int
+		wantAction string
+		wantStatus string
+	}{
+		{"advance", healthy(rolling(0.05)), 0, "advance", "inProgress"},
+		{"complete", healthy(rolling(0.5)), 0, "complete", "completed"},
+		{"halt", degraded(rolling(0.2)), 70, "halt", "halted"},
+		{"hold", thin(rolling(0.05)), 71, "hold", ""},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			in := input("1,5,20,50,100")
+			in.Confirm = false
+			in.DryRun = true
+			fake, doc, err := run(t, tc.world, in)
+			assertExit(t, err, tc.wantExit)
+			for _, c := range fake.Calls() {
+				if c.Method == http.MethodPut || c.Method == http.MethodPatch || strings.HasSuffix(c.Path, ":commit") {
+					t.Errorf("dry run sent %s %s", c.Method, c.Path)
+				}
+			}
+			if !doc.DryRun || doc.Decision.Action != tc.wantAction || doc.Result != nil {
+				t.Errorf("document = %+v, want a dry-run %s with no result", doc, tc.wantAction)
+			}
+			if tc.wantStatus != "" && (doc.Plan == nil || doc.Plan.Status != tc.wantStatus) {
+				t.Errorf("plan = %+v, want status %s", doc.Plan, tc.wantStatus)
+			}
+			if len(doc.Requires) != 1 || doc.Requires[0] != "confirm" {
+				t.Errorf("requires = %v, want [confirm] on production", doc.Requires)
+			}
+		})
+	}
+}
+
+func TestRun_productionWithoutConfirm_exits3BeforeAnyCall(t *testing.T) {
+	in := input("1,5,20,50,100")
+	in.Confirm = false
+	fake, _, err := run(t, healthy(rolling(0.05)), in)
+	assertExit(t, err, 3)
+	if len(fake.Calls()) != 0 || fake.TokenExchanges() != 0 {
+		t.Errorf("calls = %v, want none", fake.Calls())
+	}
+}
+
+func TestRun_otherTrack_advancesWithoutConfirm(t *testing.T) {
+	in := input("1,5,20,50,100")
+	in.Confirm = false
+	in.Health.Track = "beta"
+	fake, _, err := run(t, healthy(strings.Replace(rolling(0.05), "production", "beta", 1)), in)
+	assertExit(t, err, 0)
+	if rel := trackUpdate(t, fake); rel["userFraction"] != 0.2 {
+		t.Errorf("tracks.update release = %v, want 0.2", rel)
+	}
+}
+
+func TestRun_releaseMovedBetweenVerdictAndWrite_writesNothingAndExits60(t *testing.T) {
+	halted := strings.Replace(rolling(0.05), `"inProgress"`, `"halted"`, 1)
+	p := healthy(rolling(0.05))
+	p.tracks = []string{rolling(0.05), halted}
+	fake, _, err := run(t, p, input("1,5,20,50,100"))
+	assertExit(t, err, 60)
+	if w := writes(fake); len(w) != 0 {
+		t.Errorf("writes = %v, want none", w)
+	}
+}
+
+func TestRun_releaseChangedByHandBetweenVerdictAndWrite_writesNothingAndExits60(t *testing.T) {
+	judged := `{"track":"production","releases":[{"name":"1.4.0","status":"inProgress","userFraction":0.05,"versionCodes":["140","141"]}]}`
+	cases := []struct {
+		name   string
+		now    string
+		judged string
+	}{
+		{"fraction moved", strings.Replace(judged, "0.05", "0.1", 1), ""},
+		{"versionCodes changed", strings.Replace(judged, `"141"`, `"142"`, 1), ""},
+		{"renamed", strings.Replace(judged, `"1.4.0"`, `"1.4.1"`, 1), ""},
+		{"replaced", strings.Replace(judged, `["140","141"]`, `["150"]`, 1), ""},
+		{"unnamed then named", strings.Replace(judged, `"name":"1.4.0",`, `"name":"1.4.1",`, 1), strings.Replace(judged, `"name":"1.4.0",`, "", 1)},
+	}
+	for _, tc := range cases {
+		for _, dryRun := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/dryRun=%v", tc.name, dryRun), func(t *testing.T) {
+				before := judged
+				if tc.judged != "" {
+					before = tc.judged
+				}
+				p := healthy(before)
+				p.tracks = []string{before, tc.now}
+				p.crash = rows("userPerceivedCrashRate", "0.002", "12000", "140", "141")
+				p.anr = rows("userPerceivedAnrRate", "0.001", "12000", "140", "141")
+				in := input("1,5,20,50,100")
+				in.DryRun = dryRun
+				fake, _, err := run(t, p, in)
+				assertExit(t, err, 60)
+				if w := writes(fake); len(w) != 0 {
+					t.Errorf("writes = %v, want none", w)
+				}
+			})
+		}
+	}
+}
+
+func TestRun_pinnedEdit_isRefusedBeforeAnyCall(t *testing.T) {
+	for _, dryRun := range []bool{false, true} {
+		fake := healthy(rolling(0.05)).fake()
+		rc, _ := newRC(t, fake)
+		fsys := configtest.NewMemFS("/repo", "/home")
+		if err := editpin.Write(fsys, "/repo/.gplay", pkg, "edit-pinned"); err != nil {
+			t.Fatal(err)
+		}
+		rc.FS = fsys
+		rc.Resolved = &config.Resolved{ProjectSharedPath: "/repo/.gplay/config.json"}
+		in := input("1,5,20,50,100")
+		in.DryRun = dryRun
+		_, err := gate.Run(rc, in)
+		if got := exit.For(err); got != 60 {
+			t.Errorf("dry run %v: exit = %d (%v), want 60", dryRun, got, err)
+		}
+		if len(fake.Calls()) != 0 || fake.TokenExchanges() != 0 {
+			t.Errorf("dry run %v: calls = %v, want none", dryRun, fake.Calls())
+		}
+	}
+}
+
+func TestParseSteps_refusesALadderItCannotClimb(t *testing.T) {
+	for _, steps := range []string{"", "0,5", "5,5", "20,5", "5,101", "-1", "NaN", "Inf", "five"} {
+		in := input(steps)
+		if steps == "" {
+			in.Steps = nil
+		}
+		fake, _, err := run(t, healthy(rolling(0.05)), in)
+		if got := exit.For(err); got != 2 {
+			t.Errorf("--steps %q: exit %d (%v), want 2", steps, got, err)
+		}
+		if len(fake.Calls()) != 0 {
+			t.Errorf("--steps %q: calls %v, want none", steps, fake.Calls())
+		}
+	}
+}
+
+func TestParseSteps_acceptsPercentSignsAndFractionalPercentages(t *testing.T) {
+	l, err := gate.ParseSteps([]string{"0.5%", " 5 ", "100%"})
+	if err != nil {
+		t.Fatalf("ParseSteps: %v", err)
+	}
+	if len(l) != 3 || l[0] != 0.005 || l[1] != 0.05 || l[2] != 1 {
+		t.Errorf("ladder = %v, want [0.005 0.05 1]", l)
+	}
+}
+
+func TestRender_table_printsTheVerdictTheDecisionAndTheTransition(t *testing.T) {
+	in := input("1,5,20,50,100")
+	in.DryRun = true
+	fake := healthy(rolling(0.05)).fake()
+	rc, _ := newRC(t, fake)
+	r, err := gate.Run(rc, in)
+	if err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	var table bytes.Buffer
+	if err := output.Render(&table, output.FormatTable, r.Renderers()); err != nil {
+		t.Fatalf("render: %v", err)
+	}
+	for _, want := range []string{
+		"release 1.4.0 (versionCodes 140) at userFraction 5%: healthy",
+		"decision:   advance from 5% to 20% (healthy: the next step above the live userFraction is 20%; steps 1%, 5%, 20%, 50%, 100%), dry run: nothing written\n",
+		"target:     1.4.0 [versionCodes 140], inProgress, userFraction 0.05\n",
+		"becomes:    inProgress, userFraction 0.2\n",
+	} {
+		if !strings.Contains(table.String(), want) {
+			t.Errorf("table missing %q:\n%s", want, table.String())
+		}
+	}
+}

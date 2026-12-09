@@ -23,8 +23,8 @@ agent whether retrying can help, without parsing error messages.
 | `40` | API 5xx (upstream temporarily unhealthy) | **Yes** |
 | `50` | Network (timeout, DNS, refused) | **Yes** |
 | `60` | State conflict (open edit, rate-limited, ambiguous target, ...) | Sometimes |
-| `70` | Findings present (a read-only check command completed and reported drift; NOT an error) | No |
-| `71` | Insufficient data (a read-only check command completed but had too little data to reach a verdict; NOT an error) | No; re-run once more data is reported |
+| `70` | Findings present (a check command completed and reported drift, or `releases gate` halted a degraded release; NOT an error) | No |
+| `71` | Insufficient data (a check command completed but had too little data to reach a verdict, and wrote nothing; NOT an error) | No; re-run once more data is reported |
 <!-- END GENERATED exit-codes -->
 
 This table is generated from the catalog in the binary (`internal/exit`), the
@@ -68,8 +68,8 @@ message (see [Output formats](/docs/concepts/output-formats/)).
 | `EDIT_ALREADY_EXISTS` | `60` | No | An Edit is already open on this package; commit or delete it first |
 | `EDIT_EXPIRED` | `60` | No | The pinned Edit expired; clear its pin with `gplay edits discard`, then begin a new Edit and replay the mutation |
 | `RATE_LIMIT_EXCEEDED` | `60` | **Yes** | Rate or quota limit exceeded; back off and retry |
-| `FINDINGS_PRESENT` | `70` | No | A read-only check command completed and reported findings; not a failure |
-| `INSUFFICIENT_DATA` | `71` | No | A read-only check command completed but had too little data to reach a verdict; not a failure, re-run once more data is reported |
+| `FINDINGS_PRESENT` | `70` | No | A check command completed and reported findings (releases gate: halted a degraded release); not a failure |
+| `INSUFFICIENT_DATA` | `71` | No | A check command completed but had too little data to reach a verdict, and wrote nothing; not a failure, re-run once more data is reported |
 <!-- END GENERATED diagnostic-codes -->
 
 The Exit column is the *canonical* bucket, not a promise of equality: a few

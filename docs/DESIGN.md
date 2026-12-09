@@ -103,6 +103,7 @@ passes the same admission test:
 | `history` | `reviews history` | read the full review history from the monthly CSV reports, beyond the API's window |
 | `audit` | `apps audit` | sweep apps for consistency drift, read-only, reporting findings (exit `70`) |
 | `next` | `releases version-code next` | compute the next free versionCode from every artifact and track release (#979); `view` would claim a resource Play stores, and this value is stored nowhere |
+| `gate` | `releases gate` | judge the release in progress from its vitals, then advance it one ladder step, hold it or halt it (#982); `rollout` and `halt` each name one transition the caller picks, and `set` would claim an end state the caller declares, while the gate's depends on the data it reads ([ADR-0071](./adr/0071-releases-gate-acts-on-the-vitals-verdict.md)) |
 
 `submit` joined with the 2.0.0 renames (#597): `appstore submit` sends a hosted
 app's assembled details to Google review, immediately and irrevocably. `set`
@@ -391,6 +392,14 @@ and kept, through the same picker and supersede rule as the write. It sends no
 `tracks.update`, so it needs no `--confirm`; an ambiguous track fails as the
 live path does (exit 60). Its JSON is gplay-shaped and carries `"plan": true`.
 
+`releases gate` drives the same transitions from a vitals verdict: it judges
+the release in progress as `vitals health` does, then advances it to the next
+step of `--steps` above its live `userFraction` (a step of 100 completes it),
+halts it, or holds. It moves at most one step per run and stores nothing, so
+its schedule sets the pace. On production a live run needs `--confirm`, its
+`--dry-run` reads the track and the vitals but writes nothing, and a pinned
+Edit is refused ([ADR-0071](./adr/0071-releases-gate-acts-on-the-vitals-verdict.md)).
+
 `releases promote` sends `--to` with the promoted release alone, so it
 replaces every release already there; it reads `--to` first and names the
 replaced versionCodes on the `✓` line, and `--plan` lists those releases
@@ -532,7 +541,9 @@ Read commands show the **live, committed** state. An Edit-scoped read
 `testers list`, `metadata list`, `metadata pull`, `metadata images list`,
 `metadata images pull`, `releases expansion-files view`, `apps view`,
 `apps details view`, `apps audit`, `vitals health`) opens its own read-only
-Edit and discards it, even while an explicit Edit is pinned: after `edits begin` and
+Edit and discards it, even while an explicit Edit is pinned (`releases gate`
+is the exception: it refuses a pinned Edit with exit 60 before any call,
+`--dry-run` included, ADR-0071): after `edits begin` and
 `releases upload`, `releases list` still shows what is published, not what is
 staged. Reading the staged state is an opt-in: a read joins the pinned Edit
 only when passed `--edit`. No read takes `--edit` yet; it earns its place
@@ -1194,8 +1205,8 @@ rather than cobra's `MarkFlagRequired`, whose error would skip the command's
 own wording and, being untyped, exit `1` instead of `2`.
 
 **Exit 70 is not an error.** A check command that sweeps and reports
-(`gplay apps audit`, PRD #449, and `gplay vitals health` for a degraded
-release) exits `70` when its report carries at least one finding: every call succeeded, the document on stdout is complete, and the
+(`gplay apps audit`, PRD #449, `gplay vitals health` for a degraded
+release, and `gplay releases gate`, which also halts that release) exits `70` when its report carries at least one finding: every call succeeded, the document on stdout is complete, and the
 non-zero status exists purely so CI can gate on "clean" without parsing JSON. It
 is a distinct code precisely so an automated caller can tell *found drift* (`70`)
 from *could not look* (`10`/`11`/`30`/`40`/`50`); collapsing it into `1` would
@@ -1211,8 +1222,10 @@ API code.
 data to decide (today `gplay vitals health`, when Play reports no row for the
 release yet or too few distinct users) exits `71`, with its report on stdout
 like `70`. A gate reads it as "hold": neither advance on no evidence nor halt
-on none. Build it with `exit.InsufficientDataf(…)`
-([ADR-0070](./adr/0070-vitals-health-verdict-and-exit-71.md)).
+on none, and `gplay releases gate` writes nothing and exits `71` too. Build it
+with `exit.InsufficientDataf(…)`
+([ADR-0070](./adr/0070-vitals-health-verdict-and-exit-71.md),
+[ADR-0071](./adr/0071-releases-gate-acts-on-the-vitals-verdict.md)).
 
 **A repeated single-value flag is misuse, not last-wins.** pflag's default is to
 keep the last value silently, so `--to alpha --to production` promotes to

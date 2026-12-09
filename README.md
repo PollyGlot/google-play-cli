@@ -34,13 +34,13 @@ means free to evolve. `--help` tells you which, per command.
 > <!-- BEGIN GENERATED experimental-commands (make docs-update) -->
 > Experimental today: `apps audit`, `appstore`, `customapps`, `device-tiers`,
 > `games`, `iap`, `orders`, `recovery`, `releases artifacts`,
-> `releases expansion-files`, `releases generated`, `releases lifecycle`,
-> `releases sharing`, `releases system-apks`, `releases version-code`,
-> `reports`, `reviews history`, `schema`, `signing`, `subscriptions`,
-> `vitals health`, `vitals releases`. Every other command is frozen, across
-> `apps`, `auth`, `compliance`, `edits`, `exit-codes`, `init`, `install-skills`,
-> `metadata`, `releases`, `reviews`, `team`, `testers`, `tracks`, `version`,
-> `vitals`.
+> `releases expansion-files`, `releases gate`, `releases generated`,
+> `releases lifecycle`, `releases sharing`, `releases system-apks`,
+> `releases version-code`, `reports`, `reviews history`, `schema`, `signing`,
+> `subscriptions`, `vitals health`, `vitals releases`. Every other command is
+> frozen, across `apps`, `auth`, `compliance`, `edits`, `exit-codes`, `init`,
+> `install-skills`, `metadata`, `releases`, `reviews`, `team`, `testers`,
+> `tracks`, `version`, `vitals`.
 > <!-- END GENERATED experimental-commands -->
 >
 > **`--help` is the source of truth**: the label is on the command itself.

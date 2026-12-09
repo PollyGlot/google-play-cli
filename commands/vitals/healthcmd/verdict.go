@@ -159,7 +159,7 @@ func overall(readings []Reading) Verdict {
 	return verdict
 }
 
-func outcome(rep Report) error {
+func Outcome(rep Report) error {
 	switch rep.Verdict {
 	case Degraded:
 		return exit.Findingsf("vitals health: release %s on track %s is degraded: %s", releaseLabel(rep.Release), rep.Track, summarize(rep.Metrics, Degraded))
