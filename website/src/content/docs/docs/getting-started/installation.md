@@ -101,10 +101,20 @@ truth for what your installed version supports.
 
 ## In CI
 
-In a CI pipeline, the install script is usually the fastest option:
+On GitHub Actions, [`PollyGlot/setup-gplay`](https://github.com/PollyGlot/setup-gplay)
+installs gplay on Linux, macOS and Windows runners, checks the archive against
+the release's `checksums.txt` and caches it between runs:
 
 ```yaml
-- run: curl -fsSL https://gplay.sh/install | sh
+- uses: PollyGlot/setup-gplay@v1
+  with:
+    version: v2.8.0 # x-release-please-version
+```
+
+On any other CI, use the install script, pinned with `GPLAY_VERSION`:
+
+```sh
+curl -fsSL https://gplay.sh/install | GPLAY_VERSION=v2.8.0 sh # x-release-please-version
 ```
 
 See the [CI/CD guide](/docs/guides/ci-cd/) for a complete GitHub Actions
