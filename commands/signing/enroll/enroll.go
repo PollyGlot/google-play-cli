@@ -21,8 +21,8 @@ type Input struct {
 }
 
 func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
-	if in.KmsKey == "" {
-		return nil, exit.Usagef("missing --kms-key: pass the Cloud KMS crypto key VERSION resource (projects/*/locations/*/keyRings/*/cryptoKeys/*/cryptoKeyVersions/*)")
+	if err := signingcmd.CheckKmsKey(in.KmsKey, "the signing key"); err != nil {
+		return nil, err
 	}
 	if in.NewApp && in.KmsCert == "" {
 		return nil, exit.Usagef("--new-app requires --kms-cert <file.pem>: enrolling a new app registers the certificate of the KMS key at the same time")

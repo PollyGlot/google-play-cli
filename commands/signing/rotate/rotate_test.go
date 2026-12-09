@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -91,7 +92,7 @@ func validInput(t *testing.T) rotatecmd.Input {
 	dir := t.TempDir()
 	return rotatecmd.Input{
 		Package: "com.example.app",
-		KmsKey:  "projects/p/cryptoKeyVersions/2",
+		KmsKey:  "projects/p/locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/2",
 		KmsCert: writeFile(t, dir, "new.pem", certPEM(t)),
 		Lineage: writeFile(t, dir, "lineage.bin", lineageBin),
 		Reason:  "routine-key-upgrade",
@@ -251,6 +252,59 @@ func TestRun_missingOrInvalidFlags_areUsageErrors(t *testing.T) {
 			}
 			if len(r.calls) != 0 {
 				t.Errorf("a client-side error must not reach the network; calls=%v", r.calls)
+			}
+		})
+	}
+}
+
+func TestRun_invalidKmsKey_exit2_noNetwork(t *testing.T) {
+	const valid = "projects/p/locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/2"
+	for _, key := range []string{
+		"invalid",
+		"projects/p/cryptoKeyVersions/2",
+		valid + " ",
+		valid + "\n",
+		"projects/p/locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/one",
+		"projects/p/locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/0",
+		"projects/*/locations/*/keyRings/*/cryptoKeys/*/cryptoKeyVersions/*",
+		"projects/p/locations/global/keyRings/r/cryptoKeys/k?x=1/cryptoKeyVersions/1",
+		"projects/p/locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/1?x=1",
+		"projects/p\u00a0/locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/1",
+		"projects/../locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/1",
+		"projects/p/locations/global/keyRings/bad!ring/cryptoKeys/k/cryptoKeyVersions/1",
+	} {
+		for _, dryRun := range []bool{true, false} {
+			t.Run(fmt.Sprintf("%q dryRun=%v", key, dryRun), func(t *testing.T) {
+				r := &rt{}
+				in := validInput(t)
+				in.KmsKey, in.DryRun, in.Confirm = key, dryRun, !dryRun
+				_, err := rotatecmd.Run(newRC(t, testkit.RoundTripFunc(r.serve), output.FormatJSON), in)
+				if got := exitCode(t, err); got != 2 {
+					t.Errorf("exit = %d, want 2; err=%v", got, err)
+				}
+				if !strings.Contains(err.Error(), "projects/*/locations/*/keyRings/*/cryptoKeys/*/cryptoKeyVersions/*") {
+					t.Errorf("error must name the expected shape: %v", err)
+				}
+				if len(r.calls) != 0 {
+					t.Errorf("must not reach the network; calls=%v", r.calls)
+				}
+			})
+		}
+	}
+}
+
+func TestRun_validKmsKey_acceptedInDryRun(t *testing.T) {
+	for _, key := range []string{
+		"projects/example.com:proj/locations/us-east1/keyRings/r/cryptoKeys/k/cryptoKeyVersions/12",
+		"projects/my-project-123/locations/europe-west1/keyRings/Ring_1-a/cryptoKeys/Key-2_b/cryptoKeyVersions/1",
+		"projects/123456789012/locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/3",
+	} {
+		t.Run(key, func(t *testing.T) {
+			r := &rt{}
+			in := validInput(t)
+			in.KmsKey, in.DryRun, in.Confirm = key, true, false
+			if _, err := rotatecmd.Run(newRC(t, testkit.RoundTripFunc(r.serve), output.FormatJSON), in); err != nil {
+				t.Errorf("Run: %v", err)
 			}
 		})
 	}
