@@ -34,8 +34,9 @@ which installed whatever wrangler release it defaulted to.
 - **Build once, deploy the build.** `deploy-site.yml` runs `cf build` without
   the token, then `cf deploy --prebuilt` with `CLOUDFLARE_API_TOKEN` and
   `CLOUDFLARE_ACCOUNT_ID` in that step only. `site.yml` runs `cf build` and
-  `cf deploy --prebuilt --dry-run` on pull requests, so a broken config fails
-  before it reaches `main`.
+  `cf deploy --prebuilt --dry-run` on pull requests touching `deploy/**`, so a
+  broken config shows up on the pull request. `site.yml` is not a required
+  check, so `scripts/merge-pr.sh` does not wait for it.
 - **`cf` 1.0.0 is pinned the day after its release**, against the week of
   cooldown the npm dependencies of the deploy job otherwise get. The migration
   is the reason; Dependabot applies the cooldown to every later bump.
@@ -46,6 +47,7 @@ which installed whatever wrangler release it defaulted to.
   `wrangler deploy --dry-run` on the old config and `cf build` produce a
   byte-identical `worker.js` and the same 679 asset files, and
   `cf deploy --prebuilt --dry-run` reports the same single `ASSETS` binding.
-- Two npm installs in the deploy job, both without install scripts.
+- Two npm installs in the deploy job: the site's runs its install scripts as
+  before, the Cloudflare CLI's runs with `--ignore-scripts`.
 - Dropping wrangler entirely is a separate change: it needs `cf` to bundle a
   plain Worker on its own, or the Vite plugin.
