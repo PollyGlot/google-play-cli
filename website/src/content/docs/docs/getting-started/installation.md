@@ -108,13 +108,13 @@ the release's `checksums.txt` and caches it between runs:
 ```yaml
 - uses: PollyGlot/setup-gplay@v1
   with:
-    version: v2.8.0 # x-release-please-version
+    version: v2.9.0 # x-release-please-version
 ```
 
 On any other CI, use the install script, pinned with `GPLAY_VERSION`:
 
 ```sh
-curl -fsSL https://gplay.sh/install | GPLAY_VERSION=v2.8.0 sh # x-release-please-version
+curl -fsSL https://gplay.sh/install | GPLAY_VERSION=v2.9.0 sh # x-release-please-version
 ```
 
 See the [CI/CD guide](/docs/guides/ci-cd/) for a complete GitHub Actions
