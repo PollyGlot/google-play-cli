@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"errors"
+	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -24,6 +25,8 @@ import (
 )
 
 const enrollBody = `{"signingCertificate":{"certificateHashMd5":"AA:BB","certificateHashSha1":"CC:DD","certificateHashSha256":"EE:FF"},"uploadCertificate":{"certificateHashSha256":"11:22"}}`
+
+const kmsKey = "projects/p/locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/1"
 
 type rt struct {
 	mu     sync.Mutex
@@ -108,10 +111,69 @@ func render(t *testing.T, r output.Renderable, format output.Format) string {
 	return buf.String()
 }
 
+func TestRun_invalidKmsKey_exit2_noNetwork(t *testing.T) {
+	for _, key := range []string{
+		"invalid",
+		"projects/p/cryptoKeyVersions/1",
+		"projects/p/locations/global/keyRings/r/cryptoKeys/k",
+		"projects/p/locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/",
+		"projects//locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/1",
+		"/projects/p/locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/1",
+		kmsKey + "/extra",
+		" " + kmsKey,
+		kmsKey + " ",
+		kmsKey + "\n",
+		"projects/p/locations/global/keyRings/r r/cryptoKeys/k/cryptoKeyVersions/1",
+		"projects/p/locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/one",
+		"projects/p/locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/0",
+		"projects/p/locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/01",
+		"projects/*/locations/*/keyRings/*/cryptoKeys/*/cryptoKeyVersions/*",
+		"projects/*/locations/*/keyRings/*/cryptoKeys/*/cryptoKeyVersions/1",
+		"projects/p/locations/global/keyRings/r/cryptoKeys/k?x=1/cryptoKeyVersions/1",
+		"projects/p/locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/1?x=1",
+		"projects/p\u00a0/locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/1",
+		"projects/../locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/1",
+		"projects/p/locations/global/keyRings/bad!ring/cryptoKeys/k/cryptoKeyVersions/1",
+	} {
+		for _, dryRun := range []bool{true, false} {
+			t.Run(fmt.Sprintf("%q dryRun=%v", key, dryRun), func(t *testing.T) {
+				r := &rt{}
+				rc, _ := newRC(t, testkit.RoundTripFunc(r.serve), output.FormatJSON)
+				_, err := enrollcmd.Run(rc, enrollcmd.Input{Package: "com.example.app", KmsKey: key, Confirm: !dryRun, DryRun: dryRun})
+				if got := exitCode(t, err); got != 2 {
+					t.Errorf("exit = %d, want 2; err=%v", got, err)
+				}
+				if !strings.Contains(err.Error(), "projects/*/locations/*/keyRings/*/cryptoKeys/*/cryptoKeyVersions/*") {
+					t.Errorf("error must name the expected shape: %v", err)
+				}
+				if len(r.calls) != 0 {
+					t.Errorf("must not reach the network; calls=%v", r.calls)
+				}
+			})
+		}
+	}
+}
+
+func TestRun_validKmsKey_acceptedInDryRun(t *testing.T) {
+	for _, key := range []string{
+		"projects/example.com:proj/locations/us-east1/keyRings/r/cryptoKeys/k/cryptoKeyVersions/12",
+		"projects/my-project-123/locations/europe-west1/keyRings/Ring_1-a/cryptoKeys/Key-2_b/cryptoKeyVersions/1",
+		"projects/123456789012/locations/global/keyRings/r/cryptoKeys/k/cryptoKeyVersions/3",
+	} {
+		t.Run(key, func(t *testing.T) {
+			r := &rt{}
+			rc, _ := newRC(t, testkit.RoundTripFunc(r.serve), output.FormatJSON)
+			if _, err := enrollcmd.Run(rc, enrollcmd.Input{Package: "com.example.app", KmsKey: key, DryRun: true}); err != nil {
+				t.Errorf("Run: %v", err)
+			}
+		})
+	}
+}
+
 func TestRun_missingConfirm_exit3_noNetwork(t *testing.T) {
 	r := &rt{}
 	rc, _ := newRC(t, testkit.RoundTripFunc(r.serve), output.FormatJSON)
-	_, err := enrollcmd.Run(rc, enrollcmd.Input{Package: "com.example.app", KmsKey: "projects/p/cryptoKeyVersions/1"})
+	_, err := enrollcmd.Run(rc, enrollcmd.Input{Package: "com.example.app", KmsKey: kmsKey})
 	if got := exitCode(t, err); got != 3 {
 		t.Errorf("exit = %d, want 3", got)
 	}
@@ -126,7 +188,7 @@ func TestRun_missingConfirm_exit3_noNetwork(t *testing.T) {
 func TestRun_dryRun_previewsWithoutHTTP(t *testing.T) {
 	r := &rt{}
 	rc, _ := newRC(t, testkit.RoundTripFunc(r.serve), output.FormatJSON)
-	got, err := enrollcmd.Run(rc, enrollcmd.Input{Package: "com.example.app", KmsKey: "k", DryRun: true})
+	got, err := enrollcmd.Run(rc, enrollcmd.Input{Package: "com.example.app", KmsKey: kmsKey, DryRun: true})
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
@@ -144,7 +206,7 @@ func TestRun_dryRun_previewsWithoutHTTP(t *testing.T) {
 func TestRun_existingApp_postsEnrollExistingApp(t *testing.T) {
 	r := &rt{}
 	rc, _ := newRC(t, testkit.RoundTripFunc(r.serve), output.FormatJSON)
-	got, err := enrollcmd.Run(rc, enrollcmd.Input{Package: "com.example.app", KmsKey: "projects/p/cryptoKeyVersions/1", Confirm: true})
+	got, err := enrollcmd.Run(rc, enrollcmd.Input{Package: "com.example.app", KmsKey: kmsKey, Confirm: true})
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
@@ -166,7 +228,7 @@ func TestRun_existingApp_postsEnrollExistingApp(t *testing.T) {
 		t.Fatalf("missing enrollExistingApp: %s", r.body)
 	}
 	key, _ := existing["cloudKmsKey"].(map[string]any)
-	if key["cryptoKeyVersionResource"] != "projects/p/cryptoKeyVersions/1" {
+	if key["cryptoKeyVersionResource"] != kmsKey {
 		t.Errorf("cloudKmsKey = %v, want the --kms-key resource", existing["cloudKmsKey"])
 	}
 	if out := render(t, got, output.FormatJSON); strings.TrimSpace(out) != enrollBody {
@@ -180,7 +242,7 @@ func TestRun_newApp_postsEnrollNewApp_base64Cert(t *testing.T) {
 	certPath := writeFile(t, "kms.pem", certPEM(t))
 	uploadPath := writeFile(t, "upload.pem", certPEM(t)+certPEM(t))
 	_, err := enrollcmd.Run(rc, enrollcmd.Input{
-		Package: "com.example.app", KmsKey: "k", NewApp: true,
+		Package: "com.example.app", KmsKey: kmsKey, NewApp: true,
 		KmsCert: certPath, UploadCert: uploadPath, Confirm: true,
 	})
 	if err != nil {
@@ -220,8 +282,8 @@ func TestRun_flagCombinations_areUsageErrors(t *testing.T) {
 		in   enrollcmd.Input
 		want string
 	}{
-		{"new-app without cert", enrollcmd.Input{Package: "p", KmsKey: "k", NewApp: true, Confirm: true}, "--kms-cert"},
-		{"cert without new-app", enrollcmd.Input{Package: "p", KmsKey: "k", KmsCert: certPath, Confirm: true}, "--new-app"},
+		{"new-app without cert", enrollcmd.Input{Package: "p", KmsKey: kmsKey, NewApp: true, Confirm: true}, "--kms-cert"},
+		{"cert without new-app", enrollcmd.Input{Package: "p", KmsKey: kmsKey, KmsCert: certPath, Confirm: true}, "--new-app"},
 		{"no kms key", enrollcmd.Input{Package: "p", Confirm: true}, "--kms-key"},
 	}
 	for _, tc := range cases {
@@ -246,7 +308,7 @@ func TestRun_nonPEMCert_isUsageError(t *testing.T) {
 	r := &rt{}
 	rc, _ := newRC(t, testkit.RoundTripFunc(r.serve), output.FormatJSON)
 	bad := writeFile(t, "cert.der", "not a pem file")
-	_, err := enrollcmd.Run(rc, enrollcmd.Input{Package: "p", KmsKey: "k", NewApp: true, KmsCert: bad, Confirm: true})
+	_, err := enrollcmd.Run(rc, enrollcmd.Input{Package: "p", KmsKey: kmsKey, NewApp: true, KmsCert: bad, Confirm: true})
 	if got := exitCode(t, err); got != 2 {
 		t.Errorf("exit = %d, want 2 (%v)", got, err)
 	}
@@ -264,7 +326,7 @@ func TestRun_privateKeyOrServiceAccountAsCert_refusedEvenInDryRun(t *testing.T) 
 		t.Run(name, func(t *testing.T) {
 			r := &rt{}
 			rc, _ := newRC(t, testkit.RoundTripFunc(r.serve), output.FormatJSON)
-			_, err := enrollcmd.Run(rc, enrollcmd.Input{Package: "p", KmsKey: "k", UploadCert: writeFile(t, name, content), DryRun: true})
+			_, err := enrollcmd.Run(rc, enrollcmd.Input{Package: "p", KmsKey: kmsKey, UploadCert: writeFile(t, name, content), DryRun: true})
 			if got := exitCode(t, err); got != 2 {
 				t.Errorf("exit = %d, want 2 (%v)", got, err)
 			}
@@ -278,7 +340,7 @@ func TestRun_privateKeyOrServiceAccountAsCert_refusedEvenInDryRun(t *testing.T) 
 func TestRun_tablePrintsCertificateHashes(t *testing.T) {
 	r := &rt{}
 	rc, _ := newRC(t, testkit.RoundTripFunc(r.serve), output.FormatTable)
-	got, err := enrollcmd.Run(rc, enrollcmd.Input{Package: "com.example.app", KmsKey: "k", Confirm: true})
+	got, err := enrollcmd.Run(rc, enrollcmd.Input{Package: "com.example.app", KmsKey: kmsKey, Confirm: true})
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}
@@ -293,7 +355,7 @@ func TestRun_tablePrintsCertificateHashes(t *testing.T) {
 func TestRun_noUploadCertificate_omitsTheRow(t *testing.T) {
 	r := &rt{resp: `{"signingCertificate":{"certificateHashSha256":"EE:FF"}}`}
 	rc, _ := newRC(t, testkit.RoundTripFunc(r.serve), output.FormatTable)
-	got, err := enrollcmd.Run(rc, enrollcmd.Input{Package: "com.example.app", KmsKey: "k", Confirm: true})
+	got, err := enrollcmd.Run(rc, enrollcmd.Input{Package: "com.example.app", KmsKey: kmsKey, Confirm: true})
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}

@@ -80,6 +80,13 @@ brew install PollyGlot/tap/gplay
 curl -fsSL https://gplay.sh/install | sh
 ```
 
+On GitHub Actions, [`PollyGlot/setup-gplay`](https://github.com/PollyGlot/setup-gplay)
+installs a checksum-verified, cached gplay on Linux, macOS and Windows runners:
+
+```yaml
+- uses: PollyGlot/setup-gplay@v1
+```
+
 The install script verifies the archive's SHA-256 against the release
 `checksums.txt` and **fails closed**: a missing, ambiguous, or mismatched
 checksum aborts the install before anything is written, and so does a host with

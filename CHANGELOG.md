@@ -5,6 +5,20 @@ All notable changes to `gplay` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.9.0](https://github.com/PollyGlot/google-play-cli/compare/v2.8.0...v2.9.0) (2026-12-09)
+
+
+### Features
+
+* **releases:** advance, hold or halt a staged rollout from its vitals verdict ([#1002](https://github.com/PollyGlot/google-play-cli/issues/1002)) ([8ea820e](https://github.com/PollyGlot/google-play-cli/commit/8ea820e6b6e386dfb7e30effe48b2ac684c56b20))
+* **vitals:** judge the release in rollout from its crash and ANR rates ([#998](https://github.com/PollyGlot/google-play-cli/issues/998)) ([35f0464](https://github.com/PollyGlot/google-play-cli/commit/35f046490342bada1745bac37d8b1108674ebc6f))
+
+
+### Bug Fixes
+
+* **releases:** treat form-factor production tracks like production ([#1007](https://github.com/PollyGlot/google-play-cli/issues/1007)) ([ed0720b](https://github.com/PollyGlot/google-play-cli/commit/ed0720b459c03a9f581ecdde4ba6600864b16ac9))
+* stop trusting --dest, device tier bodies and --kms-key before checking them ([#1008](https://github.com/PollyGlot/google-play-cli/issues/1008)) ([cc16a7c](https://github.com/PollyGlot/google-play-cli/commit/cc16a7c87c423b7b361392f4fabf08a80d63207c))
+
 ## [2.8.0](https://github.com/PollyGlot/google-play-cli/compare/v2.7.0...v2.8.0) (2026-12-06)
 
 

@@ -23,8 +23,8 @@ type Input struct {
 }
 
 func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
-	if in.KmsKey == "" {
-		return nil, exit.Usagef("missing --kms-key: pass the Cloud KMS crypto key VERSION resource of the NEW signing key")
+	if err := signingcmd.CheckKmsKey(in.KmsKey, "the NEW signing key"); err != nil {
+		return nil, err
 	}
 	if in.KmsCert == "" {
 		return nil, exit.Usagef("missing --kms-cert <file.pem>: the new key's certificate travels with the key")

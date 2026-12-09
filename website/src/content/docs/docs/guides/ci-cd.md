@@ -60,10 +60,12 @@ jobs:
           java-version: '17'
       - run: ./gradlew bundleRelease
 
-      # Install gplay (the script verifies the archive checksum and fails
-      # closed). To also gate on provenance/signature, see "Verify the install"
-      # below.
-      - run: curl -fsSL https://gplay.sh/install | sh
+      # Install gplay: the action checks the archive against the release's
+      # checksums.txt, fails closed, and caches it between runs. To also gate
+      # on provenance/signature, see "Verify the install" below.
+      - uses: PollyGlot/setup-gplay@v1
+        with:
+          version: v2.9.0 # x-release-please-version
 
       # Verify auth before any mutating call.
       - run: gplay auth doctor --package com.example.myapp
@@ -87,7 +89,9 @@ See [output formats](/docs/concepts/output-formats/).
 Each example below does what the GitHub Actions job does: expose the key as
 `GPLAY_SERVICE_ACCOUNT`, check it with `gplay auth doctor`, then upload the AAB
 to the `internal` track. Two things change from one provider to the next:
-where the secret lives, and how `gplay` lands on the runner.
+where the secret lives, and how `gplay` lands on the runner. On GitHub Actions,
+[`PollyGlot/setup-gplay`](https://github.com/PollyGlot/setup-gplay) installs it
+on Linux, macOS and Windows runners; elsewhere:
 
 - **The [container image](/docs/getting-started/installation/#container-image)**
   (`ghcr.io/pollyglot/gplay`) fits wherever a step can call `docker run` (the
@@ -134,7 +138,7 @@ publish-internal:
     - if: $CI_COMMIT_TAG
   script:
     - apk add --no-cache curl
-    - curl -fsSL https://gplay.sh/install | GPLAY_VERSION=v2.8.0 GPLAY_INSTALL_DIR=/usr/local/bin sh # x-release-please-version
+    - curl -fsSL https://gplay.sh/install | GPLAY_VERSION=v2.9.0 GPLAY_INSTALL_DIR=/usr/local/bin sh # x-release-please-version
     - gplay auth doctor --package com.example.myapp
     - gplay releases upload app/build/outputs/bundle/release/app-release.aab --package com.example.myapp --track internal
 ```
@@ -165,7 +169,7 @@ workflows:
             - content: |-
                 #!/usr/bin/env bash
                 set -euo pipefail
-                curl -fsSL https://gplay.sh/install | GPLAY_VERSION=v2.8.0 sh # x-release-please-version
+                curl -fsSL https://gplay.sh/install | GPLAY_VERSION=v2.9.0 sh # x-release-please-version
                 export PATH="$HOME/.local/bin:$PATH"
                 gplay auth doctor --package com.example.myapp
                 gplay releases upload "$BITRISE_AAB_PATH" --package com.example.myapp --track internal
@@ -199,7 +203,7 @@ jobs:
     machine:
       image: ubuntu-2404:current
     environment:
-      GPLAY_IMAGE: ghcr.io/pollyglot/gplay:v2.8.0 # x-release-please-version
+      GPLAY_IMAGE: ghcr.io/pollyglot/gplay:v2.9.0 # x-release-please-version
     steps:
       - attach_workspace:
           at: .
@@ -232,7 +236,7 @@ single quotes so the shell, not Groovy, expands the variables.
 pipeline {
   agent any
   environment {
-    GPLAY_VERSION = 'v2.8.0' // x-release-please-version
+    GPLAY_VERSION = 'v2.9.0' // x-release-please-version
   }
   stages {
     stage('Build') {
@@ -385,7 +389,7 @@ archive and verify it before running anything:
       - name: Install and verify gplay
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: v2.8.0 # x-release-please-version
+          VERSION: v2.9.0 # x-release-please-version
         run: |
           set -euo pipefail
           base="https://github.com/PollyGlot/google-play-cli/releases/download/$VERSION"

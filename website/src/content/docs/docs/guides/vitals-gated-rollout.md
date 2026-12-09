@@ -76,7 +76,7 @@ jobs:
     env:
       GPLAY_SERVICE_ACCOUNT: ${{ secrets.GPLAY_SERVICE_ACCOUNT }}
     steps:
-      - run: curl -fsSL https://gplay.sh/install | sh
+      - uses: PollyGlot/setup-gplay@v1
 
       - name: Advance, hold or halt the production rollout
         run: |
