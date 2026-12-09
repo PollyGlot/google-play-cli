@@ -7,10 +7,13 @@
       "release-type": "simple",
       "package-name": "gplay",
       "include-component-in-tag": false,
+      "draft": true,
+      "force-tag-creation": true,
       "changelog-path": "CHANGELOG.md",
       "extra-files": [
         "docs/CI_CD.md",
-        "website/src/content/docs/docs/guides/ci-cd.md"
+        "website/src/content/docs/docs/guides/ci-cd.md",
+        "website/src/content/docs/docs/getting-started/installation.md"
       ]
     }
   }
