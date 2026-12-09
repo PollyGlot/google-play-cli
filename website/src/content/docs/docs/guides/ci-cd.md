@@ -60,10 +60,12 @@ jobs:
           java-version: '17'
       - run: ./gradlew bundleRelease
 
-      # Install gplay (the script verifies the archive checksum and fails
-      # closed). To also gate on provenance/signature, see "Verify the install"
-      # below.
-      - run: curl -fsSL https://gplay.sh/install | sh
+      # Install gplay: the action checks the archive against the release's
+      # checksums.txt, fails closed, and caches it between runs. To also gate
+      # on provenance/signature, see "Verify the install" below.
+      - uses: PollyGlot/setup-gplay@v1
+        with:
+          version: v2.8.0 # x-release-please-version
 
       # Verify auth before any mutating call.
       - run: gplay auth doctor --package com.example.myapp
@@ -87,7 +89,9 @@ See [output formats](/docs/concepts/output-formats/).
 Each example below does what the GitHub Actions job does: expose the key as
 `GPLAY_SERVICE_ACCOUNT`, check it with `gplay auth doctor`, then upload the AAB
 to the `internal` track. Two things change from one provider to the next:
-where the secret lives, and how `gplay` lands on the runner.
+where the secret lives, and how `gplay` lands on the runner. On GitHub Actions,
+[`PollyGlot/setup-gplay`](https://github.com/PollyGlot/setup-gplay) installs it
+on Linux, macOS and Windows runners; elsewhere:
 
 - **The [container image](/docs/getting-started/installation/#container-image)**
   (`ghcr.io/pollyglot/gplay`) fits wherever a step can call `docker run` (the
