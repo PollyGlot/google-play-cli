@@ -185,7 +185,7 @@ jobs:
   # step a) with T3_WEBHOOK_SECRET; its URL is the secret
   # T3_RELEASE_ANNOUNCE_WEBHOOK_URL. Its prompt reads {{body.event}},
   # {{body.action}} and {{body.release.*}}. An absent secret skips the call
-  # with a notice, never fails the release. A workflow_dispatch replay fires
+  # with a notice, never fails the release. Re-run this failed job to fire it
   # again; the agent reuses an existing Typefully draft for the tag.
   announce:
     name: Hand the release to the announce agent
@@ -226,7 +226,7 @@ jobs:
             | WEBHOOK_URL="$T3_URL" SIGNING_SECRET="$T3_SECRET" \
               .github/scripts/fire-t3-task.sh /tmp/announce-response.txt)
           if [ "${code:0:1}" != "2" ]; then
-            echo "::error::The announce task answered HTTP $code; replay with a workflow_dispatch of this workflow once fixed."
+            echo "::error::The announce task answered HTTP $code; re-run this failed job once fixed."
             exit 1
           fi
           echo "Announce task fired for $tag (HTTP $code)."

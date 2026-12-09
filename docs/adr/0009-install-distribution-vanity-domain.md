@@ -94,8 +94,9 @@ Deployment was originally automated via `deploy-worker.yml`, gated on
 `push: main` **path-filtered to `deploy/gplay.sh/**`**. The trigger is the *path*,
 not the *kind of merge*: the workflow stayed dormant on the vast majority of PRs and
 fired only on the rare Worker-code change. (Since [ADR-0025](./0025-website-served-from-install-worker.md)
-this is `deploy-site.yml`, which additionally fires on `website/**` and on
-published releases because the Worker now carries the site assets too.)
+this is `deploy-site.yml`, which additionally fires on `website/**` because the
+Worker now carries the site assets too; the release commit touches `website/`, so
+each release redeploys it.)
 
 ### Why automate something that runs twice a year
 

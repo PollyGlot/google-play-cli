@@ -125,10 +125,12 @@ release:
   github:
     owner: PollyGlot
     name: google-play-cli
-  # release-please creates the GitHub Release (with its changelog body) before
-  # GoReleaser runs. keep-existing means we attach artifacts without clobbering
-  # that body. The header below only applies on the manual `git tag` path.
+  # release-please creates a draft Release (changelog body, tag) before GoReleaser
+  # runs; GoReleaser fills that draft without clobbering its body, then publishes
+  # it. The header below only applies on the manual `git tag` path.
   mode: keep-existing
+  use_existing_draft: true
+  replace_existing_artifacts: true
   draft: false
   prerelease: auto
   name_template: "v{{.Version}}"

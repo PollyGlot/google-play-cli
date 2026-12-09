@@ -23,6 +23,8 @@ accepted
 
 amended (2026-11-20): implementation decisions moved from code comments
 
+amended (2026-12-09): the release stays a draft until its artifacts are attached (#1022)
+
 ## Why
 
 1. **Separation of concerns, not redundancy.** release-please answers "what's
@@ -126,6 +128,27 @@ Conventional Commit subjects — which is why [CONTRIBUTING.md](../../CONTRIBUTI
 asks for them.
 
 ## Implementation notes
+
+- **The release is published only once its artifacts are attached (#1022).**
+  release-please used to publish the release, marked latest, as soon as the
+  release PR merged; GoReleaser then took minutes to upload the archives, and
+  every installer resolving `latest` (`gplay.sh/install`, `setup-gplay`) failed
+  in that window (seen on v2.9.0). release-please now creates the release as a
+  draft with its tag (`draft` and `force-tag-creation` in
+  `release-please-config.json`), and GoReleaser fills that draft
+  (`release.use_existing_draft`, found by its `v<version>` name) and publishes
+  it last (`release.draft: false`). The jobs that read the release by tag
+  (contributors, announce) already `needs:` GoReleaser, so they see it
+  published. GoReleaser publishes with `GITHUB_TOKEN`, whose events start no
+  workflow, so `deploy-site.yml` no longer listens to `release: published`: the
+  release commit touches `website/` (release-please `extra-files`) and deploys
+  through its CI run. Cost: with `use_existing_draft`, GoReleaser looks only
+  for a draft, so a `workflow_dispatch` replay on a release that is already
+  published fails with "already exists" instead of updating it; re-run the
+  failed job instead, or turn the release back into a draft first.
+  `release.replace_existing_artifacts` lets that replay, and a re-run after a
+  partial upload, overwrite the assets the draft already holds instead of
+  failing on a duplicate.
 
 - **A job that calls a local reusable workflow grants at least what the
   called jobs request.** GitHub rejects an under-granting call at startup

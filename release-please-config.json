@@ -7,6 +7,8 @@
       "release-type": "simple",
       "package-name": "gplay",
       "include-component-in-tag": false,
+      "draft": true,
+      "force-tag-creation": true,
       "changelog-path": "CHANGELOG.md",
       "extra-files": [
         "docs/CI_CD.md",
