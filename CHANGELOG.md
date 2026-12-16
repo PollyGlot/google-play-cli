@@ -5,6 +5,13 @@ All notable changes to `gplay` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.9.1](https://github.com/PollyGlot/google-play-cli/compare/v2.9.0...v2.9.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* **build:** build on Go 1.27.5 to clear four stdlib vulnerabilities flagged by govulncheck ([#1027](https://github.com/PollyGlot/google-play-cli/issues/1027)) ([ca082fd](https://github.com/PollyGlot/google-play-cli/commit/ca082fd9fe89b233728f013df5d22c980e16ce31))
+
 ## [2.9.0](https://github.com/PollyGlot/google-play-cli/compare/v2.8.0...v2.9.0) (2026-12-09)
 
 
