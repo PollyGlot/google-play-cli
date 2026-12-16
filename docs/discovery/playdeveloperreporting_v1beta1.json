@@ -1118,7 +1118,7 @@
       }
     }
   },
-  "revision": "20261210",
+  "revision": "20261214",
   "rootUrl": "https://playdeveloperreporting.googleapis.com/",
   "schemas": {
     "ApiservingMcpMcpToolVisibility": {
