@@ -382,7 +382,7 @@
       }
     }
   },
-  "revision": "20261210",
+  "revision": "20261216",
   "rootUrl": "https://gamesconfiguration.googleapis.com/",
   "schemas": {
     "AchievementConfiguration": {
