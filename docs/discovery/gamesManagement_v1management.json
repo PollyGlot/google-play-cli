@@ -472,7 +472,7 @@
       }
     }
   },
-  "revision": "20261210",
+  "revision": "20261216",
   "rootUrl": "https://gamesmanagement.googleapis.com/",
   "schemas": {
     "AchievementResetAllResponse": {
