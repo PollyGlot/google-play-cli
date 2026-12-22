@@ -36,6 +36,19 @@
       "position": -1
     },
     {
+      "locale": "en-US",
+      "imageType": "tenInchScreenshots",
+      "op": "reorder",
+      "position": -1
+    },
+    {
+      "locale": "en-US",
+      "imageType": "tenInchScreenshots",
+      "op": "delete",
+      "sha256": "848e9f22700f9663c972ae63940abc091ea29cc6cf8fefc5c5f9bde05f112f88",
+      "position": -1
+    },
+    {
       "locale": "fr-FR",
       "imageType": "phoneScreenshots",
       "op": "untouchedSlot",
@@ -44,8 +57,9 @@
   ],
   "summary": {
     "upload": 2,
-    "delete": 1,
-    "reorder": 1,
-    "unchanged": 1
+    "delete": 2,
+    "reorder": 2,
+    "unchanged": 1,
+    "outOfOrder": 0
   }
 }

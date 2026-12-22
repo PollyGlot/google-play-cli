@@ -130,8 +130,7 @@ func (p Payload) renderTable(w io.Writer) error {
 	if !r.DryRun {
 		verb = "applied"
 	}
-	_, err := fmt.Fprintf(w, "%s: upload=%d delete=%d reorder=%d unchanged=%d\n",
-		verb, r.Diff.Summary.Upload, r.Diff.Summary.Delete, r.Diff.Summary.Reorder, r.Diff.Summary.Unchanged)
+	_, err := fmt.Fprintf(w, "%s: %s\n", verb, summaryText(r.Diff.Summary))
 	return err
 }
 
@@ -139,9 +138,16 @@ func (p Payload) renderMarkdown(w io.Writer) error {
 	if err := output.MarkdownTable(w, diffHeaders, diffRows(p.Result.Diff)); err != nil {
 		return err
 	}
-	s := p.Result.Diff.Summary
-	_, err := fmt.Fprintf(w, "\nupload=%d delete=%d reorder=%d unchanged=%d\n", s.Upload, s.Delete, s.Reorder, s.Unchanged)
+	_, err := fmt.Fprintf(w, "\n%s\n", summaryText(p.Result.Diff.Summary))
 	return err
+}
+
+func summaryText(s imagediff.Summary) string {
+	text := fmt.Sprintf("upload=%d delete=%d reorder=%d unchanged=%d outOfOrder=%d", s.Upload, s.Delete, s.Reorder, s.Unchanged, s.OutOfOrder)
+	if s.OutOfOrder > 0 {
+		text += "\n\n" + string(imagediff.OpOutOfOrder) + ": " + imagediff.OutOfOrderReason
+	}
+	return text
 }
 
 func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
@@ -252,10 +258,16 @@ managed slot is left intact (removing online-only images is ` +
 			"`--prune`" + `, a separate destructive mode). A slot absent or empty
 on disk is unmanaged and never touched.
 
+Play has no way to move an image, so reordering a gallery deletes and
+uploads it again. When Play also holds images absent from disk, apply
+leaves the order as it is without ` + "`--prune`" + ` and reports the slot as
+outOfOrder, with the reason, rather than unchanged.
+
 --dry-run reads the live images and prints the per-slot delta without
 committing (it is ONLINE: it diffs disk against Play). --output json is
 the diff schema {package, slots[], summary}, so a CI gate is one jq line:
 jq -e '.summary.upload + .summary.delete + .summary.reorder > 0'.
+summary.outOfOrder counts the slots left out of order; it is not a change.
 
 A real apply requires --confirm (every committed image is live on the
 store immediately; there is no draft). Without it apply refuses and points

@@ -6,6 +6,8 @@ accepted
 
 amended (2026-11-20): implementation decisions moved from code comments; decision 4 names the bypass flag by its 2.0.0 name
 
+amended (2026-12-22): without `--prune`, a gallery left out of order next to online-only images is reported `outOfOrder` instead of `unchanged` ([#1050](https://github.com/PollyGlot/google-play-cli/issues/1050))
+
 ## Context
 
 `gplay metadata images` extends the Store front (per-locale) surface from
@@ -58,7 +60,10 @@ Two properties of `edits.images` break the text model:
    reorder, since there is no position patch); this stays one commit per
    `apply` and galleries are small (≤8). Under `--prune`, online images
    absent from the local sequence are removed; without it, the additive
-   default never deletes.
+   default never deletes. Reordering a gallery that also holds online-only
+   images would delete them, so without `--prune` its order is left as it
+   is and the slot is reported `outOfOrder`, with a `reason` naming
+   `--prune`.
 
 2. **`missing == empty` — both mean "unmanaged".** A slot whose
    directory is **absent or empty** (or, for a singular type, whose file
@@ -120,11 +125,13 @@ Two properties of `edits.images` break the text model:
 
    ```json
    {"package": "...",
-    "slots": [{"locale", "imageType", "op", "sha256", "position"}],
-    "summary": {"upload": N, "delete": N, "reorder": N, "unchanged": N}}
+    "slots": [{"locale", "imageType", "op", "sha256", "position", "reason"}],
+    "summary": {"upload": N, "delete": N, "reorder": N, "unchanged": N, "outOfOrder": N}}
    ```
 
-   where `op ∈ {upload, delete, reorder, unchanged, untouchedSlot}`. A
+   where `op ∈ {upload, delete, reorder, unchanged, outOfOrder,
+   untouchedSlot}`. `reason` accompanies `outOfOrder` only, and
+   `summary.outOfOrder` is not a change: nothing is written for it. A
    reordered gallery emits one `reorder` record for the slot (not one
    per image), plus `upload`/`delete` records for genuine adds/removes,
    so `summary` stays honest. This **deliberately supersedes** ADR-0011
