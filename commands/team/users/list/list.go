@@ -63,6 +63,7 @@ type UserRow struct {
 	Admin       bool
 	Permissions []string
 	Grants      int
+	Partial     bool
 }
 
 func BuildRows(users []playteam.User) []UserRow {
@@ -74,6 +75,7 @@ func BuildRows(users []playteam.User) []UserRow {
 			Admin:       vocab.IsAdminConferring(u.DeveloperAccountPermissions),
 			Permissions: u.DeveloperAccountPermissions,
 			Grants:      len(u.Grants),
+			Partial:     u.Partial,
 		})
 	}
 	return rows
@@ -82,14 +84,10 @@ func BuildRows(users []playteam.User) []UserRow {
 var columns = output.NewColumnSet(
 	output.Column[UserRow]{Key: "email", Header: "EMAIL", Value: func(r UserRow) string { return r.Email }},
 	output.Column[UserRow]{Key: "access", Header: "ACCESS", Value: func(r UserRow) string { return r.AccessState }},
-	output.Column[UserRow]{Key: "admin", Header: "ADMIN", Value: func(r UserRow) string {
-		if r.Admin {
-			return "yes"
-		}
-		return ""
-	}},
+	output.Column[UserRow]{Key: "admin", Header: "ADMIN", Value: func(r UserRow) string { return teamcmd.YesOrBlank(r.Admin) }},
 	output.Column[UserRow]{Key: "permissions", Header: "PERMISSIONS", Value: func(r UserRow) string { return strings.Join(r.Permissions, ",") }},
 	output.Column[UserRow]{Key: "grants", Header: "GRANTS", Value: func(r UserRow) string { return strconv.Itoa(r.Grants) }},
+	output.Column[UserRow]{Key: "partial", Header: "PARTIAL", Value: func(r UserRow) string { return teamcmd.YesOrBlank(r.Partial) }},
 )
 
 func ResolveColumns(spec string) ([]output.Column[UserRow], error) {
@@ -150,16 +148,18 @@ func NewCommand(boot kernel.Boot) *cobra.Command {
 		Long: `List every member of the Developer account with their account-wide
 permissions, reading users.list paginated to completion (no silent
 truncation). Account-wide admins (the all-permissions permission) are marked
-in the ADMIN column.
+in the ADMIN column. PARTIAL marks a user who holds permissions Google did not
+return: the account owner, or a user with access to apps the service account
+cannot manage.
 
 The Developer account is resolved through the gplay cascade (later wins):
 the active Account's developer-id, the project-local .gplay/config.local.json,
 GPLAY_DEVELOPER_ID, then --developer-id. Set one with ` + "`gplay auth login --developer-id`" + `;
 an unresolved id fails with exit 10.
 
-Default table columns: email, access, admin, permissions, grants. Override
-with --columns email,admin,...  --output json is the verbatim users.list
-response (a single {"users":[…]} object across all pages).`,
+Default table columns: email, access, admin, permissions, grants, partial.
+Override with --columns email,admin,...  --output json is the verbatim
+users.list response (a single {"users":[…]} object across all pages).`,
 		Example: `  gplay team users list
   gplay team users list --columns email,admin
   gplay team users list --developer-id 1234567890123456789 --output json`,

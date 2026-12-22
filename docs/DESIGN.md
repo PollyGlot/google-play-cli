@@ -412,7 +412,9 @@ step of `--steps` above its live `userFraction` (a step of 100 completes it),
 halts it, or holds. It moves at most one step per run and stores nothing, so
 its schedule sets the pace. On a production track a live run needs `--confirm`, its
 `--dry-run` reads the track and the vitals but writes nothing, and a pinned
-Edit is refused ([ADR-0071](./adr/0071-releases-gate-acts-on-the-vitals-verdict.md)).
+Edit is refused. A halt that fails keeps the exit code of its failure and still
+prints the verdict, with `haltState` `not_applied` or `unknown`
+([ADR-0071](./adr/0071-releases-gate-acts-on-the-vitals-verdict.md)).
 
 `releases promote` sends `--to` with the promoted release alone, so it
 replaces every release already there; it reads `--to` first and names the
@@ -902,6 +904,9 @@ nothing reached stdout yet. The one failure left without an envelope is an
 invalid `--output` or `GPLAY_DEFAULT_OUTPUT` value: no format is known there.
 
 Under `table` / `markdown` a failure leaves stdout empty (error → stderr only).
+One exception in every format: when `releases gate` fails to halt a degraded
+release, stdout carries its report, and its JSON document holds the envelope's
+object under the same `error` key ([ADR-0071](./adr/0071-releases-gate-acts-on-the-vitals-verdict.md)).
 Exit codes and stderr are unchanged by the envelope. The envelope shape is part
 of the public contract (ADR-0010); see
 [ADR-0023](./adr/0023-json-error-envelope.md) and
@@ -1130,6 +1135,13 @@ timeout, a reset, a `5xx`, an interrupt) may already be live, so it keeps exit
 failure at hand. A caller that reads only the exit code must treat a `50` or
 `40` from a commit as unknown and check the live state before re-running.
 
+**An already used versionCode exits 60, not 11.** Google refuses such an upload
+with the same `403` and `PERMISSION_DENIED` status as a missing permission.
+gplay recognises Google's message on `bundles.upload` and `apks.upload` and
+reports `VERSION_CODE_ALREADY_USED`, not retryable; any other `403` on an
+upload stays exit `11`
+([ADR-0073](./adr/0073-used-version-code-is-a-state-conflict.md)).
+
 **An interrupted command exits 50.** A command stopped by `SIGINT` or `SIGTERM`
 before it succeeded exits `50` whatever step it was on, after discarding its
 implicit Edit (§4), and its last stderr line is `gplay: interrupted by SIGINT`
@@ -1284,6 +1296,17 @@ A loop that walks every page itself goes through `api.Paginate`
 given a page bound, fails once the bound is reached with a token still set
 rather than returning a partial list as if it were whole. `apps audit` bounds
 its `apps.search` discovery that way (1000 pages).
+
+**A User Google shows only in part is named.** `users.list` sets `partial` on a
+User who holds Permissions the response leaves out: the account owner, or
+someone with access to apps the service account cannot manage. `team users list`
+and `team users view` show it as PARTIAL in the table and markdown views; their
+JSON carries it because it mirrors the API. `team grants list` projects Grants,
+so a partial User can have no row at all: it names every partial User in a
+`NOTE:` on stderr, sets `"partial": true` on their Grants, and lists them in a
+top-level `partialUsers`. `--user` narrows that list; `--package` does not,
+since the hidden Permissions may be on that very app. Both JSON keys are absent
+when Google showed everything, as the API does with `partial`.
 
 Prefer the auto-paginated shape for a new listing. Reach for a cursor listing
 when the collection is unbounded or the API charges per page, and then emit the

@@ -19,6 +19,7 @@ import (
 	"github.com/PollyGlot/google-play-cli/internal/exit"
 	"github.com/PollyGlot/google-play-cli/internal/kernel"
 	"github.com/PollyGlot/google-play-cli/internal/output"
+	"github.com/PollyGlot/google-play-cli/internal/play/edits"
 	"github.com/PollyGlot/google-play-cli/internal/play/tracks"
 	"github.com/PollyGlot/google-play-cli/internal/releases/orchestrator"
 )
@@ -31,14 +32,24 @@ type Input struct {
 	Commit  commitflags.Flags
 }
 
+type HaltState string
+
+const (
+	HaltApplied    HaltState = "applied"
+	HaltNotApplied HaltState = "not_applied"
+	HaltUnknown    HaltState = "unknown"
+)
+
 type Document struct {
-	DryRun   bool                         `json:"dryRun"`
-	Steps    Ladder                       `json:"steps"`
-	Decision Decision                     `json:"decision"`
-	Health   healthcmd.Report             `json:"health"`
-	Plan     *orchestrator.TransitionPlan `json:"plan,omitempty"`
-	Result   *orchestrator.Result         `json:"result,omitempty"`
-	Requires []string                     `json:"requires"`
+	DryRun    bool                         `json:"dryRun"`
+	Steps     Ladder                       `json:"steps"`
+	Decision  Decision                     `json:"decision"`
+	HaltState HaltState                    `json:"haltState,omitempty"`
+	Health    healthcmd.Report             `json:"health"`
+	Plan      *orchestrator.TransitionPlan `json:"plan,omitempty"`
+	Result    *orchestrator.Result         `json:"result,omitempty"`
+	Requires  []string                     `json:"requires"`
+	Error     *output.ErrorDetail          `json:"error,omitempty"`
 }
 
 type Payload struct {
@@ -102,6 +113,13 @@ func (p Payload) decisionLine() string {
 	line += " (" + d.Reason + "; steps " + p.Doc.Steps.String() + ")"
 	if p.Doc.DryRun {
 		line += ", dry run: nothing written"
+	}
+	switch p.Doc.HaltState {
+	case HaltNotApplied:
+		line += ", NOT applied: the halt failed"
+	case HaltUnknown:
+		line += ", outcome UNKNOWN: check the live state of the track"
+	case HaltApplied:
 	}
 	return line
 }
@@ -177,11 +195,17 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 	if move, ok := transitions[decision.Action]; ok {
 		result, err := act(rc, in, rep, decision, move)
 		if err != nil {
+			if decision.Action == Halt && !in.DryRun {
+				return nil, reportFailedHalt(rc, doc, err)
+			}
 			return nil, err
 		}
 		if in.DryRun {
 			doc.Plan = result.Plan
 		} else {
+			if decision.Action == Halt {
+				doc.HaltState = HaltApplied
+			}
 			doc.Result = result
 			rc.ConfirmMutation("", "rollout gate on track %q: %s (versionCode %d, status %s%s)",
 				track, decision.Action, result.VersionCode, result.Status, fractionNote(result))
@@ -203,6 +227,33 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 		return nil, err
 	}
 	return nil, fmt.Errorf("releases gate: %s: %w", outcomeVerb(decision.Action, in.DryRun), verdictErr)
+}
+
+func reportFailedHalt(rc *kernel.RunContext, doc Document, cause error) error {
+	served := "served at userFraction " + output.Percent(doc.Decision.From)
+	var (
+		unknown  *edits.CommitOutcomeUnknownError
+		moved    *releaseMovedError
+		headline string
+	)
+	switch {
+	case errors.As(cause, &unknown):
+		doc.HaltState = HaltUnknown
+		headline = "halt outcome unknown, the release may still be " + served
+	case errors.As(cause, &moved):
+		doc.HaltState = HaltNotApplied
+		headline = "halt not applied"
+	default:
+		doc.HaltState = HaltNotApplied
+		headline = "halt not applied, the release is still " + served
+	}
+	err := fmt.Errorf("releases gate: %s: %s; the halt failed: %w", headline, healthcmd.Outcome(doc.Health).Error(), cause)
+	detail := output.DetailError(err)
+	doc.Error = &detail
+	if renderErr := output.Render(rc.Stdout, rc.Format, Payload{Doc: doc}.Renderers()); renderErr != nil {
+		return errors.Join(err, renderErr)
+	}
+	return err
 }
 
 type transition func(ctx context.Context, hc *http.Client, opts orchestrator.StateOpts) (*orchestrator.Result, error)
@@ -311,7 +362,11 @@ its own Edit. If the release changes between the verdict and the write
 Exit codes, the same as ` + "`gplay vitals health`" + ` so a CI step branches on the
 verdict: 0 healthy (advanced, completed, or held at the top of the ladder),
 70 degraded (halted), 71 insufficient data (held); the report is on stdout in
-all three. A track with no release in progress exits 30, including one this
+all three. A halt that fails keeps the exit code of its failure (40 for a 5xx)
+and still prints the report and the decision: the JSON haltState is not_applied
+(the halt was not written), or unknown (the commit was sent and may be live, so
+check the track), beside the error; after a halt it is applied. A track with no
+release in progress exits 30, including one this
 command has already halted or completed.`,
 		Example: `  # Preview the decision on production without writing anything
   gplay releases gate --track production --steps 1,5,20,50,100 --dry-run

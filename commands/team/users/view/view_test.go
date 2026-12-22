@@ -254,3 +254,26 @@ func TestUnresolvedDeveloperIDIsExit10(t *testing.T) {
 		t.Errorf("unresolved id must make no API call; calls=%v", rt.Calls())
 	}
 }
+
+func TestViewShowsPartial(t *testing.T) {
+	const partialUser = `{"email":"dave@example.com","accessState":"ACCESS_GRANTED","partial":true}`
+	for _, tc := range []struct {
+		email, wantTable, wantMarkdown string
+	}{
+		{"dave@example.com", "PARTIAL\tyes\n", "- **Partial**: yes\n"},
+		{"bob@example.com", "PARTIAL\t\n", "- **Partial**: \n"},
+	} {
+		t.Run(tc.email, func(t *testing.T) {
+			r, err := run(t, usersBody(partialUser, bobUser), tc.email)
+			if err != nil {
+				t.Fatalf("Run: %v", err)
+			}
+			if out := renderTable(t, r); !strings.Contains(out, tc.wantTable) {
+				t.Errorf("table missing %q\n%s", tc.wantTable, out)
+			}
+			if out := renderMarkdown(t, r); !strings.Contains(out, tc.wantMarkdown) {
+				t.Errorf("markdown missing %q\n%s", tc.wantMarkdown, out)
+			}
+		})
+	}
+}
