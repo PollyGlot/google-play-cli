@@ -1,6 +1,7 @@
 package api_test
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"slices"
@@ -140,8 +141,9 @@ func TestResumable_expiredSession_saysToRunTheUploadAgain(t *testing.T) {
 					t.Errorf("message = %q, want it to contain %q", d.Message, want)
 				}
 			}
-			if hinted := apihint.ForPackage("com.example.app", err); hinted != err {
-				t.Errorf("hint = %v, want no missing-package hint on an expired session", hinted)
+			var missing *apihint.PackageNotFoundError
+			if errors.As(apihint.ForPackage("com.example.app", err), &missing) {
+				t.Errorf("hint = %v, want no missing-package hint on an expired session", missing)
 			}
 			if len(rt.puts) != len(steps) {
 				t.Errorf("PUT count = %d, want %d (an expired session is final)", len(rt.puts), len(steps))
