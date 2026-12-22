@@ -228,6 +228,38 @@ func TestParseErrorEnvelope_keepsTheErrorInfoReason(t *testing.T) {
 	}
 }
 
+func TestError_VersionCodeUsed(t *testing.T) {
+	const apkWording = "APK specifies a version code that has already been used."
+	for _, tc := range []struct {
+		name      string
+		operation string
+		status    int
+		message   string
+		want      bool
+		wantExit  int
+	}{
+		{"bundle, APK wording", "bundles.upload", 403, apkWording, true, 60},
+		{"apk, APK wording", "apks.upload", 403, apkWording, true, 60},
+		{"bundle, numbered wording", "bundles.upload", 403, "Version code 7 has already been used.", true, 60},
+		{"apk, numbered wording", "apks.upload", 403, "Version code 7 has already been used.", true, 60},
+		{"a 400 with the wording is not a malformed artifact", "bundles.upload", 400, apkWording, true, 60},
+		{"a 5xx stays retry-safe", "bundles.upload", 503, apkWording, false, 40},
+		{"another 403 on an upload", "bundles.upload", 403, "The caller does not have permission", false, 11},
+		{"an unrecognised wording falls back", "bundles.upload", 403, "Version code 7 is lower than the current one.", false, 11},
+		{"another operation", "tracks.update", 403, apkWording, false, 11},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			e := &api.Error{Operation: tc.operation, Package: "com.x", StatusCode: tc.status, Message: tc.message}
+			if got := e.VersionCodeUsed(); got != tc.want {
+				t.Errorf("VersionCodeUsed() = %v, want %v", got, tc.want)
+			}
+			if got := e.ExitCode(); got != tc.wantExit {
+				t.Errorf("ExitCode() = %d, want %d", got, tc.wantExit)
+			}
+		})
+	}
+}
+
 func TestError_ServiceDisabled(t *testing.T) {
 	cases := []struct {
 		name string
