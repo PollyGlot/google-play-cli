@@ -10,6 +10,7 @@
     "offerDelete": 0,
     "offerPatch": 0,
     "patch": 0,
+    "purchaseOptionDelete": 0,
     "state": 0,
     "unchanged": 1
   }

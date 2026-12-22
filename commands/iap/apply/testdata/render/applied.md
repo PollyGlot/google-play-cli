@@ -1,6 +1,6 @@
 ## iap apply: com.example.app
 
-applied to com.example.app (12 change(s)):
+applied to com.example.app (13 change(s)):
   created coins
   migrated legacy_gem (legacy → v2, one-way)
   patched sword (listings, purchaseOptions)
@@ -12,5 +12,6 @@ applied to com.example.app (12 change(s)):
   cancelled offer sword/preorder/early (ACTIVE → CANCELLED)
   deactivated purchase option sword/rent (ACTIVE → INACTIVE)
   deleted offer sword/buy/stale
+  deleted purchase option sword/gift
   deleted old
-summary: create=1 migrate=1 patch=1 delete=1 offerCreate=1 offerPatch=1 offerDelete=1 state=5 unchanged=1
+summary: create=1 migrate=1 patch=1 delete=1 purchaseOptionDelete=1 offerCreate=1 offerPatch=1 offerDelete=1 state=5 unchanged=1

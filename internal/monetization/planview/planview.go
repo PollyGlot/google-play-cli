@@ -103,6 +103,9 @@ func (v View) summary() (keys []string, counts map[string]int) {
 	if v.Axis.basePlans {
 		keys = append(keys, "basePlanDelete")
 		counts["basePlanDelete"] = len(p.BasePlanDeletes)
+	} else {
+		keys = append(keys, "purchaseOptionDelete")
+		counts["purchaseOptionDelete"] = len(p.PurchaseOptionDeletes)
 	}
 	keys = append(keys, "offerCreate", "offerPatch", "offerDelete", "state", "unchanged")
 	return keys, counts

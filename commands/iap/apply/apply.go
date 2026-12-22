@@ -321,6 +321,9 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 	if err != nil {
 		return nil, err
 	}
+	if plan.PurchaseOptionDeletes, err = reconcile.PurchaseOptionDeletes(localV2, liveV2, iap.ListSource(pkg)); err != nil {
+		return nil, err
+	}
 	deletedProducts := map[string]bool{}
 	for _, c := range plan.Deletes {
 		deletedProducts[c.ProductID] = true
@@ -362,7 +365,7 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 		return Payload{Package: pkg, Dir: dir, Plan: plan, Migrating: migratingSet, DryRun: in.DryRun, Requires: requires}, nil
 	}
 	if destructive && !in.Confirm {
-		return nil, exit.SafetyFlag("confirm", "this plan deletes %d one-time product(s) and %d offer(s) and cancels %d pre-order offer(s) in the live catalog of %q, and neither can be undone; pass --confirm to proceed (rehearse first with --dry-run)", len(plan.Deletes), len(plan.OfferDeletes), cancels, pkg)
+		return nil, exit.SafetyFlag("confirm", "this plan deletes %d one-time product(s), %d purchase option(s) and %d offer(s) and cancels %d pre-order offer(s) in the live catalog of %q, and none of it can be undone; pass --confirm to proceed (rehearse first with --dry-run)", len(plan.Deletes), len(plan.PurchaseOptionDeletes), len(plan.OfferDeletes), cancels, pkg)
 	}
 
 	regionsVersion := strings.TrimSpace(in.RegionsVersion)
@@ -471,8 +474,8 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 			return nil, iapcmd.Classify(pkg, err)
 		}
 	}
-	rc.Confirmf("one-time products applied to %q (%d created, %d migrated legacy→v2, %d patched, %d deleted; offers: %d created, %d patched, %d deleted; %d state change(s))", pkg,
-		len(plan.Creates)-len(migrating), len(migrating), len(plan.Patches), len(plan.Deletes),
+	rc.Confirmf("one-time products applied to %q (%d created, %d migrated legacy→v2, %d patched, %d deleted; %d purchase option(s) deleted; offers: %d created, %d patched, %d deleted; %d state change(s))", pkg,
+		len(plan.Creates)-len(migrating), len(migrating), len(plan.Patches), len(plan.Deletes), len(plan.PurchaseOptionDeletes),
 		len(plan.OfferCreates), len(plan.OfferPatches), len(plan.OfferDeletes), len(plan.StateChanges))
 	return Payload{Package: pkg, Dir: dir, Plan: plan, Migrating: migratingSet}, nil
 }
@@ -488,8 +491,10 @@ func NewCommand(boot kernel.Boot) *cobra.Command {
 		Long: `Compute the create/patch/delete plan between the on-disk catalog (--dir,
 default ` + iapcmd.DefaultDir + `) and the app's live one-time products, then
 execute it: writing the v2 model (monetization.onetimeproducts) only. The
-directory is the complete declared catalog: a live v2 product or offer with no
-declaration is a delete in the plan (mirror semantics).
+directory is the complete declared catalog: a live v2 product, purchase option
+or offer with no declaration is a delete in the plan (mirror semantics). A
+purchase option has no delete call of its own: dropping it from its product
+file removes it through the product patch, so the plan lists both.
 
 Legacy inappproducts (files with a "sku" field) are inert: gplay never
 creates, edits or deletes the legacy surface. To change a legacy product,
@@ -547,7 +552,7 @@ the command (exit 4).`,
 	cmd.Flags().StringVar(&in.RegionsVersion, "regions-version", iapcmd.DefaultRegionsVersion, "regions version pin sent with writes")
 	cmd.Flags().StringVar(&in.LatencyTolerance, latency.Flag, "", latency.Help)
 	cmd.Flags().BoolVar(&in.DryRun, "dry-run", false, "read live Play and print the plan without committing (online)")
-	cmd.Flags().BoolVar(&in.Confirm, "confirm", false, "authorize a destructive plan (required when the plan deletes products or offers, or cancels a pre-order offer)")
+	cmd.Flags().BoolVar(&in.Confirm, "confirm", false, "authorize a destructive plan (required when the plan deletes products, purchase options or offers, or cancels a pre-order offer)")
 	cmd.Flags().BoolVar(&in.Migrate, "migrate", false, "authorize one-way legacy→v2 promotions (required when a live legacy product is redeclared as v2)")
 	return cmd
 }

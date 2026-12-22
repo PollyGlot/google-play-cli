@@ -16,8 +16,8 @@ func TestAxis_namesTheMiddleLevel(t *testing.T) {
 		key, heading, counter  string
 		otherKey, otherCounter string
 	}{
-		{planview.Subscriptions, `"basePlanId": "mid"`, "## subscriptions apply: pkg", "basePlanDelete=0", "purchaseOptionId", "migrate="},
-		{planview.OneTimeProducts, `"purchaseOptionId": "mid"`, "## iap apply: pkg", "migrate=0", "basePlanId", "basePlanDelete="},
+		{planview.Subscriptions, `"basePlanId": "mid"`, "## subscriptions apply: pkg", "basePlanDelete=0", "purchaseOptionId", "purchaseOptionDelete="},
+		{planview.OneTimeProducts, `"purchaseOptionId": "mid"`, "## iap apply: pkg", "purchaseOptionDelete=0", "basePlanId", "basePlanDelete="},
 	}
 	for _, tc := range cases {
 		v := planview.View{Axis: tc.axis, Package: "pkg", Plan: plan, DryRun: true}
