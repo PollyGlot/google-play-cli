@@ -5,6 +5,7 @@ import (
 	"errors"
 	"path/filepath"
 	"sort"
+	"strings"
 	"sync"
 	"testing"
 
@@ -23,6 +24,10 @@ type fakeKeyring struct {
 	calls []string
 }
 
+func isProbeUser(user string) bool {
+	return strings.HasPrefix(user, "__gplay_probe")
+}
+
 func newFakeKeyring() *fakeKeyring {
 	return &fakeKeyring{store: map[string]string{}}
 }
@@ -35,7 +40,7 @@ func (f *fakeKeyring) Set(service, user, pass string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.calls = append(f.calls, "Set:"+user)
-	if user == "__gplay_probe__" {
+	if isProbeUser(user) {
 		f.probed = true
 		if f.probeErr != nil {
 			return f.probeErr
@@ -106,6 +111,62 @@ func TestSelect_keyringAvailable_returnsKeyringBackend(t *testing.T) {
 	}
 	if entries, _ := filepath.Glob(filepath.Join(dir, "*.json")); len(entries) != 0 {
 		t.Errorf("keyring backend created file artifacts: %v", entries)
+	}
+}
+
+type overlappingProbes struct {
+	*fakeKeyring
+	allSet sync.WaitGroup
+}
+
+func (o *overlappingProbes) Set(service, user, pass string) error {
+	err := o.fakeKeyring.Set(service, user, pass)
+	if isProbeUser(user) {
+		o.allSet.Done()
+		o.allSet.Wait()
+	}
+	return err
+}
+
+func TestSelect_concurrentProbes_allSelectKeyringAndLeaveNoEntry(t *testing.T) {
+	const probes = 8
+	kr := &overlappingProbes{fakeKeyring: newFakeKeyring()}
+	kr.allSet.Add(probes)
+	dir := t.TempDir()
+
+	labels := make(chan string, probes)
+	for range probes {
+		go func() {
+			_, label, err := keystore.Select(keystore.SelectOptions{Keyring: kr, FileRoot: dir})
+			if err != nil {
+				label = err.Error()
+			}
+			labels <- label
+		}()
+	}
+	got := map[string]int{}
+	for range probes {
+		got[<-labels]++
+	}
+
+	if got["keyring"] != probes {
+		t.Errorf("backends selected by %d overlapping probes = %v, want all keyring", probes, got)
+	}
+	if len(kr.store) != 0 {
+		t.Errorf("probe entries left behind: %v", kr.store)
+	}
+}
+
+func TestSelect_keyringRefusesDelete_fallsBackToFile(t *testing.T) {
+	fk := newFakeKeyring()
+	fk.delErr = errors.New("User interaction is not allowed")
+
+	_, label, err := keystore.Select(keystore.SelectOptions{Keyring: fk, FileRoot: t.TempDir()})
+	if err != nil {
+		t.Fatalf("Select: %v", err)
+	}
+	if label != "file" {
+		t.Errorf("label = %q, want %q", label, "file")
 	}
 }
 
