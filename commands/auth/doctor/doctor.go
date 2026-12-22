@@ -3,12 +3,10 @@ package doctor
 import (
 	"fmt"
 	"io"
-	"net/http"
 	"strings"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
-	"golang.org/x/oauth2"
 
 	authdoctor "github.com/PollyGlot/google-play-cli/internal/auth/doctor"
 	"github.com/PollyGlot/google-play-cli/internal/auth/keystore"
@@ -54,10 +52,9 @@ func (e *failedError) ExitCode() int {
 }
 
 func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
-	base := doctorBaseHTTP(rc)
-	wrapped, obs := transport.WithScopeObserver(base.Transport)
-	hc := *base
-	hc.Transport = wrapped
+	hc := rc.DiagnosticClient()
+	observed, obs := transport.WithScopeObserver(hc.Transport)
+	hc.Transport = observed
 
 	checks := buildChecks(obs, in.Packages)
 
@@ -68,7 +65,7 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 	} else if rc.Account == nil {
 		results, worst = synthFailure(kernel.NoAccountError(), checks)
 	} else {
-		results = authdoctor.Run(rc.Ctx, rc.Account, &hc, checks...)
+		results = authdoctor.Run(rc.Ctx, rc.Account, hc, checks...)
 		worst = worstFailure(results)
 	}
 	if rc.KeystoreLabel == keystore.BackendKeyring {
@@ -109,7 +106,11 @@ func NewCommand(boot kernel.Boot) *cobra.Command {
 Checks 1–4 run once. Check 5 runs once per --package value passed (in
 order). Checks run in order and the chain stops on the first failure;
 subsequent checks are reported as skipped. Use --output json to get a
-structured []CheckResult for scripting.`,
+structured []CheckResult for scripting.
+
+A refused credential exits 10. A network failure or a timeout exits 50 and a
+Google server error exits 40: neither says anything about the key. --timeout
+bounds each request (60s by default) and --retry replays transient failures.`,
 		Example: `  # Check the active credential, stopping at the first failing step
   gplay auth doctor
 
@@ -159,15 +160,6 @@ func (v packageList) Set(s string) error {
 		}
 	}
 	return nil
-}
-
-func doctorBaseHTTP(rc *kernel.RunContext) *http.Client {
-	if v := rc.Ctx.Value(oauth2.HTTPClient); v != nil {
-		if c, ok := v.(*http.Client); ok && c != nil {
-			return c
-		}
-	}
-	return http.DefaultClient
 }
 
 func buildChecks(obs *transport.ScopeObserver, packages []string) []authdoctor.Check {

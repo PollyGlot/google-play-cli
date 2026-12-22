@@ -228,6 +228,17 @@ Runs these checks in order, stopping on the first hard failure:
    tells it apart from a Play Developer API left disabled in the service
    account's Cloud project.
 
+The checks use the same bounded client as every other command (§8): each
+request carries the 60s default deadline or `--timeout`, and `--retry` replays
+the transient failures. A token exchange changes nothing at Google, so it is
+replayed after any of them, a `5xx` and a timeout included. An interrupt stops
+a check that is waiting for a token.
+
+The exit code says whose fault it is, whichever check fails: `10` when Google
+refuses the credential, `50` when no complete answer came back (DNS, refused or
+reset connection, timeout), `40` on a `5xx` and `60` on a `429`, the token
+endpoint included. Only the first one blames the key.
+
 Output: one `✅`/`❌` line per check, with an action hint on failure.
 
 ---

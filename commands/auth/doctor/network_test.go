@@ -203,6 +203,7 @@ func TestDoctor_retry_replaysTransientFailures(t *testing.T) {
 		{"token timeout", &wire{token: []step{hang}}, wire{tokens: 5, inserts: 1, removes: 1}},
 		{"package check token 503", &wire{token: []step{nil, nil, nil, unavailable}}, wire{tokens: 5, inserts: 1, removes: 1}},
 		{"edits.insert dns", &wire{insert: []step{fail(noSuchHost)}}, wire{tokens: 4, inserts: 2, removes: 1}},
+		{"edits.insert 503", &wire{insert: []step{unavailable}}, wire{tokens: 4, inserts: 2, removes: 1}},
 		{"edits.delete 503", &wire{remove: []step{unavailable}}, wire{tokens: 4, inserts: 1, removes: 2}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -220,14 +221,10 @@ func TestDoctor_retry_replaysTransientFailures(t *testing.T) {
 	}
 }
 
-func TestDoctor_retry_leavesTheRestAlone(t *testing.T) {
-	refused := &wire{token: []step{refusal, refusal}}
-	if _, err := runWired(t, t.Context(), refused, "--retry", "2"); exit.For(err) != 10 || refused.tokens != 1 {
-		t.Errorf("refused token: exit %d after %d exchanges, want 10 after 1", exit.For(err), refused.tokens)
-	}
-	insert := &wire{insert: []step{answer(http.StatusServiceUnavailable, `{}`)}}
-	if _, err := runWired(t, t.Context(), insert, "--retry", "2"); exit.For(err) != 40 || insert.inserts != 1 {
-		t.Errorf("edits.insert 503: exit %d after %d inserts, want 40 after 1", exit.For(err), insert.inserts)
+func TestDoctor_retry_neverReplaysARefusedToken(t *testing.T) {
+	w := &wire{token: []step{refusal, refusal}}
+	if _, err := runWired(t, t.Context(), w, "--retry", "2"); exit.For(err) != 10 || w.tokens != 1 {
+		t.Errorf("exit %d after %d exchanges, want 10 after 1", exit.For(err), w.tokens)
 	}
 }
 
