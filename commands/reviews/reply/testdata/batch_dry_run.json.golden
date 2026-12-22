@@ -2,11 +2,13 @@
   "results": [
     {
       "reviewId": "gp:ok-1",
-      "status": "planned"
+      "status": "planned",
+      "replyText": "Thanks!"
     },
     {
       "reviewId": "gp:ok-2",
-      "status": "planned"
+      "status": "planned",
+      "replyText": "\"Settings\" crash\tfixed"
     }
   ]
 }

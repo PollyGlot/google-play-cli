@@ -228,7 +228,9 @@ Three realities shape the design:
   `batchDelete` and `batchUpdateStates`, so its config is declared in the
   product file and patched with it, like base plans; its output-only `state`
   is reconciled through `batchUpdateStates` and kept out of the diff, so a
-  state change never doubles as a phantom patch.
+  state change never doubles as a phantom patch. An option live but absent
+  from the file leaves through that same patch, so the plan also lists it as
+  its own purchase option delete, which puts it behind `--confirm` (#1039).
 - **The one-time offer's managed fields are pinned to Discovery** by a test
   against the embedded Schema index. A declarable field missing from the list
   would be invisible to both the diff and the `updateMask`, a silent no-op on

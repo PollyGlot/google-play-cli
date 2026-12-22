@@ -61,6 +61,9 @@ func TestParse_quoting(t *testing.T) {
 		{"embedded tab", "r1\t\"has\ttab\"\n", Record{"r1", "has\ttab"}},
 		{"embedded newline", "r1\t\"line one\nline two\"\n", Record{"r1", "line one\nline two"}},
 		{"escaped quote", "r1\t\"say \"\"hi\"\"\"\n", Record{"r1", `say "hi"`}},
+		{"leading quote", "r1\t\"\"\"Settings\"\" crash fixed\"\n", Record{"r1", `"Settings" crash fixed`}},
+		{"no trailing newline", "r1\t\"has\ttab\"", Record{"r1", "has\ttab"}},
+		{"CRLF line endings", "r1\t\"line one\r\nline two\"\r\n", Record{"r1", "line one\nline two"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -135,16 +138,35 @@ func TestParse_reviewIDIsTrimmed(t *testing.T) {
 	}
 }
 
-func TestParse_leadingUnterminatedQuoteAbsorbsRest(t *testing.T) {
-	lines := mustParse(t, strings.NewReader("r1\t\"oops\nr2\tgood\nr3\tgood\n"))
-	if len(lines) != 1 {
-		t.Fatalf("a leading unterminated quote folds the rest into one record; got %d lines: %+v", len(lines), lines)
+func TestParse_incompleteQuotedField_refusesTheBatch(t *testing.T) {
+	cases := []struct {
+		name string
+		in   string
+		line string
+	}{
+		{"text after the closing quote", "r1\t\"Settings\" crash fixed\nr2\tgood\nr3\tgood\n", "line 1:"},
+		{"never closed", "r1\t\"oops\nr2\tgood\nr3\tgood\n", "line 1:"},
+		{"closed by the next reply's opening quote", "r1\t\"oops\nr2\t\"Bye\" for now\n", "line 1:"},
+		{"after comments, blanks and valid records", "# note\n\nr1\tfine\nr2\t\"two\nlines\"\nr3\t\"oops\n", "line 6:"},
+		{"on the last line, without a newline", "r1\tfine\nr2\t\"Settings\" fixed", "line 2:"},
+		{"CRLF line endings", "r1\tfine\r\nr2\t\"Settings\" fixed\r\n", "line 2:"},
+		{"in the review-id", "\"r1\tgood\nr2\tgood\n", "line 1:"},
 	}
-	if lines[0].Err != nil || lines[0].Record.ReviewID != "r1" {
-		t.Errorf("line 0 = %+v, want a single r1 record carrying the absorbed tail", lines[0])
-	}
-	if !strings.Contains(lines[0].Record.Reply, "r2") {
-		t.Errorf("the absorbed reply should contain the following rows verbatim, got %q", lines[0].Record.Reply)
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			lines, err := Parse(strings.NewReader(tc.in))
+			if err == nil {
+				t.Fatalf("Parse accepted an incomplete quoted field: %+v", lines)
+			}
+			if lines != nil {
+				t.Errorf("lines = %+v, want none: the record boundaries are unknown", lines)
+			}
+			for _, want := range []string{tc.line, `"""Settings"" crash fixed"`} {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("error should contain %q; got %q", want, err)
+				}
+			}
+		})
 	}
 }
 

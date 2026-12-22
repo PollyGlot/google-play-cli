@@ -1,0 +1,5 @@
+plan for com.example.app (2 change(s)):
+  patch coins100 (purchaseOptions)
+  delete purchase option coins100/rent
+summary: create=0 migrate=0 patch=1 delete=0 purchaseOptionDelete=1 offerCreate=0 offerPatch=0 offerDelete=0 state=0 unchanged=0
+requires: confirm
