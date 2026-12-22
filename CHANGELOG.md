@@ -5,6 +5,31 @@ All notable changes to `gplay` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.9.1](https://github.com/PollyGlot/google-play-cli/compare/v2.9.0...v2.9.1) (2026-12-22)
+
+
+### Bug Fixes
+
+* **api:** stop announcing a write that may have landed as retryable ([#1076](https://github.com/PollyGlot/google-play-cli/issues/1076)) ([902eb32](https://github.com/PollyGlot/google-play-cli/commit/902eb32f10b81b1d02a1f7f3318a5da5b2fc08af))
+* **auth:** keep the OS keychain when several gplay processes start together ([#1062](https://github.com/PollyGlot/google-play-cli/issues/1062)) ([037faf4](https://github.com/PollyGlot/google-play-cli/commit/037faf4daafa948fc710082a03a279b3a179adde))
+* **auth:** make doctor honour --timeout and --retry, and stop blaming the key for a network failure ([#1075](https://github.com/PollyGlot/google-play-cli/issues/1075)) ([9b8122d](https://github.com/PollyGlot/google-play-cli/commit/9b8122d8a9f4ff26cd05449c743ced0434dcc57a))
+* **auth:** refuse a damaged private key before any request, exit 10 instead of 50 ([#1063](https://github.com/PollyGlot/google-play-cli/issues/1063)) ([a47b0b8](https://github.com/PollyGlot/google-play-cli/commit/a47b0b8388ed39e51cfd492dc343cbc1aaf5df91))
+* **auth:** send a 403 to Users and permissions, where Google now grants access ([#1079](https://github.com/PollyGlot/google-play-cli/issues/1079)) ([af9303a](https://github.com/PollyGlot/google-play-cli/commit/af9303a0cfd5679f07a4727b0564d8d1e197f3bf))
+* **build:** build on Go 1.27.5 to clear four stdlib vulnerabilities flagged by govulncheck ([#1027](https://github.com/PollyGlot/google-play-cli/issues/1027)) ([ca082fd](https://github.com/PollyGlot/google-play-cli/commit/ca082fd9fe89b233728f013df5d22c980e16ce31))
+* **build:** install the latest 2.x with go install ([#1080](https://github.com/PollyGlot/google-play-cli/issues/1080)) ([581dfd4](https://github.com/PollyGlot/google-play-cli/commit/581dfd4a4f254b773bf2110954fb238aca7e7cab))
+* **iap:** require --confirm before iap apply removes a purchase option ([#1067](https://github.com/PollyGlot/google-play-cli/issues/1067)) ([30045a0](https://github.com/PollyGlot/google-play-cli/commit/30045a05dd2648e69e008d28d85d8e32173c4d79))
+* **metadata:** accept the 86 locales Google Play lists and warn on eight others ([#1069](https://github.com/PollyGlot/google-play-cli/issues/1069)) ([37d5d1b](https://github.com/PollyGlot/google-play-cli/commit/37d5d1b1162ea3c02d127d9a9271e6975d03af1c))
+* **metadata:** report a gallery whose order differs instead of calling it unchanged ([#1068](https://github.com/PollyGlot/google-play-cli/issues/1068)) ([6cb29d6](https://github.com/PollyGlot/google-play-cli/commit/6cb29d6ea8ce319832819d4eab71cfbca9fa4a7e))
+* **platform:** say when a check looked at nothing and refuse a missing body ([#1073](https://github.com/PollyGlot/google-play-cli/issues/1073)) ([437dccc](https://github.com/PollyGlot/google-play-cli/commit/437dccc1ef53b2ed9343f530ca5c8df6192107d0))
+* **releases:** check every local input before an upload opens an Edit ([#1070](https://github.com/PollyGlot/google-play-cli/issues/1070)) ([3d8d2c2](https://github.com/PollyGlot/google-play-cli/commit/3d8d2c23296d1fabbeded00679df7887e24e7402))
+* **releases:** report an already used versionCode as VERSION_CODE_ALREADY_USED, exit 60 instead of 11 ([#1061](https://github.com/PollyGlot/google-play-cli/issues/1061)) ([9347917](https://github.com/PollyGlot/google-play-cli/commit/9347917337294d87eed24e0ac5a866ebebfdac29))
+* **releases:** report the degraded verdict when the gate cannot halt the release ([#1066](https://github.com/PollyGlot/google-play-cli/issues/1066)) ([6c61104](https://github.com/PollyGlot/google-play-cli/commit/6c61104cca32ff3075f6b12762176d880115dc91))
+* **releases:** resume an upload after a 429 or 408, and name an expired upload session ([#1071](https://github.com/PollyGlot/google-play-cli/issues/1071)) ([034a258](https://github.com/PollyGlot/google-play-cli/commit/034a258f2628281fb8dcb80b489a488faaf4ded2))
+* **reviews:** refuse a --batch file whose reply opens with an unclosed quote ([#1065](https://github.com/PollyGlot/google-play-cli/issues/1065)) ([ef0d795](https://github.com/PollyGlot/google-play-cli/commit/ef0d79500df2245bb6fbf64aacaf1947c235aaba))
+* **subscriptions:** apply a changed startTime or endTime of an offer ([#1074](https://github.com/PollyGlot/google-play-cli/issues/1074)) ([839ae75](https://github.com/PollyGlot/google-play-cli/commit/839ae758edf5782e9e5816842507832e9fa66289))
+* **subscriptions:** show exact amounts in the prices convert table ([#1072](https://github.com/PollyGlot/google-play-cli/issues/1072)) ([abf39de](https://github.com/PollyGlot/google-play-cli/commit/abf39dec965396cd0a8ebb5b2aa9f394a36c8c45))
+* **team:** show when Google returned only part of a user's permissions ([#1064](https://github.com/PollyGlot/google-play-cli/issues/1064)) ([04feef7](https://github.com/PollyGlot/google-play-cli/commit/04feef7647801cd7bfe5458f015838e86a14eee0))
+
 ## [2.9.0](https://github.com/PollyGlot/google-play-cli/compare/v2.8.0...v2.9.0) (2026-12-09)
 
 
