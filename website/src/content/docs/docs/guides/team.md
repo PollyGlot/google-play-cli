@@ -41,6 +41,20 @@ creates or updates as needed. With `--dry-run --output json` it reports the
 resolved verb (create/update) and the permission diff (current → desired)
 before you commit to anything.
 
+The permissions you pass replace the member's whole set for that app: one you
+leave out is removed. Their grants on other apps are untouched.
+
+### When Google hides part of the picture
+
+Google marks a user as *partial* when they hold permissions it does not return:
+the account owner, or someone with access to apps your service account cannot
+manage. Don't treat an access review as complete while one is listed.
+
+- `users list` and `users view` show `yes` under `PARTIAL`.
+- `grants list` names the partial users in a `NOTE:` on stderr, even when none
+  of their grants are visible. In JSON, their grants carry `"partial": true` and
+  a top-level `partialUsers` array lists their emails.
+
 ## Permissions without memorising Google enums
 
 Google expresses permissions as `CAN_*` enums in two near-parallel families

@@ -1282,6 +1282,17 @@ given a page bound, fails once the bound is reached with a token still set
 rather than returning a partial list as if it were whole. `apps audit` bounds
 its `apps.search` discovery that way (1000 pages).
 
+**A User Google shows only in part is named.** `users.list` sets `partial` on a
+User who holds Permissions the response leaves out: the account owner, or
+someone with access to apps the service account cannot manage. `team users list`
+and `team users view` show it as PARTIAL in the table and markdown views; their
+JSON carries it because it mirrors the API. `team grants list` projects Grants,
+so a partial User can have no row at all: it names every partial User in a
+`NOTE:` on stderr, sets `"partial": true` on their Grants, and lists them in a
+top-level `partialUsers`. `--user` narrows that list; `--package` does not,
+since the hidden Permissions may be on that very app. Both JSON keys are absent
+when Google showed everything, as the API does with `partial`.
+
 Prefer the auto-paginated shape for a new listing. Reach for a cursor listing
 when the collection is unbounded or the API charges per page, and then emit the
 `NOTE:` so the human views say where the rest is.

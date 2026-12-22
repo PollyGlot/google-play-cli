@@ -19,6 +19,13 @@ func JoinOrNone(s []string) string {
 	return strings.Join(s, ", ")
 }
 
+func YesOrBlank(b bool) string {
+	if b {
+		return "yes"
+	}
+	return ""
+}
+
 func NonNil(s []string) []string {
 	if s == nil {
 		return []string{}

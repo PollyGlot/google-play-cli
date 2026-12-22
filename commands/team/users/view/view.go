@@ -76,6 +76,7 @@ type Payload struct {
 	Admin       bool             `json:"-"`
 	Permissions []string         `json:"-"`
 	Grants      []playteam.Grant `json:"-"`
+	Partial     bool             `json:"-"`
 	Raw         json.RawMessage  `json:"-"`
 }
 
@@ -87,20 +88,14 @@ func (p Payload) Renderers() output.Renderers {
 	}
 }
 
-func adminCell(admin bool) string {
-	if admin {
-		return "yes"
-	}
-	return ""
-}
-
 func renderTable(w io.Writer, p Payload) error {
 	rows := [][2]string{
 		{"EMAIL", p.Email},
 		{"ACCESS_STATE", p.AccessState},
-		{"ADMIN", adminCell(p.Admin)},
+		{"ADMIN", teamcmd.YesOrBlank(p.Admin)},
 		{"PERMISSIONS", strings.Join(p.Permissions, ",")},
 		{"GRANTS", strconv.Itoa(len(p.Grants))},
+		{"PARTIAL", teamcmd.YesOrBlank(p.Partial)},
 	}
 	for _, r := range rows {
 		if _, err := fmt.Fprintf(w, "%s\t%s\n", r[0], r[1]); err != nil {
@@ -123,8 +118,8 @@ func renderJSON(w io.Writer, p Payload) error {
 }
 
 func renderMarkdown(w io.Writer, p Payload) error {
-	if _, err := fmt.Fprintf(w, "## %s\n\n- **Access state**: %s\n- **Admin**: %s\n- **Permissions**: %s\n- **Grants**: %d\n",
-		p.Email, p.AccessState, adminCell(p.Admin), strings.Join(p.Permissions, ", "), len(p.Grants)); err != nil {
+	if _, err := fmt.Fprintf(w, "## %s\n\n- **Access state**: %s\n- **Admin**: %s\n- **Permissions**: %s\n- **Grants**: %d\n- **Partial**: %s\n",
+		p.Email, p.AccessState, teamcmd.YesOrBlank(p.Admin), strings.Join(p.Permissions, ", "), len(p.Grants), teamcmd.YesOrBlank(p.Partial)); err != nil {
 		return err
 	}
 	if len(p.Grants) == 0 {
@@ -170,6 +165,7 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 		Admin:       vocab.IsAdminConferring(user.DeveloperAccountPermissions),
 		Permissions: user.DeveloperAccountPermissions,
 		Grants:      user.Grants,
+		Partial:     user.Partial,
 		Raw:         raw,
 	}, nil
 }
@@ -184,7 +180,9 @@ func NewCommand(boot kernel.Boot) *cobra.Command {
 		Short: "Show one Developer-account member: account-wide permissions and per-app grants",
 		Long: `Show a single member of the Developer account, addressed by email: their
 accessState, account-wide permissions (account-wide admins are marked in the
-ADMIN field), and their per-app Grants one row each.
+ADMIN field), and their per-app Grants one row each. PARTIAL says yes when the
+user holds permissions Google did not return: the account owner, or a user with
+access to apps the service account cannot manage.
 
 The Play Developer API has no users.get (a member's Grants are a field of the
 User), so this lists the account and filters client-side: the same cost as
