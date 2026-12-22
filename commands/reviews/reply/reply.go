@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/spf13/cobra"
@@ -84,9 +85,10 @@ func warnIfLong(rc *kernel.RunContext, reviewID, text string) {
 }
 
 type rowResult struct {
-	ReviewID string `json:"reviewId"`
-	Status   string `json:"status"`
-	Error    string `json:"error,omitempty"`
+	ReviewID  string `json:"reviewId"`
+	Status    string `json:"status"`
+	ReplyText string `json:"replyText,omitempty"`
+	Error     string `json:"error,omitempty"`
 }
 
 type batchError struct {
@@ -131,8 +133,8 @@ func runBatch(rc *kernel.RunContext, pkg string, in Input, hc *http.Client) erro
 		id := ln.Record.ReviewID
 		warnIfLong(rc, id, ln.Record.Reply)
 		if in.DryRun {
-			rc.Logf("DRY-RUN would reply on %s", id)
-			results = append(results, rowResult{ReviewID: id, Status: "planned"})
+			rc.Logf("DRY-RUN would reply on %s:\n%s", id, indentText(ln.Record.Reply))
+			results = append(results, rowResult{ReviewID: id, Status: "planned", ReplyText: ln.Record.Reply})
 			continue
 		}
 		if _, err := reviews.Reply(rc.Ctx, hc, pkg, id, ln.Record.Reply); err != nil {
@@ -159,6 +161,11 @@ func runBatch(rc *kernel.RunContext, pkg string, in Input, hc *http.Client) erro
 		return &batchError{code: worst, failed: failed, total: len(lines)}
 	}
 	return nil
+}
+
+func indentText(text string) string {
+	const indent = "    "
+	return indent + strings.ReplaceAll(output.SanitizeText(text), "\n", "\n"+indent)
 }
 
 func batchSource(rc *kernel.RunContext, path string) (io.Reader, func(), error) {
@@ -200,12 +207,18 @@ with --reply) or in a batch (--batch with a TSV file, or - for stdin).
 
 The batch stream is TSV: one <review-id>\t<reply text> line per reply. Blank
 lines and lines starting with # are skipped; a reply containing tabs or
-newlines must be double-quoted (RFC 4180 quoting). Each line is posted
-sequentially; a per-line failure is reported on stderr and does not abort the
-rest. The process exits non-zero with the highest exit code seen across rows.
+newlines must be double-quoted (RFC 4180 quoting). A reply that starts with a
+quote must be double-quoted too, with each quote inside it doubled:
+"""Settings"" crash fixed" posts "Settings" crash fixed. A quote anywhere else
+is literal. A field that opens with a quote and is not a complete quoted field
+refuses the whole batch, naming its line, before anything is posted. Each line
+is posted sequentially; any other per-line failure is reported on stderr and
+does not abort the rest. The process exits non-zero with the highest exit code
+seen across rows.
 
 --review-id/--reply and --batch are mutually exclusive. --dry-run parses the
-input and prints the planned actions without calling the API. --output json
+input and prints the planned actions without calling the API; for a batch it
+shows the text of each reply (replyText under --output json). --output json
 echoes the API response (single) or a {"results":[...]} envelope (batch).`,
 		Example: `  # Reply to one review
   gplay reviews reply --review-id gp:AOqpTOGx1bY2kLm --reply "Thanks! Fixed in 2.4."

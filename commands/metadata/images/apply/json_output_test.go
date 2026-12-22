@@ -36,6 +36,7 @@ func slots() []imagediff.SlotInput {
 		{Locale: "en-US", Type: images.FeatureGraphic, Local: shas(blob("feature")), Live: []images.Image{live("4", "feature")}},
 		{Locale: "en-US", Type: images.PhoneScreenshots, Local: shas(blob("s1"), blob("s2"), blob("s3")), Live: []images.Image{live("5", "s1"), live("6", "s2")}},
 		{Locale: "en-US", Type: images.SevenInchScreenshots, Local: shas(blob("t1")), Live: []images.Image{live("7", "t1"), live("8", "t-old")}},
+		{Locale: "en-US", Type: images.TenInchScreenshots, Local: shas(blob("u1"), blob("u2")), Live: []images.Image{live("10", "u2"), live("11", "u1"), live("12", "u-old")}},
 		{Locale: "fr-FR", Type: images.PhoneScreenshots, Live: []images.Image{live("9", "fr1")}},
 	}
 }

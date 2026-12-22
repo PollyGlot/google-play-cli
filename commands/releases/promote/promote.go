@@ -13,8 +13,10 @@ import (
 	"github.com/PollyGlot/google-play-cli/commands/releases/trackhint"
 	"github.com/PollyGlot/google-play-cli/internal/exit"
 	"github.com/PollyGlot/google-play-cli/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/internal/metadata/locale"
 	"github.com/PollyGlot/google-play-cli/internal/output"
 	"github.com/PollyGlot/google-play-cli/internal/play/tracks"
+	"github.com/PollyGlot/google-play-cli/internal/releases/notes"
 	"github.com/PollyGlot/google-play-cli/internal/releases/orchestrator"
 )
 
@@ -247,6 +249,13 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 	}
 	if err := opts.Validate(); err != nil {
 		return nil, err
+	}
+	noteLocales, err := notes.DirLocales(in.ReleaseNotesDir)
+	if err != nil {
+		return nil, err
+	}
+	for _, w := range locale.UnlistedWarnings(noteLocales, nil) {
+		rc.Warnf("%s", w)
 	}
 
 	var (

@@ -192,18 +192,29 @@ keeps them apart ([ADR-0020](adr/0020-resolution-error-surfacing.md)):
   but `gplay auth status` reports "No active account" and exits `0`, and
   read-only `apps list` still works off the local registry.
 - **Invalid** — a credential *was* provided but its bytes are unusable
-  (malformed JSON, a missing required field, an unreadable file, a keystore
-  read error). This is always an error: exit `10` with the underlying cause
-  in the message (`could not read credential: <cause>`), on **every** command
-  — including `auth status`, which no longer masks a corrupt active credential
-  as "No active account".
+  (malformed JSON, a missing required field, a damaged private key, an
+  unreadable file, a keystore read error). This is always an error: exit `10`
+  with the underlying cause in the message (`could not read credential:
+  <cause>`), on **every** command, including `auth status`, which no longer
+  masks a corrupt active credential as "No active account".
+
+**Damaged private key.** `serviceaccount.Parse` decodes `private_key` as soon as
+the credential is read, whatever its source: one complete PEM block, labelled
+`PRIVATE KEY` or `RSA PRIVATE KEY`, holding an RSA key. Anything else (a
+truncated paste, a public key or certificate, a blank value) is an **invalid**
+credential, exit `10` `AUTH_FAILED`, before any request. Left to the first token
+signature, it would surface as a retryable `NETWORK_ERROR` (#1042). The message
+names what is wrong and asks for the JSON file to be copied again; it never
+wraps the decoder's error, which can describe the key's bytes. `auth login`
+refuses the same file and stores nothing. `auth list` and `auth logout` do not
+read the key, so an Account stored with a damaged one can still be removed.
 
 ### `gplay auth doctor`
 
 Runs these checks in order, stopping on the first hard failure:
 
 1. Service account JSON present, readable, well-formed (required fields:
-   `client_email`, `private_key`, `token_uri`).
+   `client_email`, `private_key`, `token_uri`), private key decodable.
 2. OAuth2 access token can be minted (RSA-signed JWT exchange succeeds).
 3. Token bears the `androidpublisher` scope.
 4. A token can be minted for the `playdeveloperreporting` scope, the distinct
@@ -310,6 +321,19 @@ between 0 and 1 (`TrackRelease.userFraction` in the Discovery snapshot), so
 `--staged` refuses `1.0` with exit 2 and points to `--complete`; the
 orchestrator's `ReleaseState` is the one place that bound lives.
 
+### Local inputs of `releases upload`
+
+Every local file is checked before `edits.insert`, and before the Account is
+resolved where the order allows (#1045, [ADR-0063](./adr/0063-offline-validation-before-the-api.md)):
+the artifacts, the `--externally-hosted` resource, the release notes (but for the
+`default.txt` exception under Release notes), and the
+`--mapping` file, which must exist, be a regular file and open for reading (exit
+`20`). `--dry-run` runs the same checks and reports the `versionCode` the
+manifest declares, per artifact when there are several. `versionCode` is `0`
+when a manifest gives none gplay can read, and for an externally hosted APK,
+whose versionCode Google returns. The top-level value is the highest one, as on
+the live run, and `0` as soon as one artifact's is unknown.
+
 ### `--track` is passthrough
 
 Any string is accepted. The four standard tracks (`internal`, `alpha`, `beta`,
@@ -333,8 +357,20 @@ limit, which Discovery does not carry) fails with exit `20` before any request,
 next to `<locale>.txt` files may never ship (one of them may cover the default
 language), so it is checked once `edits.details.get` has named that language,
 inside the Edit and before any artifact upload.
-Whether Play serves a locale stays Play's call: gplay checks length, not a
-locale registry.
+Whether Play serves a locale stays Play's call: gplay refuses a note on its
+length, never on the locale registry.
+
+A note that is not valid UTF-8 fails the same way (exit `20`, naming the file),
+on `releases upload` and `releases promote`: JSON encoding would replace the bad
+bytes with U+FFFD and publish the result (#1045). A `default.txt` next to
+`<locale>.txt` files follows the exception above.
+
+**A notes directory that yields no note draws a warning on `releases upload`**
+(#1045), `--dry-run` included: it names the expected layout, and the Fastlane
+`changelogs/` directory when the tree holds one. The upload proceeds and the
+exit code is unchanged, because the command is frozen
+([ADR-0042](./adr/0042-public-contract-and-semver.md)); a refusal can only come
+with a major version.
 
 **Locale file names are checked before the Edit opens** (#452). In
 `--release-notes-dir` mode the locale is a file name, and a typo (`en_US.txt`,
@@ -348,13 +384,16 @@ refuse, while `en_US`, `en-`, `klingon` and `e` do not. It ignores case (RFC
 although RFC 5646 reserves longer ones, which no Play locale uses and which
 would let `klingon` through. Singleton extension and private-use subtags (RFC
 5646 §2.2.6-7) are refused for the same reason: no Play locale carries one,
-and accepting them would admit arbitrary one-letter subtags. It uses no locale registry, which would reject a
+and accepting them would admit arbitrary one-letter subtags. The refusal uses no locale registry, which would reject a
 locale Google added last week, and no `golang.org/x/text`, whose tables would
 weigh on a single static binary (ADR-0007). An unreadable directory is
 refused at the same point, and `default.txt` is exempt: it is a fallback
 marker, not a locale. A notes file over 1 MiB is refused before it is read:
 exit `2` on a live upload and on `promote`, exit `20` under `--dry-run`, which
 reports every local artifact problem as a client-side error ([ADR-0063](./adr/0063-offline-validation-before-the-api.md)).
+A well-formed tag the registry of `metadata validate` knows to be off Google's
+list, such as `he-IL.txt`, warns on stderr and ships (#1048,
+[ADR-0011](./adr/0011-metadata-apply-sync-model.md)).
 
 **`releases promote` carries the source's notes over verbatim** unless
 `--release-notes` or `--release-notes-dir` is passed. An override that lacks a
@@ -635,11 +674,18 @@ reports the error the serial walk would have hit first.
 - `reviews reply --batch` reads TSV, one `<review-id>` TAB `<reply>` record
   per line: a TAB, not a comma, because commas fill reply prose. Blank lines
   and lines starting with `#` are skipped. A reply holding a TAB or a newline
-  is double-quoted, with `""` for a literal quote inside it; a quote anywhere
-  else in the prose is literal, so ordinary replies need no escaping. The
-  price of that leniency: a reply that opens with a quote and never closes it
-  swallows the rest of the stream into one record. A malformed line (not two
-  fields, an empty id or reply) is reported on its own and the batch goes on.
+  is double-quoted, with `""` for a literal quote inside it, and so is a reply
+  that starts with a quote (`"""Settings"" crash fixed"`); a quote anywhere
+  else in the prose is literal, so other replies need no escaping. A field
+  that opens with a quote but never closes it, or carries text after its
+  closing quote, refuses the whole batch with exit `2` before anything is
+  posted: past that point the record boundaries are a guess, and a wrong guess
+  is a wrong public answer (#1034). One case stays undecidable: an unclosed
+  opening quote whose next undoubled quote ends a line is a valid multi-line
+  reply, which only the rehearsal reveals, so a batch `--dry-run` shows the
+  text of each reply, on stderr and as `replyText` in the `--output json`
+  results. A malformed line (not two fields, an empty id or reply) is
+  reported on its own and the batch goes on.
   Surrounding whitespace is trimmed from the review id, since the API answers
   a padded id with a 404.
   A batch with any failed row exits with the highest exit code among its rows
@@ -833,6 +879,11 @@ up to its terminator, not just its `ESC` byte, which would leave litter such as
 multi-line text included: it lets a line overwrite the one before it on a
 terminal.
 
+Money amounts in the human views go through `internal/money`: the exact value
+the API returned, never rounded and without trailing zeros, then the currency
+code (`0.99 EUR`, `4.5 EUR`, `150 JPY`, `1.235 KWD`). A price the API left out
+is never shown as zero: the cell is empty, or `free` in `appstore catalog view`.
+
 ### Errors (`--output json` error envelope, ADR-0023)
 
 Errors are **never** pass-through. The human-readable line always goes to
@@ -985,10 +1036,13 @@ seconds instead of stalling a CI job until the runner-level kill:
   transfer takes.
 - Each **resumable chunk** (8 MiB) carries its own generous 5-minute bound: a
   connection that stops moving bytes without a reset is cut, then the upload
-  probes the committed offset and resumes. After a failure the resume waits on
-  the same backoff curve as `--retry` (500ms doubling to 30s, with jitter),
-  restarting when the server's offset advances; eight attempts in a row
-  without progress end the upload.
+  probes the committed offset and resumes. A transport error, a `5xx`, a `408`
+  or a `429` inside the session is resumed the same way, with or without
+  `--retry`. After a failure the resume waits on the same backoff curve as
+  `--retry` (500ms doubling to 30s, with jitter), or for the `Retry-After` of
+  the `408` or `429`, capped at 30s; the curve restarts when the server's offset
+  advances, and eight attempts in a row without progress end the upload
+  ([ADR-0056](./adr/0056-media-upload-protocol.md)).
 - The global **`--timeout <duration>`** flag (e.g. `--timeout 30s`,
   `--timeout 2m`) overrides both — it bounds *every* request, uploads included.
   Unset (`0`) means "60s for control-plane, 60s of inactivity for downloads,
@@ -1139,6 +1193,12 @@ reports `VERSION_CODE_ALREADY_USED`, not retryable; any other `403` on an
 upload stays exit `11`
 ([ADR-0073](./adr/0073-used-version-code-is-a-state-conflict.md)).
 
+**An expired upload session exits 60, not 20.** A `404` in the middle of a
+resumable upload means Google dropped the session, not that the artifact or the
+package is wrong: gplay reports `UPLOAD_SESSION_EXPIRED`, retryable, and says to
+run the upload again. A `404` when the upload is opened keeps its meaning
+([ADR-0056](./adr/0056-media-upload-protocol.md)).
+
 **An interrupted command exits 50.** A command stopped by `SIGINT` or `SIGTERM`
 before it succeeded exits `50` whatever step it was on, after discarding its
 implicit Edit (§4), and its last stderr line is `gplay: interrupted by SIGINT`
@@ -1226,6 +1286,21 @@ pass it, in one shape: `missing --track: pass --track <name> (internal, alpha,
 beta, production, or any closed-track name)`. The check stays in the command
 rather than cobra's `MarkFlagRequired`, whose error would skip the command's
 own wording and, being untyped, exit `1` instead of `2`.
+
+**A check that looked at nothing says so** (#1049). `apps audit` refuses an
+empty package argument, what an unset CI variable produces, and a sweep with
+no app to audit (exit `2`). `metadata validate` and `metadata images validate`
+on a tree without any locale to check warn on stderr, naming the directory and
+the expected layout, and keep exit `0` and their JSON unchanged: refusing
+would break a frozen command, so the refusal waits for 3.0.
+
+**A missing body is an error, not a wait** (#1049). A command that reads its
+JSON body from stdin when `--file` is omitted (`device-tiers create`,
+`appstore submit`) refuses a terminal on stdin with exit `2` and names the
+flag. A pipe or a redirected file is read as before, and an explicit
+`--file -` reads stdin whatever it is. `rc.StdinIsTerminal()` is the check, on
+the detection of [ADR-0005](./adr/0005-tty-aware-output.md). A body that is
+valid JSON but not an object exits `2`, with or without `--dry-run`.
 
 **Exit 70 is not an error.** A check command that sweeps and reports
 (`gplay apps audit`, PRD #449, `gplay vitals health` for a degraded

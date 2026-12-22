@@ -9,6 +9,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/PollyGlot/google-play-cli/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/internal/metadata/locale"
 	"github.com/PollyGlot/google-play-cli/internal/metadata/tree"
 	"github.com/PollyGlot/google-play-cli/internal/metadata/validate"
 	"github.com/PollyGlot/google-play-cli/internal/output"
@@ -111,6 +112,14 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 		return nil, &dirError{dir: dir, cause: err}
 	}
 
+	for _, w := range locale.UnlistedWarnings(tr.Locales(), in.AllowLocale) {
+		rc.Warnf("%s", w)
+	}
+
+	if len(tr) == 0 {
+		rc.Warnf("no locale with Listing text in %s, so nothing was checked: expected <locale>/title.txt, short_description.txt, full_description.txt or video.txt in that directory, such as en-US/title.txt; pass --dir <path> if the metadata tree is elsewhere", dir)
+	}
+
 	problems := validate.Validate(tr, allowSet(in.AllowLocale))
 	if len(problems) > 0 {
 		return nil, &ValidationError{Problems: problems}
@@ -133,7 +142,8 @@ func NewCommand(boot kernel.Boot) *cobra.Command {
 checks character limits (title 30, short description 80, full description
 4000), required non-empty fields (title and full description: an empty
 file is a validation error, not a clear), and that every locale directory
-names a known Play store locale.
+names a known Play store locale (a code Google does not list, such as
+he-IL, passes with a warning).
 
 This command is OFFLINE: it needs no credentials and makes no network
 call, so it is safe in a pre-commit hook or a CI gate. Diffing the tree
@@ -141,7 +151,9 @@ against what is live on Play is the job of ` +
 			"`gplay metadata apply --dry-run`" + `.
 
 A locale Google added after this gplay release can be whitelisted with
---allow-locale xx-YY (repeatable). Any violation exits 20.`,
+--allow-locale xx-YY (repeatable), which also silences that warning.
+Any violation exits 20. A tree without any locale to check passes with a
+warning on stderr that names the directory and the expected layout.`,
 		Example: `  # Lint ./metadata offline, e.g. in a pre-commit hook
   gplay metadata validate
 
