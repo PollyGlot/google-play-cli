@@ -7,15 +7,36 @@ import (
 	"github.com/PollyGlot/google-play-cli/internal/metadata/locale"
 )
 
-func TestIsKnown_recognizesRealPlayLocales(t *testing.T) {
-	for _, code := range []string{
-		"en-US", "en-GB", "fr-FR", "fr-CA", "de-DE",
-		"es-ES", "es-419", "pt-BR", "pt-PT",
-		"zh-CN", "zh-TW", "zh-HK", "ja-JP", "ko-KR",
-		"ar", "hi-IN", "ru-RU", "it-IT", "nl-NL",
-	} {
+var googleList = []string{
+	"af", "am", "ar", "az-AZ", "be", "bg", "bn-BD", "ca", "cs-CZ",
+	"da-DK", "de-DE", "el-GR", "en-AU", "en-CA", "en-GB", "en-IN", "en-SG", "en-US",
+	"en-ZA", "es-419", "es-ES", "es-US", "et", "eu-ES", "fa", "fa-AE", "fa-AF",
+	"fa-IR", "fi-FI", "fil", "fr-CA", "fr-FR", "gl-ES", "gu", "hi-IN", "hr",
+	"hu-HU", "hy-AM", "id", "is-IS", "it-IT", "iw-IL", "ja-JP", "ka-GE", "kk",
+	"km-KH", "kn-IN", "ko-KR", "ky-KG", "lo-LA", "lt", "lv", "mk-MK", "ml-IN",
+	"mn-MN", "mr-IN", "ms", "ms-MY", "my-MM", "ne-NP", "nl-NL", "no-NO", "pa",
+	"pl-PL", "pt-BR", "pt-PT", "rm", "ro", "ru-RU", "si-LK", "sk", "sl",
+	"sq", "sr", "sv-SE", "sw", "ta-IN", "te-IN", "th", "tr-TR", "uk",
+	"ur", "vi", "zh-CN", "zh-HK", "zh-TW",
+}
+
+var unlistedCodes = []string{"de-AT", "de-CH", "fr-CH", "gu-IN", "he-IL", "nb-NO", "uz", "zu"}
+
+func TestIsKnown_acceptsEveryCodeOnGooglesList(t *testing.T) {
+	if len(googleList) != 86 {
+		t.Fatalf("googleList holds %d codes, want the 86 of the Help page", len(googleList))
+	}
+	for _, code := range googleList {
 		if !locale.IsKnown(code) {
-			t.Errorf("IsKnown(%q) = false, want true (real Play locale)", code)
+			t.Errorf("IsKnown(%q) = false, want true (on Google's list)", code)
+		}
+	}
+}
+
+func TestIsKnown_keepsAcceptingTheUnlistedCodes(t *testing.T) {
+	for _, code := range unlistedCodes {
+		if !locale.IsKnown(code) {
+			t.Errorf("IsKnown(%q) = false, want true (accepted since 1.x)", code)
 		}
 	}
 }
