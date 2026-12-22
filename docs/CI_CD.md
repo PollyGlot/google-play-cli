@@ -408,12 +408,13 @@ GoReleaser.
 ### Published examples
 
 `make docs-examples` reads every fenced block of `README.md`, `docs/`
-(`docs/adr/` excepted) and `website/src/content/`, finds the `gplay` commands in it
+(`docs/adr/` excepted) and `website/src/content/` (the generated `reference/`
+excepted: it is `--help`, whose Examples have their own tests), finds the `gplay` commands in it
 (a pipe, a `$(...)`, a YAML step and a `docker run` of the image included) and
 runs them in-process against a fake Play, in a throwaway directory and `HOME`,
-with a test key, no keystore and an empty `PATH`. An unknown command or flag, a
+with a test Account, no keystore and an empty `PATH`. An unknown command or flag, a
 missing safety flag or any other refusal by gplay itself fails the check; exits
-`30` and `60` pass, since they depend on what the fake store holds. A `gplay`
+`30`, `60`, `70` and `71` pass, since they depend on what the fake store holds. A `gplay`
 line the reader cannot parse fails too.
 
 - **An example meant to be refused** says so at the end of its line, and the

@@ -238,6 +238,8 @@ func exampleFake(w exampleWorld) *testkit.Fake {
 			return http.StatusNotFound, `{"error":{"code":404,"message":"Track not found.","status":"NOT_FOUND"}}`, true
 		case c.Method == http.MethodGet && trackPath.MatchString(c.Path):
 			return http.StatusOK, fmt.Sprintf(w.track, path.Base(c.Path)), true
+		case c.Method == http.MethodGet && strings.HasSuffix(c.Path, "/apps:search"):
+			return http.StatusOK, `{"apps":[{"name":"apps/com.example.app","packageName":"com.example.app","displayName":"Example"}]}`, true
 		case c.Method == http.MethodGet && strings.HasSuffix(c.Path, "/details"):
 			return http.StatusOK, `{"defaultLanguage":"en-US"}`, true
 		case c.Method == http.MethodGet && strings.HasSuffix(c.Path, "/users"):

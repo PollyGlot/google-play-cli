@@ -71,9 +71,9 @@ Images reconcile per slot (`icon`, `featureGraphic`, screenshot galleries…)
 by SHA-256: identical content and order → no-op; a different order → the
 gallery is cleared and re-uploaded in filename order. Removing online-only
 images from a managed slot is the separate destructive mode
-`images apply --prune`. Without `--prune`, a gallery
-that also holds online-only images keeps its order on Play: a slot whose
-order differs is reported as `outOfOrder`, with the reason.
+`images apply --prune`. Without `--prune`, a gallery that also holds
+online-only images keeps its order on Play: a slot whose order differs is
+reported as `outOfOrder`, with the reason.
 
 ## In CI
 

@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -18,6 +19,7 @@ import (
 	"golang.org/x/oauth2"
 
 	"github.com/PollyGlot/google-play-cli/internal/artifacttest"
+	"github.com/PollyGlot/google-play-cli/internal/auth/resolver"
 	"github.com/PollyGlot/google-play-cli/internal/kernel"
 	"github.com/PollyGlot/google-play-cli/internal/testkit"
 )
@@ -52,6 +54,11 @@ func TestPublishedExamples_run(t *testing.T) {
 	t.Logf("%d published examples", total)
 }
 
+var unpublishedTrees = []string{
+	"../../docs/adr",
+	"../../website/src/content/docs/docs/reference",
+}
+
 func publishedPages(t *testing.T) []string {
 	t.Helper()
 	var pages []string
@@ -60,7 +67,7 @@ func publishedPages(t *testing.T) []string {
 			switch {
 			case err != nil:
 				return err
-			case d.IsDir() && filepath.ToSlash(p) == "../../docs/adr":
+			case d.IsDir() && slices.Contains(unpublishedTrees, filepath.ToSlash(p)):
 				return filepath.SkipDir
 			case !d.IsDir() && (strings.HasSuffix(p, ".md") || strings.HasSuffix(p, ".mdx")):
 				pages = append(pages, p)
@@ -78,13 +85,15 @@ func publishedSandbox(t *testing.T) string {
 	t.Helper()
 	home := exampleSandbox(t, false)
 	t.Setenv("PATH", "")
+	t.Setenv(resolver.EnvServiceAccount, "")
+	login := publishedExample{args: []string{"auth", "login", "--service-account", "service_account.json", "--name", "release-bot"}}
+	if code, stderr := runPublished(t, home, login); code != 0 {
+		t.Fatalf("sandbox login: exit %d\n%s", code, stderr)
+	}
 	return home
 }
 
-const (
-	exitNothingThere = 30
-	exitPlayState    = 60
-)
+var playDecides = []int{0, 30, 60, 70, 71}
 
 func judgePublished(t *testing.T, home string, ex publishedExample) string {
 	t.Helper()
@@ -92,7 +101,7 @@ func judgePublished(t *testing.T, home string, ex publishedExample) string {
 	switch {
 	case ex.refused != 0 && code != ex.refused:
 		return fmt.Sprintf("marked \"# refused (exit %d)\" but exits %d; stderr:\n%s", ex.refused, code, stderr)
-	case ex.refused != 0 || slices.Contains([]int{0, exitNothingThere, exitPlayState}, code):
+	case ex.refused != 0 || slices.Contains(playDecides, code):
 		return ""
 	}
 	return fmt.Sprintf("exit %d: fix the example, or end its line with \"# refused (exit %d)\" when the refusal is the point; stderr:\n%s", code, code, stderr)
@@ -107,9 +116,18 @@ func runPublished(t *testing.T, home string, ex publishedExample) (int, string) 
 		}
 	}
 	for k, v := range ex.env {
+		if k == "PATH" || k == "HOME" {
+			continue
+		}
 		before := os.Getenv(k)
 		t.Setenv(k, v)
 		defer func() { _ = os.Setenv(k, before) }()
+	}
+	leaf := publishedLeaf(args)
+	if strings.HasSuffix(leaf, " pull") {
+		if err := errors.Join(os.RemoveAll("monetization"), os.RemoveAll("store")); err != nil {
+			t.Fatal(err)
+		}
 	}
 	buildNamedInputs(t, args)
 	stdin, err := os.Open("replies.tsv")
@@ -117,7 +135,6 @@ func runPublished(t *testing.T, home string, ex publishedExample) (int, string) 
 		t.Fatal(err)
 	}
 	defer func() { _ = stdin.Close() }()
-	leaf := publishedLeaf(args)
 	world, ok := exampleWorlds[leaf]
 	if !ok {
 		world = defaultWorld
@@ -163,6 +180,12 @@ func buildNamedInputs(t *testing.T, args []string) {
 		if strings.HasSuffix(a, ".aab") {
 			mkdirFor(t, ".", a)
 			artifacttest.AAB(t, ".", a, pkg)
+		}
+		if _, err := os.Stat(a); errors.Is(err, fs.ErrNotExist) && strings.HasSuffix(a, ".csv") {
+			mkdirFor(t, ".", a)
+			if err := os.Link("compliance/data-safety.csv", a); err != nil {
+				t.Fatal(err)
+			}
 		}
 		if i == 0 {
 			continue
@@ -410,15 +433,16 @@ func (r *scriptReader) endCommand() {
 	words := r.words
 	r.words = nil
 	r.redirect = false
-	env := map[string]string{}
+	env := maps.Clone(r.vars)
+	assigned := map[string]string{}
 	for len(words) > 0 && (notTheProgram.MatchString(words[0]) || scriptVar.MatchString(words[0])) {
 		if name, value, ok := strings.Cut(words[0], "="); ok {
-			env[name] = value
+			env[name], assigned[name] = value, value
 		}
 		words = words[1:]
 	}
 	if len(words) == 0 {
-		for k, v := range env {
+		for k, v := range assigned {
 			r.vars[k] = v
 		}
 		return
