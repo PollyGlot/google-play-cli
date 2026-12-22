@@ -121,7 +121,7 @@ func runPublished(t *testing.T, home string, ex publishedExample) (int, string) 
 		}
 		before := os.Getenv(k)
 		t.Setenv(k, v)
-		defer func() { _ = os.Setenv(k, before) }()
+		defer t.Setenv(k, before)
 	}
 	leaf := publishedLeaf(args)
 	if strings.HasSuffix(leaf, " pull") {
