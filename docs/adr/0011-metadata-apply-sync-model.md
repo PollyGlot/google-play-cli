@@ -173,13 +173,25 @@ real `apply` JSON (decision 6) is thus the per-locale write body, from
   points, not bytes, as Play does, and one function measures for both the
   validator and the diff's `liveChars`/`localChars`, so the two never drift.
 - **The locale registry is a point-in-time copy** of the Play Console Help
-  page "Supported languages and locales"
+  page "Translate and localize your app"
   (<https://support.google.com/googleplay/android-developer/answer/9844778>),
   matched case-sensitively since Play
-  spells `en-US`, never `en-us`. Its job is catching typos and invented codes
-  (`en_US`, `pt-XX`), not completeness: when in doubt a code is included, and
-  a locale Google adds before gplay ships an update passes with
-  `--allow-locale`.
+  spells `en-US`, never `en-us`. It holds the page's 86 codes, and the page's
+  URL and the date it was read sit beside them in
+  `internal/metadata/locale`. Its job is catching typos and invented codes
+  (`en_US`, `pt-XX`): those are refused, and a locale Google adds before gplay
+  ships an update passes with `--allow-locale`.
+- **Eight codes off the list pass with a warning** (#1048): `de-AT`, `de-CH`,
+  `fr-CH`, `gu-IN`, `he-IL`, `nb-NO`, `uz` and `zu`, which earlier releases
+  accepted. The page is documentation and Play's own check has not been
+  observed (the Discovery document itself gives `de-AT` as an example), so
+  gplay neither refuses them nor stays silent. The warning names the listed
+  code when the same language has another spelling (`iw-IL` for `he-IL`,
+  `no-NO` for `nb-NO`, `gu` for `gu-IN`); it suggests none for `de-AT`, since
+  `de-DE` is a different locale the tree may already hold. `--allow-locale`
+  silences it on `metadata validate` and `metadata apply`. The two
+  `metadata images` commands and `--release-notes-dir` read the same registry
+  for this warning, and refuse no locale on it.
 - **`validate` is stricter than `apply`.** It answers "is each locale in this
   tree publishable on its own?": every locale present must carry a non-empty
   title and full description. `apply` is additive, so a locale that omits

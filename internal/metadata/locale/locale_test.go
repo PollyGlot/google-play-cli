@@ -1,7 +1,8 @@
 package locale_test
 
 import (
-	"sort"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/PollyGlot/google-play-cli/internal/metadata/locale"
@@ -55,22 +56,23 @@ func TestIsKnown_rejectsTyposAndFabrications(t *testing.T) {
 	}
 }
 
-func TestAll_nonEmptyAndNoDuplicates(t *testing.T) {
-	all := locale.All()
-	if len(all) == 0 {
-		t.Fatal("All() returned an empty list")
+func TestListed_isExactlyGooglesList(t *testing.T) {
+	if got := locale.Listed(); !slices.Equal(got, googleList) {
+		t.Errorf("Listed() = %v, want %v", got, googleList)
 	}
-	if !sort.StringsAreSorted(all) {
-		t.Errorf("All() is not sorted: %v", all)
+}
+
+func TestUnlistedWarnings_onlyForUnlistedCodes(t *testing.T) {
+	if got := locale.UnlistedWarnings(append(locale.Listed(), "xy-ZZ"), nil); len(got) != 0 {
+		t.Errorf("UnlistedWarnings(listed codes) = %v, want none", got)
 	}
-	seen := make(map[string]bool, len(all))
-	for _, c := range all {
-		if seen[c] {
-			t.Errorf("All() contains duplicate %q", c)
-		}
-		seen[c] = true
-		if !locale.IsKnown(c) {
-			t.Errorf("All() returned %q but IsKnown(%q) = false", c, c)
+	got := locale.UnlistedWarnings(unlistedCodes, []string{"uz"})
+	if len(got) != len(unlistedCodes)-1 {
+		t.Fatalf("UnlistedWarnings = %d warning(s), want %d", len(got), len(unlistedCodes)-1)
+	}
+	for _, w := range got {
+		if !strings.Contains(w, locale.SourceURL) || !strings.Contains(w, locale.SourceReadOn) {
+			t.Errorf("warning %q does not cite its source and date", w)
 		}
 	}
 }
