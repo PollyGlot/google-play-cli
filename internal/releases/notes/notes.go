@@ -76,7 +76,20 @@ func (e *NoteError) Error() string {
 }
 func (e *NoteError) ExitCode() int { return 20 }
 
+type EncodingError struct {
+	Locale string
+	Source string
+}
+
+func (e *EncodingError) Error() string {
+	return fmt.Sprintf("release notes for %s (%s) are not valid UTF-8: re-encode them as UTF-8", e.Locale, e.Source)
+}
+func (e *EncodingError) ExitCode() int { return 20 }
+
 func checkNote(locale, source, text string) error {
+	if !utf8.ValidString(text) {
+		return &EncodingError{Locale: locale, Source: source}
+	}
 	n := utf8.RuneCountInString(text)
 	if strings.TrimSpace(text) == "" {
 		n = 0

@@ -15,8 +15,20 @@ type manifestAttr struct {
 
 type manifest struct {
 	pkg              string
+	versionCode      int
 	targetSDK        int
 	requiredFeatures []string
+}
+
+func (m manifest) headOnly() manifest {
+	return manifest{pkg: m.pkg, versionCode: m.versionCode}
+}
+
+func versionCodeOf(attrs []manifestAttr) int {
+	if n, ok := parseManifestInt(androidAttr(attrs, "versionCode")); ok && n > 0 {
+		return n
+	}
+	return 0
 }
 
 func (m *manifest) observe(element string, attrs []manifestAttr) {
