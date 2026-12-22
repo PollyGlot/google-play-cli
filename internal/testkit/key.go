@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"encoding/pem"
 	"math/big"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -16,6 +17,8 @@ import (
 const (
 	ProjectID   = "p"
 	ClientEmail = "ci@p.iam.gserviceaccount.com"
+
+	PrivateKeyPlaceholder = "@PRIVATE_KEY@"
 )
 
 var sharedKey = sync.OnceValues(func() (*rsa.PrivateKey, error) {
@@ -77,6 +80,14 @@ func PrivateKeyPEM(t testing.TB) []byte {
 		t.Fatalf("testkit: encode RSA key: %v", err)
 	}
 	return append([]byte(nil), b...)
+}
+
+func WithPrivateKey(template string) string {
+	b, err := sharedPEM()
+	if err != nil {
+		panic("testkit: encode RSA key: " + err.Error())
+	}
+	return strings.ReplaceAll(template, PrivateKeyPlaceholder, strings.ReplaceAll(string(b), "\n", `\n`))
 }
 
 func ServiceAccountJSON(t testing.TB) []byte {
