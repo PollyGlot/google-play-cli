@@ -879,6 +879,11 @@ up to its terminator, not just its `ESC` byte, which would leave litter such as
 multi-line text included: it lets a line overwrite the one before it on a
 terminal.
 
+Money amounts in the human views go through `internal/money`: the exact value
+the API returned, never rounded and without trailing zeros, then the currency
+code (`0.99 EUR`, `4.5 EUR`, `150 JPY`, `1.235 KWD`). A price the API left out
+is never shown as zero: the cell is empty, or `free` in `appstore catalog view`.
+
 ### Errors (`--output json` error envelope, ADR-0023)
 
 Errors are **never** pass-through. The human-readable line always goes to

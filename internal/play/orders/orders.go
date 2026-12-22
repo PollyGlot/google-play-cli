@@ -7,6 +7,7 @@ import (
 	"net/url"
 
 	"github.com/PollyGlot/google-play-cli/internal/apiregistry"
+	"github.com/PollyGlot/google-play-cli/internal/money"
 	"github.com/PollyGlot/google-play-cli/internal/play/api"
 )
 
@@ -24,11 +25,7 @@ var (
 
 const MaxBatchOrderIDs = 1000
 
-type Money struct {
-	CurrencyCode string `json:"currencyCode,omitempty"`
-	Units        string `json:"units,omitempty"`
-	Nanos        int32  `json:"nanos,omitempty"`
-}
+type Money = money.Money
 
 type LineItem struct {
 	ProductID    string `json:"productId,omitempty"`

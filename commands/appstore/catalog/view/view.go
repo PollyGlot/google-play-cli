@@ -11,6 +11,7 @@ import (
 
 	"github.com/PollyGlot/google-play-cli/commands/appstore/appstorecmd"
 	"github.com/PollyGlot/google-play-cli/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/internal/money"
 	"github.com/PollyGlot/google-play-cli/internal/output"
 	"github.com/PollyGlot/google-play-cli/internal/play/appstorecatalog"
 )
@@ -42,7 +43,7 @@ func headerRows(v appstorecatalog.CatalogAppView) [][2]string {
 		{"LAST_PUBLISH_TIME", v.LastPublishTime},
 		{"FIRST_RELEASE_DATE", formatDate(v.FirstReleaseDate)},
 		{"PRICE", priceOrFree(v.PriceInTheUnitedStates)},
-		{"SALE_PRICE", formatMoney(v.SalePriceInTheUnitedStates)},
+		{"SALE_PRICE", money.Format(v.SalePriceInTheUnitedStates)},
 		{"IN_APP_PURCHASES", formatBool(v.HasInAppPurchases)},
 		{"IN_APP_ADS", formatBool(v.HasInAppAds)},
 		{"IARC_CERTIFICATE_ID", v.IARCCertificateID},
@@ -233,34 +234,7 @@ func priceOrFree(m *appstorecatalog.Money) string {
 	if m == nil {
 		return "free"
 	}
-	return formatMoney(m)
-}
-
-func formatMoney(m *appstorecatalog.Money) string {
-	if m == nil {
-		return ""
-	}
-	units := strings.TrimSpace(m.Units)
-	if units == "" {
-		units = "0"
-	}
-	amount := units
-	if m.Nanos != 0 {
-		nanos := m.Nanos
-		sign := ""
-		if nanos < 0 {
-			nanos = -nanos
-			if !strings.HasPrefix(units, "-") {
-				sign = "-"
-			}
-		}
-		frac := strings.TrimRight(fmt.Sprintf("%09d", nanos), "0")
-		amount = sign + units + "." + frac
-	}
-	if m.CurrencyCode != "" {
-		return amount + " " + m.CurrencyCode
-	}
-	return amount
+	return money.Format(m)
 }
 
 func formatDate(d *appstorecatalog.Date) string {
