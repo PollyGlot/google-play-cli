@@ -19,6 +19,8 @@ type Error struct {
 	Message    string
 	Reasons    []string
 	Cause      error
+
+	retryAfter string
 }
 
 func (e *Error) Error() string {
@@ -51,7 +53,7 @@ func (e *Error) ExitCode() int {
 			return coder.ExitCode()
 		}
 	}
-	if e.VersionCodeUsed() {
+	if e.VersionCodeUsed() || e.UploadSessionExpired() {
 		return 60
 	}
 	if e.artifactUpload() {
@@ -152,6 +154,12 @@ func (e *Error) VersionCodeUsed() bool {
 	return e != nil && e.artifactUpload() &&
 		e.StatusCode >= 400 && e.StatusCode < 500 &&
 		versionCodeUsedMessage.MatchString(e.Message)
+}
+
+var errUploadSessionExpired = errors.New("resumable upload session expired")
+
+func (e *Error) UploadSessionExpired() bool {
+	return e != nil && errors.Is(e.Cause, errUploadSessionExpired)
 }
 
 func StatusToExitCode(status int) int {

@@ -35,6 +35,7 @@ const (
 	CodeEditAlreadyExists    Code = "EDIT_ALREADY_EXISTS"
 	CodeEditExpired          Code = "EDIT_EXPIRED"
 	CodeVersionCodeUsed      Code = "VERSION_CODE_ALREADY_USED"
+	CodeUploadSessionExpired Code = "UPLOAD_SESSION_EXPIRED"
 	CodeRateLimitExceeded    Code = "RATE_LIMIT_EXCEEDED"
 
 	CodeFindingsPresent  Code = "FINDINGS_PRESENT"
@@ -71,6 +72,7 @@ var codeCatalog = []CodeDoc{
 	{CodeEditAlreadyExists, 60, false, "An Edit is already open on this package; commit or delete it first"},
 	{CodeEditExpired, 60, false, "The pinned Edit expired; clear its pin with `gplay edits discard`, then begin a new Edit and replay the mutation"},
 	{CodeVersionCodeUsed, 60, false, "The uploaded artifact's versionCode is already used on Google Play; build with a higher one (`gplay releases version-code next` prints the next free value)"},
+	{CodeUploadSessionExpired, 60, true, "The resumable upload session expired before the upload finished; run the upload again, it restarts from the first byte"},
 	{CodeRateLimitExceeded, 60, true, "Rate or quota limit exceeded; back off and retry"},
 	{CodeFindingsPresent, 70, false, "A check command completed and reported findings (releases gate: halted a degraded release); not a failure"},
 	{CodeInsufficientData, 71, false, "A check command completed but had too little data to reach a verdict, and wrote nothing; not a failure, re-run once more data is reported"},
@@ -160,6 +162,9 @@ func classifyAPI(e *api.Error, exitCode int) Code {
 		if c, ok := reasonCodes[strings.ToLower(strings.TrimSpace(r))]; ok {
 			return c
 		}
+	}
+	if e.UploadSessionExpired() {
+		return CodeUploadSessionExpired
 	}
 	switch e.StatusCode {
 	case http.StatusTooManyRequests:

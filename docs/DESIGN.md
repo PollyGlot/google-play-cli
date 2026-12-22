@@ -321,6 +321,19 @@ between 0 and 1 (`TrackRelease.userFraction` in the Discovery snapshot), so
 `--staged` refuses `1.0` with exit 2 and points to `--complete`; the
 orchestrator's `ReleaseState` is the one place that bound lives.
 
+### Local inputs of `releases upload`
+
+Every local file is checked before `edits.insert`, and before the Account is
+resolved where the order allows (#1045, [ADR-0063](./adr/0063-offline-validation-before-the-api.md)):
+the artifacts, the `--externally-hosted` resource, the release notes (but for the
+`default.txt` exception under Release notes), and the
+`--mapping` file, which must exist, be a regular file and open for reading (exit
+`20`). `--dry-run` runs the same checks and reports the `versionCode` the
+manifest declares, per artifact when there are several. `versionCode` is `0`
+when a manifest gives none gplay can read, and for an externally hosted APK,
+whose versionCode Google returns. The top-level value is the highest one, as on
+the live run, and `0` as soon as one artifact's is unknown.
+
 ### `--track` is passthrough
 
 Any string is accepted. The four standard tracks (`internal`, `alpha`, `beta`,
@@ -346,6 +359,18 @@ language), so it is checked once `edits.details.get` has named that language,
 inside the Edit and before any artifact upload.
 Whether Play serves a locale stays Play's call: gplay refuses a note on its
 length, never on the locale registry.
+
+A note that is not valid UTF-8 fails the same way (exit `20`, naming the file),
+on `releases upload` and `releases promote`: JSON encoding would replace the bad
+bytes with U+FFFD and publish the result (#1045). A `default.txt` next to
+`<locale>.txt` files follows the exception above.
+
+**A notes directory that yields no note draws a warning on `releases upload`**
+(#1045), `--dry-run` included: it names the expected layout, and the Fastlane
+`changelogs/` directory when the tree holds one. The upload proceeds and the
+exit code is unchanged, because the command is frozen
+([ADR-0042](./adr/0042-public-contract-and-semver.md)); a refusal can only come
+with a major version.
 
 **Locale file names are checked before the Edit opens** (#452). In
 `--release-notes-dir` mode the locale is a file name, and a typo (`en_US.txt`,
@@ -854,6 +879,11 @@ up to its terminator, not just its `ESC` byte, which would leave litter such as
 multi-line text included: it lets a line overwrite the one before it on a
 terminal.
 
+Money amounts in the human views go through `internal/money`: the exact value
+the API returned, never rounded and without trailing zeros, then the currency
+code (`0.99 EUR`, `4.5 EUR`, `150 JPY`, `1.235 KWD`). A price the API left out
+is never shown as zero: the cell is empty, or `free` in `appstore catalog view`.
+
 ### Errors (`--output json` error envelope, ADR-0023)
 
 Errors are **never** pass-through. The human-readable line always goes to
@@ -1006,10 +1036,13 @@ seconds instead of stalling a CI job until the runner-level kill:
   transfer takes.
 - Each **resumable chunk** (8 MiB) carries its own generous 5-minute bound: a
   connection that stops moving bytes without a reset is cut, then the upload
-  probes the committed offset and resumes. After a failure the resume waits on
-  the same backoff curve as `--retry` (500ms doubling to 30s, with jitter),
-  restarting when the server's offset advances; eight attempts in a row
-  without progress end the upload.
+  probes the committed offset and resumes. A transport error, a `5xx`, a `408`
+  or a `429` inside the session is resumed the same way, with or without
+  `--retry`. After a failure the resume waits on the same backoff curve as
+  `--retry` (500ms doubling to 30s, with jitter), or for the `Retry-After` of
+  the `408` or `429`, capped at 30s; the curve restarts when the server's offset
+  advances, and eight attempts in a row without progress end the upload
+  ([ADR-0056](./adr/0056-media-upload-protocol.md)).
 - The global **`--timeout <duration>`** flag (e.g. `--timeout 30s`,
   `--timeout 2m`) overrides both — it bounds *every* request, uploads included.
   Unset (`0`) means "60s for control-plane, 60s of inactivity for downloads,
@@ -1159,6 +1192,12 @@ gplay recognises Google's message on `bundles.upload` and `apks.upload` and
 reports `VERSION_CODE_ALREADY_USED`, not retryable; any other `403` on an
 upload stays exit `11`
 ([ADR-0073](./adr/0073-used-version-code-is-a-state-conflict.md)).
+
+**An expired upload session exits 60, not 20.** A `404` in the middle of a
+resumable upload means Google dropped the session, not that the artifact or the
+package is wrong: gplay reports `UPLOAD_SESSION_EXPIRED`, retryable, and says to
+run the upload again. A `404` when the upload is opened keeps its meaning
+([ADR-0056](./adr/0056-media-upload-protocol.md)).
 
 **An interrupted command exits 50.** A command stopped by `SIGINT` or `SIGTERM`
 before it succeeded exits `50` whatever step it was on, after discarding its

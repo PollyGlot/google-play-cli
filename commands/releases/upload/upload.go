@@ -137,7 +137,7 @@ func codeLines(p Payload) [][2]string {
 	case len(r.UploadedVersionCodes) > 1:
 		lines = append(lines, [2]string{"versionCodes", joinCodes(r.UploadedVersionCodes)})
 	case p.DryRun && len(p.Artifacts) > 1:
-		lines = append(lines, [2]string{"artifacts", describeArtifacts(p.Artifacts)})
+		lines = append(lines, [2]string{"artifacts", describeArtifacts(p.Artifacts, r.PlannedVersionCodes)})
 	default:
 		lines = append(lines, [2]string{"versionCode", strconv.Itoa(r.VersionCode)})
 	}
@@ -155,10 +155,14 @@ func joinCodes(codes []int) string {
 	return strings.Join(s, ", ")
 }
 
-func describeArtifacts(artifacts []orchestrator.Artifact) string {
+func describeArtifacts(artifacts []orchestrator.Artifact, versionCodes []int) string {
 	s := make([]string, len(artifacts))
 	for i, a := range artifacts {
-		s[i] = a.Path + " (" + a.Format + ")"
+		detail := a.Format
+		if versionCodes[i] > 0 {
+			detail += ", versionCode " + strconv.Itoa(versionCodes[i])
+		}
+		s[i] = a.Path + " (" + detail + ")"
 	}
 	return strings.Join(s, ", ")
 }
@@ -208,8 +212,9 @@ func renderTable(w io.Writer, p Payload) error {
 }
 
 type plannedArtifact struct {
-	Path   string `json:"path"`
-	Format string `json:"format"`
+	Path        string `json:"path"`
+	Format      string `json:"format"`
+	VersionCode int    `json:"versionCode,omitempty"`
 }
 
 func renderJSON(w io.Writer, p Payload) error {
@@ -233,8 +238,8 @@ func renderJSON(w io.Writer, p Payload) error {
 	if p.multi() {
 		shape.UploadedVersionCodes = r.UploadedVersionCodes
 		if p.DryRun {
-			for _, a := range p.Artifacts {
-				shape.Artifacts = append(shape.Artifacts, plannedArtifact{Path: a.Path, Format: a.Format})
+			for i, a := range p.Artifacts {
+				shape.Artifacts = append(shape.Artifacts, plannedArtifact{Path: a.Path, Format: a.Format, VersionCode: r.PlannedVersionCodes[i]})
 			}
 		}
 	}
@@ -351,6 +356,12 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 			return nil, err
 		}
 	}
+	if err := orchestrator.CheckMapping(in.Mapping); err != nil {
+		return nil, err
+	}
+	if w := notes.EmptyDirWarning(in.ReleaseNotesDir); w != "" {
+		rc.Warnf("%s", w)
+	}
 
 	var (
 		httpClient     *http.Client
@@ -465,6 +476,20 @@ obfuscated crash stacks. A mapping belongs to one versionCode, so
 --mapping takes a single artifact. To attach a mapping to an already-
 published version, or to each artifact of a multi-artifact release, use
 gplay releases mappings upload instead.
+
+Every local file is read before the Edit opens: a --mapping file that is
+missing or unreadable, or a release note that is not valid UTF-8, fails with
+exit 20 naming the file. One exception: a default.txt next to <locale>.txt
+files is checked once Google has named the app's default language, still
+before any artifact is sent.
+
+--release-notes-dir expects one <locale>.txt file per locale directly in the
+directory, plus an optional default.txt. A directory that yields no note, such
+as a Fastlane tree holding changelogs/, prints a warning to stderr and the
+release goes out without release notes.
+
+--dry-run prints the versionCode the artifact's manifest declares, per
+artifact when there are several, and 0 when it cannot be read.
 
 The new release is named after its versionCode. Pass --release-name to
 name it yourself (a versionName such as 2.4.1, say): it is the name the

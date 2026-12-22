@@ -51,6 +51,8 @@ func parseProtoManifest(b []byte) (manifest, error) {
 		return manifest{}, errors.New("<manifest> declares no package attribute")
 	}
 
+	m.versionCode = versionCodeOf(element.attrs)
+
 	return withProtoChildren(m, element.children), nil
 }
 
@@ -63,14 +65,14 @@ func withProtoChildren(m manifest, children [][]byte) manifest {
 			}
 			return nil
 		}); err != nil {
-			return manifest{pkg: m.pkg}
+			return m.headOnly()
 		}
 		if child == nil {
 			continue
 		}
 		e, err := parseProtoElement(child)
 		if err != nil {
-			return manifest{pkg: m.pkg}
+			return m.headOnly()
 		}
 		m.observe(e.name, e.attrs)
 	}
