@@ -143,9 +143,9 @@ func (p Payload) renderMarkdown(w io.Writer) error {
 }
 
 func summaryText(s imagediff.Summary) string {
-	text := fmt.Sprintf("upload=%d delete=%d reorder=%d unchanged=%d outOfOrder=%d", s.Upload, s.Delete, s.Reorder, s.Unchanged, s.OutOfOrder)
+	text := fmt.Sprintf("upload=%d delete=%d reorder=%d unchanged=%d", s.Upload, s.Delete, s.Reorder, s.Unchanged)
 	if s.OutOfOrder > 0 {
-		text += "\n\n" + string(imagediff.OpOutOfOrder) + ": " + imagediff.OutOfOrderReason
+		text += fmt.Sprintf(" outOfOrder=%d", s.OutOfOrder) + "\n\n" + string(imagediff.OpOutOfOrder) + ": " + imagediff.OutOfOrderReason
 	}
 	return text
 }
@@ -267,7 +267,8 @@ outOfOrder, with the reason, rather than unchanged.
 committing (it is ONLINE: it diffs disk against Play). --output json is
 the diff schema {package, slots[], summary}, so a CI gate is one jq line:
 jq -e '.summary.upload + .summary.delete + .summary.reorder > 0'.
-summary.outOfOrder counts the slots left out of order; it is not a change.
+summary.outOfOrder counts the slots left out of order and is absent when there
+are none; it is not a change.
 
 A real apply requires --confirm (every committed image is live on the
 store immediately; there is no draft). Without it apply refuses and points

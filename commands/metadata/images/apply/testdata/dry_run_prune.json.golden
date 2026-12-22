@@ -59,7 +59,6 @@
     "upload": 2,
     "delete": 2,
     "reorder": 2,
-    "unchanged": 1,
-    "outOfOrder": 0
+    "unchanged": 1
   }
 }

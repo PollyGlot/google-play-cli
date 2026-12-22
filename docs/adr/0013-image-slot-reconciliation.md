@@ -131,7 +131,8 @@ Two properties of `edits.images` break the text model:
 
    where `op ∈ {upload, delete, reorder, unchanged, outOfOrder,
    untouchedSlot}`. `reason` accompanies `outOfOrder` only, and
-   `summary.outOfOrder` is not a change: nothing is written for it. A
+   `summary.outOfOrder`, absent when zero, is not a change: nothing is
+   written for it. A
    reordered gallery emits one `reorder` record for the slot (not one
    per image), plus `upload`/`delete` records for genuine adds/removes,
    so `summary` stays honest. This **deliberately supersedes** ADR-0011

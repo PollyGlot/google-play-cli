@@ -40,7 +40,7 @@ type Summary struct {
 	Delete     int `json:"delete"`
 	Reorder    int `json:"reorder"`
 	Unchanged  int `json:"unchanged"`
-	OutOfOrder int `json:"outOfOrder"`
+	OutOfOrder int `json:"outOfOrder,omitempty"`
 }
 
 type Result struct {
