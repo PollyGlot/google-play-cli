@@ -112,7 +112,7 @@
       "code": "WRITE_OUTCOME_UNKNOWN",
       "exitCode": 50,
       "retryable": false,
-      "meaning": "A write that is not safe to send twice (a create, a refund, an upload) failed after it was sent (timeout, reset or 5xx, exit 50 or 40) and may have been applied; check with the command the message names before re-running"
+      "meaning": "A write that is not safe to send twice (a create, a refund, an upload) failed after it was sent (timeout, reset, 5xx, or an upload session lost after its last byte; exit 50, 40 or 60) and may have been applied; check as the message says before re-running"
     },
     {
       "code": "STATE_CONFLICT",
@@ -137,6 +137,12 @@
       "exitCode": 60,
       "retryable": false,
       "meaning": "The uploaded artifact's versionCode is already used on Google Play; build with a higher one (`gplay releases version-code next` prints the next free value)"
+    },
+    {
+      "code": "UPLOAD_SESSION_EXPIRED",
+      "exitCode": 60,
+      "retryable": true,
+      "meaning": "The resumable upload session expired before the upload finished; run the upload again, it restarts from the first byte"
     },
     {
       "code": "RATE_LIMIT_EXCEEDED",

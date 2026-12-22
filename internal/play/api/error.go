@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net"
 	"net/http"
-	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -26,7 +25,18 @@ type Error struct {
 
 	Method      apiregistry.Method
 	Uncommitted bool
+
+	retryAfter string
+	session    sessionState
 }
+
+type sessionState int
+
+const (
+	noSession sessionState = iota
+	sessionIncomplete
+	sessionMayBeComplete
+)
 
 func (e *Error) Error() string {
 	if e == nil {
@@ -35,6 +45,9 @@ func (e *Error) Error() string {
 	suffix := ""
 	if len(e.Reasons) > 0 {
 		suffix = " [reason: " + strings.Join(e.Reasons, ",") + "]"
+	}
+	if e.UploadSessionExpired() && !e.OutcomeUnknown() {
+		suffix += "; run the upload again, it restarts from the first byte"
 	}
 	on := e.Target().ID
 	if e.StatusCode == 0 {
@@ -58,7 +71,7 @@ func (e *Error) ExitCode() int {
 			return coder.ExitCode()
 		}
 	}
-	if e.VersionCodeUsed() {
+	if e.VersionCodeUsed() || e.UploadSessionExpired() {
 		return 60
 	}
 	if e.artifactUpload() {
@@ -134,17 +147,13 @@ func (e *Error) OutcomeUnknown() bool {
 	if e == nil || e.Method.ID == "" || e.Method.Idempotent || e.Uncommitted {
 		return false
 	}
+	if e.session != noSession {
+		return e.session == sessionMayBeComplete
+	}
 	if e.StatusCode >= 500 || isBodyRead(e.Cause) {
 		return true
 	}
-	if e.StatusCode != 0 {
-		return false
-	}
-	var failed *url.Error
-	if errors.As(e.Cause, &failed) && !strings.EqualFold(failed.Op, e.Method.Verb) {
-		return e.ExitCode() == StatusToExitCode(0)
-	}
-	return !NeverSent(e.Cause)
+	return e.StatusCode == 0 && !NeverSent(e.Cause)
 }
 
 func ForMethod(m apiregistry.Method, err error) error {
@@ -196,6 +205,12 @@ func (e *Error) VersionCodeUsed() bool {
 	return e != nil && e.artifactUpload() &&
 		e.StatusCode >= 400 && e.StatusCode < 500 &&
 		versionCodeUsedMessage.MatchString(e.Message)
+}
+
+var errUploadSessionExpired = errors.New("resumable upload session expired")
+
+func (e *Error) UploadSessionExpired() bool {
+	return e != nil && errors.Is(e.Cause, errUploadSessionExpired)
 }
 
 func StatusToExitCode(status int) int {

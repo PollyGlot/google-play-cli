@@ -29,6 +29,15 @@ func defaultResumePacing() resumePacing {
 	return resumePacing{chunkTimeout: 5 * time.Minute, backoff: transport.Backoff, sleep: transport.Sleep}
 }
 
+func (p resumePacing) delay(attempt int, failed *Error) time.Duration {
+	if failed != nil {
+		if d, ok := transport.RetryAfter(failed.retryAfter); ok {
+			return d
+		}
+	}
+	return p.backoff(attempt)
+}
+
 type LocalIOError struct {
 	Op    string
 	Cause error
@@ -88,18 +97,30 @@ func resumableUpload(
 
 	noRetryCtx := transport.WithoutRetry(ctx)
 
+	finalSent := false
+	defer func() {
+		var e *Error
+		if errors.As(err, &e) {
+			e.session = sessionIncomplete
+			if finalSent {
+				e.session = sessionMayBeComplete
+			}
+		}
+	}()
+
 	offset := int64(0)
 	stalls := 0
-	backOff := func() bool { return pace.sleep(ctx, pace.backoff(stalls)) }
+	backOff := func(failed *Error) bool { return pace.sleep(ctx, pace.delay(stalls, failed)) }
 	for {
 		var stalled *Error
 		if offset == size && size > 0 {
 			stalled = &Error{Operation: op, Resource: target, StatusCode: 308, Message: "resumable upload stalled: server acknowledged every byte but did not finalize after " + strconv.Itoa(maxResumeStalls) + " probes"}
-			if stalls > 0 && !backOff() {
+			if stalls > 0 && !backOff(nil) {
 				return nil, 0, &Error{Operation: op, Resource: target, Message: ctx.Err().Error(), Cause: ctx.Err()}
 			}
 		} else {
 			resp, putErr := resumablePutChunk(noRetryCtx, hc, sessionURI, contentType, r, offset, size, op, pace.chunkTimeout)
+			finalSent = offset+ResumableChunkSize >= size && mayCompleteUpload(resp, putErr)
 
 			switch {
 			case putErr != nil:
@@ -118,11 +139,12 @@ func resumableUpload(
 				if verr := validOffset(newOffset, size, op, target); verr != nil {
 					return nil, 0, verr
 				}
+				finalSent = finalSent && newOffset == size
 				if newOffset <= offset {
 					if stalls++; stalls >= maxResumeStalls {
 						return nil, 0, &Error{Operation: op, Resource: target, StatusCode: 308, Message: "resumable upload stalled: server acknowledged no progress after " + strconv.Itoa(maxResumeStalls) + " chunks"}
 					}
-					if !backOff() {
+					if !backOff(nil) {
 						return nil, 0, &Error{Operation: op, Resource: target, Message: ctx.Err().Error(), Cause: ctx.Err()}
 					}
 				} else {
@@ -147,22 +169,29 @@ func resumableUpload(
 				stalled = &Error{Operation: op, Resource: target, StatusCode: resp.StatusCode, Message: "resumable upload stalled: upstream 5xx and no progress after " + strconv.Itoa(maxResumeStalls) + " resume attempts"}
 
 			default:
-				return nil, 0, errorFromResponse(resp, op, target)
+				stalled = sessionError(resp, op, target)
+				if !throttled(stalled.StatusCode) {
+					return nil, 0, stalled
+				}
+				stalled.Message = "resumable upload stalled: no progress after " + strconv.Itoa(maxResumeStalls) + " resume attempts: " + stalled.Message
 			}
 
-			if !backOff() {
+			if !backOff(stalled) {
 				return nil, 0, &Error{Operation: op, Resource: target, Message: ctx.Err().Error(), Cause: ctx.Err()}
 			}
 		}
 		newOffset, done, doneBody, doneStatus, perr := resumableProbe(noRetryCtx, hc, sessionURI, size, op, target)
-		if perr != nil {
-			if !probeErrIsTransient(perr) || ctx.Err() != nil {
+		for perr != nil {
+			if !perr.probeTransient() || ctx.Err() != nil {
 				return nil, 0, perr
 			}
 			if stalls++; stalls >= maxResumeStalls {
 				return nil, 0, perr
 			}
-			continue
+			if !backOff(perr) {
+				return nil, 0, &Error{Operation: op, Resource: target, Message: ctx.Err().Error(), Cause: ctx.Err()}
+			}
+			newOffset, done, doneBody, doneStatus, perr = resumableProbe(noRetryCtx, hc, sessionURI, size, op, target)
 		}
 		if done {
 			return doneBody, doneStatus, nil
@@ -170,6 +199,7 @@ func resumableUpload(
 		if verr := validOffset(newOffset, size, op, target); verr != nil {
 			return nil, 0, verr
 		}
+		finalSent = finalSent && newOffset == size
 		if newOffset <= offset {
 			if stalls++; stalls >= maxResumeStalls {
 				return nil, 0, stalled
@@ -268,7 +298,7 @@ func putChunk(ctx context.Context, hc *http.Client, sessionURI, contentType stri
 	return resp, nil
 }
 
-func resumableProbe(ctx context.Context, hc *http.Client, sessionURI string, size int64, op string, target Resource) (offset int64, done bool, body []byte, status int, err error) {
+func resumableProbe(ctx context.Context, hc *http.Client, sessionURI string, size int64, op string, target Resource) (offset int64, done bool, body []byte, status int, err *Error) {
 	req, rerr := http.NewRequestWithContext(ctx, http.MethodPut, sessionURI, http.NoBody)
 	if rerr != nil {
 		return 0, false, nil, 0, &Error{Operation: op, Resource: target, Message: rerr.Error(), Cause: rerr}
@@ -289,7 +319,7 @@ func resumableProbe(ctx context.Context, hc *http.Client, sessionURI string, siz
 		drain(resp)
 		return 0, true, out, resp.StatusCode, nil
 	default:
-		return 0, false, nil, 0, errorFromResponse(resp, op, target)
+		return 0, false, nil, 0, sessionError(resp, op, target)
 	}
 }
 
@@ -316,9 +346,44 @@ func validOffset(offset, size int64, op string, target Resource) *Error {
 	return nil
 }
 
-func probeErrIsTransient(err error) bool {
-	var apiErr *Error
-	return errors.As(err, &apiErr) && (apiErr.StatusCode == 0 || apiErr.StatusCode >= 500)
+func mayCompleteUpload(resp *http.Response, err error) bool {
+	if err != nil {
+		var e *Error
+		return errors.As(err, &e) && !NeverSent(e.Cause)
+	}
+	switch resp.StatusCode {
+	case http.StatusNotFound, http.StatusRequestTimeout:
+		return true
+	}
+	return resp.StatusCode < 400 || resp.StatusCode >= 500
+}
+
+func throttled(status int) bool {
+	return status == http.StatusRequestTimeout || status == http.StatusTooManyRequests
+}
+
+func (e *Error) probeTransient() bool {
+	if e.UploadSessionExpired() {
+		return false
+	}
+	return e.StatusCode == 0 || e.StatusCode >= 500 || throttled(e.StatusCode)
+}
+
+func sessionError(resp *http.Response, op string, target Resource) *Error {
+	e := errorFromResponse(resp, op, target)
+	switch {
+	case e.StatusCode == http.StatusNotFound:
+		return &Error{
+			Operation: op,
+			Resource:  target,
+			Message:   "the resumable upload session expired before Google confirmed the upload: " + e.Message + " (HTTP 404)",
+			Reasons:   e.Reasons,
+			Cause:     errUploadSessionExpired,
+		}
+	case throttled(e.StatusCode):
+		e.retryAfter = resp.Header.Get("Retry-After")
+	}
+	return e
 }
 
 func errorFromResponse(resp *http.Response, op string, target Resource) *Error {

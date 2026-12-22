@@ -3,7 +3,6 @@ package api_test
 import (
 	"bytes"
 	"context"
-	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -227,26 +226,69 @@ func TestEveryMediaWrite_failureClassification(t *testing.T) {
 	}
 }
 
-func TestResumableWrite_dialFailureAfterTheSessionOpened_isUnknown(t *testing.T) {
+func TestResumableWrite_sessionFailure(t *testing.T) {
+	const twoChunks = api.ResumableChunkSize + 64
+	gone := step{status: 404, body: `{"error":{"code":404,"message":"Upload session not found"}}`}
+	lost := step{status: 503}
+	cases := []struct {
+		name string
+		size int
+		puts []step
+		code exit.Code
+		exit int
+	}{
+		{"expired after the answer to the last chunk was lost", 64, []step{lost, gone}, writeOutcomeUnknown, 60},
+		{"expired after every byte was acknowledged", 64, []step{{status: 308, rng: "bytes=0-63"}, gone}, writeOutcomeUnknown, 60},
+		{"expired on the last chunk", 64, []step{gone}, writeOutcomeUnknown, 60},
+		{"expired on the last chunk of two", twoChunks, []step{{status: 308, rng: "bytes=0-8388607"}, lost, gone}, writeOutcomeUnknown, 60},
+		{"never confirmed after the last chunk", 64, repeat(9, lost), writeOutcomeUnknown, 40},
+		{"throttled after the answer to the last chunk was lost", 64, append([]step{lost}, repeat(8, step{status: 429})...), writeOutcomeUnknown, 60},
+		{"expired before the last chunk", twoChunks, []step{lost, gone}, exit.CodeUploadSessionExpired, 60},
+		{"expired once the server said bytes were missing", twoChunks, []step{{status: 308, rng: "bytes=0-8388607"}, lost, {status: 308}, gone}, exit.CodeUploadSessionExpired, 60},
+		{"5xx before the last chunk", twoChunks, repeat(9, lost), exit.CodeUpstreamUnavailable, 40},
+		{"last chunk refused by a rate limit", 64, repeat(9, step{status: 429}), exit.CodeRateLimitExceeded, 60},
+		{"last chunk refused", 64, []step{{status: 403}}, exit.CodePermissionDenied, 11},
+	}
+	create := apiregistry.MustResolve("playcustomapp.accounts.customApps.create")
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, _, err := run(t, &resumeRT{t: t, putSteps: tc.puts}, tc.size)
+			err = api.ForMethod(create, err)
+			d := exit.Classify(err)
+			retryable := tc.code != writeOutcomeUnknown && tc.code != exit.CodePermissionDenied
+			if d.Code != tc.code || d.Retryable != retryable || d.ExitCode != tc.exit {
+				t.Errorf("%s retryable=%v exit=%d, want %s retryable=%v exit=%d (err = %v)", d.Code, d.Retryable, d.ExitCode, tc.code, retryable, tc.exit, err)
+			}
+			if advised := strings.Contains(d.Message, "run the upload again"); advised != (tc.code == exit.CodeUploadSessionExpired) {
+				t.Errorf("message %q: tells to run the upload again = %v", d.Message, advised)
+			}
+			if d := exit.Classify(api.LeftUncommitted(err)); d.Code == writeOutcomeUnknown {
+				t.Errorf("staged in an Edit that was never committed: %s, want the failure's own code", d.Code)
+			}
+		})
+	}
+}
+
+func TestCustomAppsCreate_sessionExpiredAfterTheLastByte_isUnknown(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "app.aab")
 	if err := os.WriteFile(path, []byte("aab"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
 	sent := 0
 	hc := client(func(req *http.Request) (*http.Response, error) {
-		if req.Method == http.MethodPost {
+		switch {
+		case req.Method == http.MethodPost:
 			resp := testkit.Response(200, "")
 			resp.Header.Set("Location", "https://playcustomapp.googleapis.com/session/1")
 			return resp, nil
+		case req.ContentLength > 0:
+			return nil, &net.OpError{Op: "read", Net: "tcp", Err: os.NewSyscallError("read", syscall.ECONNRESET)}
 		}
-		cancel()
-		return nil, &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("connection refused")}
+		return testkit.Response(404, `{"error":{"code":404,"message":"Upload session not found"}}`), nil
 	}, &sent)
-	_, _, err := customapps.Create(ctx, hc, "123", path, customapps.CreateOpts{Title: "App", LanguageCode: "en-US"})
-	if d := exit.Classify(err); d.Code != writeOutcomeUnknown || d.Retryable || d.ExitCode != 50 {
-		t.Errorf("%s retryable=%v exit=%d after %d requests, want %s exit 50: earlier bytes reached Google", d.Code, d.Retryable, d.ExitCode, sent, writeOutcomeUnknown)
+	_, _, err := customapps.Create(context.Background(), hc, "123", path, customapps.CreateOpts{Title: "App", LanguageCode: "en-US"})
+	if d := exit.Classify(err); d.Code != writeOutcomeUnknown || d.Retryable || d.ExitCode != 60 {
+		t.Errorf("%s retryable=%v exit=%d after %d requests, want %s exit 60: the app may exist (err = %v)", d.Code, d.Retryable, d.ExitCode, sent, writeOutcomeUnknown, err)
 	}
 }
 

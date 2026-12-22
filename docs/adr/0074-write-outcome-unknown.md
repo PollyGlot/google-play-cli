@@ -20,8 +20,8 @@ authority on retrying, so an agent that obeyed it could refund or create twice
 ## Decision
 
 - **A new code, `WRITE_OUTCOME_UNKNOWN`, not retryable, covers every other
-  non-idempotent write that may have been applied.** Exit codes stay `40` and
-  `50`. `COMMIT_OUTCOME_UNKNOWN` keeps its meaning, since codes are frozen.
+  non-idempotent write that may have been applied.** Exit codes do not move:
+  `40`, `50`, or `60` for an upload session that expired. `COMMIT_OUTCOME_UNKNOWN` keeps its meaning, since codes are frozen.
 - **The idempotency flag of `internal/apiregistry` decides, for `--retry` and
   for `retryable` alike.** A failed `api.Error` carries the method it called. A
   test walks the whole registry and compares `retryable` with what `--retry`
@@ -42,9 +42,17 @@ authority on retrying, so an agent that obeyed it could refund or create twice
   failure included. The OAuth2 library flattens that error to text, so
   `token.ExchangeError` marks it. Without the mark, `orders refund` run offline
   would claim that the refund may have gone through.
-- **In a resumable upload, only the initiate request can prove that nothing was
-  sent.** A dial failure on a later request of the session says nothing about
-  the bytes already accepted, so the outcome is unknown.
+- **In a resumable session, the last chunk decides, not the failure.** Google
+  creates the resource when it holds every byte. Before the last chunk leaves,
+  nothing can have been created, so a failure keeps its own code. Once the last
+  chunk may have arrived and its answer is missing, every later failure of the
+  session is unknown: a `5xx`, a dial error, a `429`, or a `404`
+  (`UPLOAD_SESSION_EXPIRED` otherwise,
+  [ADR-0056](./0056-media-upload-protocol.md)), because a session also
+  disappears after the upload finished. A `308` that acknowledges fewer bytes
+  than the file holds, or a refusal of the last chunk (`4xx` other than `404`
+  and `408`), settles the question again. The error message tells to run the
+  upload again only when that is safe.
 
 ## Consequences
 

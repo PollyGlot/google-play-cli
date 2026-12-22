@@ -10,15 +10,16 @@ import (
 	"github.com/PollyGlot/google-play-cli/internal/auth/keystore"
 	"github.com/PollyGlot/google-play-cli/internal/auth/resolver"
 	"github.com/PollyGlot/google-play-cli/internal/config"
+	"github.com/PollyGlot/google-play-cli/internal/testkit"
 )
 
-const fakeSAJSON = `{
+var fakeSAJSON = testkit.WithPrivateKey(`{
   "type": "service_account",
   "project_id": "p",
-  "private_key": "-----BEGIN PRIVATE KEY-----\nXX\n-----END PRIVATE KEY-----\n",
+  "private_key": "@PRIVATE_KEY@",
   "client_email": "ci@p.iam.gserviceaccount.com",
   "token_uri": "https://oauth2.googleapis.com/token"
-}`
+}`)
 
 func saWithEmail(email string) string {
 	return strings.Replace(fakeSAJSON, "ci@p.iam.gserviceaccount.com", email, 1)

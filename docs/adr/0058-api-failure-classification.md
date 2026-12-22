@@ -22,6 +22,9 @@ amended (2026-12-22): an upload refused for an already used versionCode is
 exit 60, not 11 ([ADR-0073](./0073-used-version-code-is-a-state-conflict.md),
 #1036)
 
+amended (2026-12-22): a 404 inside a resumable upload session is an expired
+session, exit 60, not 20 ([ADR-0056](./0056-media-upload-protocol.md), #1047)
+
 amended (2026-12-22): a non-idempotent write that may have landed has its own
 code, and a failed token exchange proves that it did not
 ([ADR-0074](./0074-write-outcome-unknown.md), #1037)
@@ -50,7 +53,10 @@ the comment purge (the `scripts/lint/comments.py` ratchet) gathers them here.
   (403), conflict (409), 5xx and transport failures still win over this hint:
   a 403 on an upload is an auth problem, unless its message says the
   versionCode is already used
-  ([ADR-0073](./0073-used-version-code-is-a-state-conflict.md)).
+  ([ADR-0073](./0073-used-version-code-is-a-state-conflict.md)). The 404 is
+  the one that answers the opening of the upload; once a resumable session is
+  open, a 404 means it expired
+  ([ADR-0056](./0056-media-upload-protocol.md)).
 - **An operator hint never moves an exit code.** The wrappers that attach
   the canonical hints to a 403 or 404 on the package axis carry no exit code
   of their own; the wrapped `*api.Error` stays authoritative through the
