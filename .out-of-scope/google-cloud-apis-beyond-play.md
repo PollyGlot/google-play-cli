@@ -1,8 +1,10 @@
 # Google Cloud and Firebase APIs beyond Play
 
-gplay does not call Google APIs outside Google Play: no Firebase App
+gplay adds no command for Google Cloud or Firebase products: no Firebase App
 Distribution, no Firebase Test Lab, no Pub/Sub setup for real-time developer
-notifications.
+notifications. The Cloud Storage calls behind `gplay reports` and
+`gplay reviews history` stay: they read the bucket where Play itself exports
+its reports.
 
 ## Why this is out of scope
 
