@@ -54,6 +54,7 @@ type play struct {
 	gets   int
 	crash  string
 	anr    string
+	fail   testkit.Responder
 }
 
 func healthy(track string) *play {
@@ -83,6 +84,11 @@ func (p *play) current() string {
 
 func (p *play) fake() *testkit.Fake {
 	return testkit.NewFake(func(c testkit.Call) (int, string, bool) {
+		if p.fail != nil {
+			if status, body, ok := p.fail(c); ok {
+				return status, body, true
+			}
+		}
 		switch {
 		case c.Method == http.MethodPost && strings.HasSuffix(c.Path, "/edits"):
 			return http.StatusOK, `{"id":"edit-1","expiryTimeSeconds":"1700000000"}`, true
@@ -149,7 +155,15 @@ type document struct {
 		Status       string  `json:"status"`
 		UserFraction float64 `json:"userFraction"`
 	} `json:"result"`
-	Requires []string `json:"requires"`
+	Requires  []string `json:"requires"`
+	HaltState string   `json:"haltState"`
+	Error     *struct {
+		Code      string `json:"code"`
+		ExitCode  int    `json:"exitCode"`
+		Retryable bool   `json:"retryable"`
+		Operation string `json:"operation"`
+		Message   string `json:"message"`
+	} `json:"error"`
 }
 
 func run(t *testing.T, p *play, in gate.Input) (*testkit.Fake, document, error) {
@@ -308,6 +322,113 @@ func TestRun_degraded_haltsKeepingTheFractionAndExits70(t *testing.T) {
 	}
 	if doc.Decision.Action != "halt" || doc.Health.Verdict != "degraded" || doc.Result == nil || doc.Result.Status != "halted" {
 		t.Errorf("document = %+v, want the halt result on stdout before the exit", doc)
+	}
+	if doc.HaltState != "applied" || doc.Error != nil {
+		t.Errorf("haltState = %q, error = %+v, want applied and no error", doc.HaltState, doc.Error)
+	}
+}
+
+func failOn(status int, match func(c testkit.Call) bool) testkit.Responder {
+	return func(c testkit.Call) (int, string, bool) {
+		if !match(c) {
+			return 0, "", false
+		}
+		return status, fmt.Sprintf(`{"error":{"code":%d,"message":"simulated failure"}}`, status), true
+	}
+}
+
+func onCommit(c testkit.Call) bool { return strings.HasSuffix(c.Path, ":commit") }
+
+func onTrackUpdate(c testkit.Call) bool { return c.Method == http.MethodPut }
+
+func onSecondEditInsert() func(testkit.Call) bool {
+	inserts := 0
+	return func(c testkit.Call) bool {
+		if c.Method == http.MethodPost && strings.HasSuffix(c.Path, "/edits") {
+			inserts++
+			return inserts == 2
+		}
+		return false
+	}
+}
+
+func TestRun_degraded_failedHaltStillReportsTheVerdictWithTheExitOfTheFailure(t *testing.T) {
+	const served = "still served at userFraction 20%"
+	cases := []struct {
+		name      string
+		tracks    []string
+		fail      testkit.Responder
+		exit      int
+		code      string
+		retryable bool
+		haltState string
+		says      string
+		neverSays string
+	}{
+		{"the write Edit cannot be opened", nil, failOn(503, onSecondEditInsert()), 40, "UPSTREAM_UNAVAILABLE", true, "not_applied", served, "unknown"},
+		{"tracks.update fails before the commit", nil, failOn(503, onTrackUpdate), 40, "UPSTREAM_UNAVAILABLE", true, "not_applied", served, "unknown"},
+		{"the commit is rejected", nil, failOn(400, onCommit), 30, "INVALID_ARGUMENT", false, "not_applied", served, "unknown"},
+		{"the commit fails after it was sent", nil, failOn(503, onCommit), 40, "COMMIT_OUTCOME_UNKNOWN", false, "unknown", "may still be served at userFraction 20%", "not applied"},
+		{"the release moved since the verdict", []string{rolling(0.2), strings.Replace(rolling(0.2), `"inProgress"`, `"halted"`, 1)}, nil, 60, "STATE_CONFLICT", false, "not_applied", "changed between the verdict and the write", "still served"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			p := degraded(rolling(0.2))
+			p.fail = tc.fail
+			if tc.tracks != nil {
+				p.tracks = tc.tracks
+			}
+			_, doc, err := run(t, p, input("1,5,20,50,100"))
+			assertExit(t, err, tc.exit)
+			if doc.Decision.Action != "halt" || doc.Health.Verdict != "degraded" || doc.Result != nil {
+				t.Errorf("document = %+v, want the degraded verdict and the halt decision with no result", doc)
+			}
+			if doc.HaltState != tc.haltState {
+				t.Errorf("haltState = %q, want %q", doc.HaltState, tc.haltState)
+			}
+			if doc.Error == nil {
+				t.Fatalf("document has no error, want the failure beside the verdict")
+			}
+			if doc.Error.Code != tc.code || doc.Error.ExitCode != tc.exit || doc.Error.Retryable != tc.retryable || doc.Error.Message != err.Error() {
+				t.Errorf("error = %+v, want %s exit %d retryable %v and the stderr message", *doc.Error, tc.code, tc.exit, tc.retryable)
+			}
+			for _, want := range []string{"release 1.4.0 (versionCodes 140) on track production is degraded", "userPerceivedCrashRate 3% over the 1.09% threshold", tc.says} {
+				if !strings.Contains(err.Error(), want) {
+					t.Errorf("message %q lacks %q", err, want)
+				}
+			}
+			if strings.Contains(err.Error(), tc.neverSays) {
+				t.Errorf("message %q must not say %q", err, tc.neverSays)
+			}
+		})
+	}
+}
+
+func TestRun_degraded_failedHaltInTableSaysSoOnTheDecisionLine(t *testing.T) {
+	for want, fail := range map[string]testkit.Responder{
+		", NOT applied: the halt failed\n":                       failOn(503, onTrackUpdate),
+		", outcome UNKNOWN: check the live state of the track\n": failOn(503, onCommit),
+	} {
+		p := degraded(rolling(0.2))
+		p.fail = fail
+		rc, stdout := newRC(t, p.fake())
+		rc.Format = output.FormatTable
+		_, err := gate.Run(rc, input("1,5,20,50,100"))
+		assertExit(t, err, 40)
+		if !strings.Contains(stdout.String(), "decision:   halt at 20%") || !strings.Contains(stdout.String(), want) {
+			t.Errorf("table lacks the failed halt %q:\n%s", want, stdout.String())
+		}
+	}
+}
+
+func TestRun_healthy_failedAdvanceLeavesStdoutToTheErrorEnvelope(t *testing.T) {
+	p := healthy(rolling(0.05))
+	p.fail = failOn(503, onTrackUpdate)
+	rc, stdout := newRC(t, p.fake())
+	_, err := gate.Run(rc, input("1,5,20,50,100"))
+	assertExit(t, err, 40)
+	if stdout.Len() != 0 {
+		t.Errorf("stdout = %s, want nothing before the error envelope", stdout.String())
 	}
 }
 
