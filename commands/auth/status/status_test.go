@@ -21,6 +21,7 @@ import (
 	"github.com/PollyGlot/google-play-cli/internal/exit"
 	"github.com/PollyGlot/google-play-cli/internal/kernel"
 	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/internal/testkit"
 )
 
 func TestRun_pureBusiness(t *testing.T) {
@@ -91,13 +92,13 @@ func (f *fakeKeyring) Delete(service, user string) error {
 	return nil
 }
 
-const validSAJSON = `{
+var validSAJSON = testkit.WithPrivateKey(`{
   "type": "service_account",
   "project_id": "test-proj",
-  "private_key": "-----BEGIN PRIVATE KEY-----\nX\n-----END PRIVATE KEY-----\n",
+  "private_key": "@PRIVATE_KEY@",
   "client_email": "playci@test-proj.iam.gserviceaccount.com",
   "token_uri": "https://oauth2.googleapis.com/token"
-}`
+}`)
 
 func newBoot(t *testing.T, kr keystore.KeyringAPI) kernel.Boot {
 	t.Helper()
