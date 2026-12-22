@@ -93,9 +93,9 @@ jobs:
           if [ "$halt" = not_applied ] || [ "$halt" = unknown ]; then
             why=$(jq -r '.error.message | gsub("[\r\n]+"; " ")' gate.json)
             if [ "$halt" = unknown ]; then
-              echo "::error title=Degraded release, halt outcome unknown::check the live track now. $why"
+              echo "::error title=Degraded release may not be halted::check the live track now. $why"
             else
-              echo "::error title=Degraded release, halt not applied::halt it now. $why"
+              echo "::error title=Degraded release not halted::halt it if it is still served. $why"
             fi
             exit "$status"
           fi
@@ -141,7 +141,7 @@ for tomorrow's run, so the job checks for it before it reads the exit code.
 exit code is the failure's own. The job log then shows, for a 503 from Play:
 
 ```text
-Degraded release, halt not applied: halt it now. releases gate: halt not applied, the release is still served at userFraction 20%: vitals health: release 1.4.0 (versionCodes 140) on track production is degraded: userPerceivedCrashRate 3% over the 1.09% threshold (versionCode 140); the halt failed: tracks.update on com.example.myapp: backend error (HTTP 503)
+Degraded release not halted: halt it if it is still served. releases gate: halt not applied, the release is still served at userFraction 20%: vitals health: release 1.4.0 (versionCodes 140) on track production is degraded: userPerceivedCrashRate 3% over the 1.09% threshold (versionCode 140); the halt failed: tracks.update on com.example.myapp: backend error (HTTP 503)
 ```
 
 Any other exit fails the job, `30` included. `30` means the gate found no
