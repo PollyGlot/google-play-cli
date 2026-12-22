@@ -173,7 +173,13 @@ gplay releases upload app.aab --package com.example.myapp --track internal \
 replays a non-idempotent write (an image upload, a create, a refund) only when
 the failure proves the request never reached Google (a dial or DNS error, or a
 429), so it is safe to leave on. `Retry-After` is honored up to the 30s maximum
-backoff. A retried upload re-sends its bundle from a fresh reader.
+backoff.
+
+Artifact uploads recover on their own, with or without `--retry`: after a
+network error, a 5xx, a 408 or a 429 in the middle of the transfer, gplay asks
+Google how many bytes it holds and continues from there, for up to eight
+attempts without progress. If Google drops the upload session in the meantime,
+the command exits 60 with `UPLOAD_SESSION_EXPIRED`: run it again.
 
 If you still want shell-level control (e.g. to retry across *separate* commands,
 or to add alerting), branch on the exit code yourself:

@@ -68,6 +68,7 @@ message (see [Output formats](/docs/concepts/output-formats/)).
 | `EDIT_ALREADY_EXISTS` | `60` | No | An Edit is already open on this package; commit or delete it first |
 | `EDIT_EXPIRED` | `60` | No | The pinned Edit expired; clear its pin with `gplay edits discard`, then begin a new Edit and replay the mutation |
 | `VERSION_CODE_ALREADY_USED` | `60` | No | The uploaded artifact's versionCode is already used on Google Play; build with a higher one (`gplay releases version-code next` prints the next free value) |
+| `UPLOAD_SESSION_EXPIRED` | `60` | **Yes** | The resumable upload session expired before the upload finished; run the upload again, it restarts from the first byte |
 | `RATE_LIMIT_EXCEEDED` | `60` | **Yes** | Rate or quota limit exceeded; back off and retry |
 | `FINDINGS_PRESENT` | `70` | No | A check command completed and reported findings (releases gate: halted a degraded release); not a failure |
 | `INSUFFICIENT_DATA` | `71` | No | A check command completed but had too little data to reach a verdict, and wrote nothing; not a failure, re-run once more data is reported |
@@ -164,6 +165,19 @@ prints. Any other `403` on an upload is exit `11`.
 
 gplay up to 2.9.0 reported this case as exit `11`, `PERMISSION_DENIED`. A
 script that matched on those should match on `VERSION_CODE_ALREADY_USED`.
+
+## An upload cut in the middle
+
+An artifact upload recovers on its own, with or without `--retry`. After a
+network error, a 5xx, a 408 or a 429 during the transfer, gplay asks Google how
+many bytes it holds and continues from there. It waits between attempts
+(`Retry-After` is honoured up to 30s) and gives up after eight in a row
+without progress: a rate limit then exits `60` with `RATE_LIMIT_EXCEEDED`.
+
+Google can also drop the upload session before the last byte. gplay then exits
+`60` with `"code": "UPLOAD_SESSION_EXPIRED"` and `"retryable": true`: run the
+upload again, it restarts from the first byte. gplay up to 2.9.0 reported this
+case as an invalid artifact (exit `20`) on `releases upload`.
 
 ## Exit 3: machine-resolvable refusals
 

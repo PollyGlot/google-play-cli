@@ -132,7 +132,7 @@ func TestResumable_expiredSession_saysToRunTheUploadAgain(t *testing.T) {
 			rt := &resumeRT{t: t, putSteps: steps}
 			_, _, err := run(t, rt, 4096)
 			d := exit.Classify(err)
-			if d.ExitCode != 60 || d.Code != "UPLOAD_SESSION_EXPIRED" || !d.Retryable {
+			if d.ExitCode != 60 || d.Code != exit.CodeUploadSessionExpired || !d.Retryable {
 				t.Errorf("got exit %d %s retryable=%v, want exit 60 UPLOAD_SESSION_EXPIRED retryable; err=%v", d.ExitCode, d.Code, d.Retryable, err)
 			}
 			for _, want := range []string{"session expired", "run the upload again", "Upload session not found"} {
