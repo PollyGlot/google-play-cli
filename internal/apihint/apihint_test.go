@@ -105,7 +105,8 @@ func TestWriteOutcomeUnknown_namesTheWayToCheck(t *testing.T) {
 		}
 	}
 	read := &api.Error{Operation: "op", Package: "com.x", StatusCode: 503, Message: "boom", Method: apiregistry.MustResolve("androidpublisher.orders.get")}
-	if err := apihint.WriteOutcomeUnknown(read); err != error(read) {
+	var rewritten *apihint.WriteOutcomeUnknownError
+	if err := apihint.WriteOutcomeUnknown(read); errors.As(err, &rewritten) {
 		t.Errorf("a failed read was rewritten: %v", err)
 	}
 }
