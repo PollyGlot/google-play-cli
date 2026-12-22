@@ -392,10 +392,16 @@ jobs:
     # Always runs: it's a required check, and its steps (verb gate, dash gate,
     # comment ratchet, shellcheck, required-files) are cheap and relevant to
     # every PR regardless of scope.
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      - uses: ./.github/actions/change-scope
+        id: scope
 
       - name: Verb vocabulary gate (ADR-0019)
         run: bash scripts/verb-gate.sh
@@ -427,6 +433,35 @@ jobs:
       # because deploy/ is outside the `code` filter.
       - name: gplay.sh Worker install route
         run: node --test deploy/gplay.sh/worker.test.mjs deploy/gplay.sh/install.test.mjs
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        if: steps.scope.outputs.code != 'true'
+        id: go
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Locate Go caches
+        if: steps.scope.outputs.code != 'true'
+        id: gocache
+        run: |
+          echo "build=$(go env GOCACHE)" >> "$GITHUB_OUTPUT"
+          echo "mod=$(go env GOMODCACHE)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Go build and module cache
+        if: steps.scope.outputs.code != 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ${{ steps.gocache.outputs.build }}
+            ${{ steps.gocache.outputs.mod }}
+          key: go-lint-${{ runner.os }}-go${{ steps.go.outputs.go-version }}-${{ github.sha }}
+          restore-keys: |
+            go-lint-${{ runner.os }}-go${{ steps.go.outputs.go-version }}-
+
+      - name: Published examples (docs-only change, a code change runs them in the test shards)
+        if: steps.scope.outputs.code != 'true'
+        run: make docs-examples
 
       # The list lives in the script so `make check` runs the same one.
       - name: Verify required files exist
