@@ -54,11 +54,13 @@ share:
 | `gplay-monetization` | Subscriptions and one-time products as declarative files |
 | `gplay-orders` | Order lookup and refunds |
 | `gplay-vitals` | Crash/ANR rates, error reports, Play-detected anomalies |
+| `gplay-reports` | Monthly bulk reports: installs, ratings, crashes, Store performance, earnings |
 | `gplay-games` | Achievements and leaderboards configuration |
 | `gplay-recovery` | App recovery actions when a shipped build is broken |
 | `gplay-device-tiers` | Device tier configs for tiered asset delivery |
 | `gplay-customapps` | Private app creation for managed Google Play |
 | `gplay-appstore` | Alternative app store: catalog, update feed, hosted-app review |
+| `gplay-signing` | Play App Signing with a self-hosted Cloud KMS key |
 
 ## Why skills instead of raw prompting?
 

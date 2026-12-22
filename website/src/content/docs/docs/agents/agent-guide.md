@@ -80,8 +80,14 @@ safe defaults for an agent to set on every call.
 
 ## Rehearse before writing
 
-Every write command accepts `--dry-run`: validate inputs and preview the
-payload with **no HTTP call**. The team write commands go further: their
+Write commands accept `--dry-run`: validate inputs and preview the payload,
+changing nothing on Play. Most rehearsals make **no HTTP call** and need no
+credential. Six compare with the live state, so they **read Play** and need
+one: `metadata apply`, `metadata images apply`, `iap apply`,
+`subscriptions apply`, `team grants set` and `releases gate`. The
+[Edits model](/docs/concepts/edits/#dry-runs) lists what each group does.
+
+The team write commands go further: their
 `--dry-run --output json` includes a `requires` array naming the safety
 flags the live write would need:
 
@@ -96,7 +102,13 @@ So an agent can discover the gate *before* tripping it.
 
 gplay never asks an interactive question. Required acknowledgments are
 expressed as flags (exit `3` when missing), credentials come from flags,
-env vars, or the stored Account. Nothing blocks on a TTY.
+env vars, or the stored Account.
+
+A few commands read their input from **stdin**, and only an explicit `-` waits
+on a terminal: `--file -` (`device-tiers create`, `appstore submit`, the
+`games` writes) and `reviews reply --batch -`. Without `--file`, the first two
+read a pipe and refuse a terminal with exit `2`. Give an unattended run a file
+or a pipe.
 
 ## Offline API introspection
 

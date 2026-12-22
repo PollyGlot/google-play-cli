@@ -46,10 +46,10 @@ testing track.
 Each transition on a staged production rollout is its own verb:
 
 ```sh
-gplay releases rollout --track production --staged 0.05   # set userFraction
-gplay releases halt --track production                # pause on bad metrics
-gplay releases resume --track production              # continue
-gplay releases complete --track production            # → 100%, completed
+gplay releases rollout --track production --staged 0.05 --confirm   # set userFraction
+gplay releases halt --track production                      # pause on bad metrics
+gplay releases resume --track production --confirm          # continue
+gplay releases complete --track production --confirm        # → 100%, completed
 ```
 
 A track holds one completed release at most. During a staged rollout that

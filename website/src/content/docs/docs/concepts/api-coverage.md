@@ -13,7 +13,7 @@ or never will.
 
 | API | Service | What it owns | gplay |
 |---|---|---|---|
-| Android Publisher | `androidpublisher` | Publication (listings, images, releases, tracks, testers), monetization, reviews, compliance, team | **Core: covered**, long tail planned |
+| Android Publisher | `androidpublisher` | Publication (listings, images, releases, tracks, testers), monetization, reviews, compliance, team | **Core: covered** |
 | Play Developer Reporting | `playdeveloperreporting` | Post-launch observability: crash/ANR rates, errors, slow start/rendering, wakeups/wakelocks | Covered (`vitals`) |
 | Play Games Services Publishing | `gamesConfiguration` | Achievements & leaderboards configuration for games | Covered (`games`, `[experimental]`) |
 | Play Custom App Publishing | `playcustomapp` | Private enterprise apps via managed Google Play, the only API that can *create* an app | Covered (`customapps`, `[experimental]`) |
@@ -54,6 +54,7 @@ graduate into the public contract once their shape settles.
 
 Apple exposes one giant API (≈1,200 endpoints) covering everything from
 signing to Game Center. Google splits the same ground across the smaller
-services above; Android Publisher alone is ~137 methods. The honest
+services above; the [coverage table](https://github.com/PollyGlot/google-play-cli/blob/main/docs/COVERAGE.md)
+counts their methods and is regenerated with each API change. The honest
 comparison is not endpoint counts but coverage: gplay targets **100% of what
 Google's admin APIs allow**.

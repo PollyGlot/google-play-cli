@@ -1,5 +1,5 @@
 .PHONY: help build test check lint verb-gate ratchets dash-gate comment-gate install-test format install-hooks tidy clean release-snapshot discovery-update schema-index-update coverage-update stats \
-	lint-version fmt-check shellcheck required-files build-check test-race worker-test
+	lint-version fmt-check shellcheck required-files docs-examples build-check test-race worker-test
 
 # Project metadata
 BINARY := gplay
@@ -23,7 +23,7 @@ test: ## Run tests (fast, no race detector; `make check` adds -race)
 # lint, test" and "Docs sanity" in .github/workflows/ci.yml), cheapest first so
 # a failure surfaces early. Generated-file freshness is asserted by Go tests, so
 # `test-race` covers it. Keep this list in step with ci.yml.
-check: lint-version fmt-check verb-gate dash-gate comment-gate shellcheck install-test worker-test required-files lint build-check test-race ## Run every required CI check locally (the pre-PR gate)
+check: lint-version fmt-check verb-gate dash-gate comment-gate shellcheck install-test worker-test required-files docs-examples lint build-check test-race ## Run every required CI check locally (the pre-PR gate)
 	@echo "check: OK"
 
 lint-version:
@@ -42,6 +42,9 @@ shellcheck:
 
 required-files:
 	@bash scripts/required-files.sh
+
+docs-examples: ## Run every gplay command published in README.md, docs/ and the site, offline
+	go test ./cmd/gplay -run '^TestPublishedExamples_' -count=1
 
 build-check:
 	go build -o /dev/null ./cmd/$(BINARY)

@@ -57,8 +57,8 @@ needs the *"View app information"* global permission, and gplay mints a
 separate read-only storage token for it. The bucket defaults to
 `pubsite_prod_rev_<developerId>`; pass `--bucket` when the Console-issued URI
 differs. `--output json` emits `{"reviews": [...]}` with stable lowerCamel
-field names (the upstream is a CSV file, not a JSON API response, so this is
-the one documented exception to pass-through). The subcommand is
+field names (the upstream is a CSV file, not a JSON API response, so the
+shape is gplay's own). The subcommand is
 `[experimental]`: the bucket layout belongs to Google.
 
 ## Replying

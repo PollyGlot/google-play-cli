@@ -44,7 +44,7 @@ git push -u origin feat/short-description
 
 `make check` runs everything the required CI checks run (formatting, `go vet`,
 golangci-lint, the prose gates, shellcheck, the install script test, the
-required files, the build and `go test -race`). `make test` stays the fast
+required files, the examples published in the docs, the build and `go test -race`). `make test` stays the fast
 loop without the race detector. To run the gate automatically before every
 push, opt in once with `make install-hooks` (works from a git worktree too;
 skip a single push with `git push --no-verify`).

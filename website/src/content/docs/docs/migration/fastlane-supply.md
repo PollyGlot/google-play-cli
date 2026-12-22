@@ -11,8 +11,8 @@ maps every supply option, then shows the common lanes side by side, then
 lists the differences that change behavior.
 
 The option list comes from supply's
-[`options.rb`][fl-options] (40 options, fastlane `master` at
-`c8daeb6`); the reference table is the
+[`options.rb`][fl-options] (42 options, fastlane `master` at
+`423191d`); the reference table is the
 [Parameters section of the supply docs][fl-params]. Every gplay command and
 flag below exists in gplay 2.x: run `gplay <command> --help` to see the full
 interface.
@@ -29,7 +29,7 @@ On every other track, an upload is `completed` at 100%, like supply.
 
 ## Option by option
 
-The 40 options of supply, in the order `options.rb` declares them. "No
+The 42 options of supply, in the order `options.rb` declares them. "No
 equivalent" means gplay has no flag for it today; the notes give the reason
 or the workaround.
 
@@ -71,6 +71,7 @@ or the workaround.
 | --- | --- | --- |
 | `track_promote_to` | `gplay releases promote --from <track> --to <track>` | Promotes the latest release on `--from`, same versionCode, no re-upload. |
 | `track_promote_release_status` | `--draft`, `--complete` or `--staged <fraction>` on `releases promote` | supply defaults to `completed`; gplay defaults to `draft` when `--to production`, `completed` elsewhere. |
+| `track_promote_force` | No equivalent | supply promotes a version code the source track no longer returns, without checking it. `releases promote` only copies a release that is on `--from`: promote an older build from the Play Console. |
 
 ### Release notes (changelogs)
 
@@ -96,12 +97,13 @@ below converts one into the other.
 | `skip_upload_images` | `gplay metadata images apply --type phoneScreenshots --type sevenInchScreenshots ...` | `--type` restricts the run to the image types you list, so list only the screenshot types. |
 | `skip_upload_screenshots` | `gplay metadata images apply --type icon --type featureGraphic ...` | The inverse: list only the singular image types. |
 | `sync_image_upload` | Default behavior | gplay always compares images by content hash and uploads only what changed. Without this option, supply deletes and re-uploads ([images docs][fl-images]). |
+| `clear_missing_screenshot_types` | No equivalent | gplay never touches an image type that has no local file, `--prune` included: `--prune` only deletes extra images of a type you do have on disk. Delete that gallery in the Play Console. |
 
 ### Review and validation
 
 | supply option | gplay | Notes |
 | --- | --- | --- |
-| `validate_only` | `gplay edits begin`, your write commands, `gplay edits validate`, then `gplay edits discard` | `edits validate` runs Google's commit checks on the open Edit without publishing. For an offline preview of a single command, `--dry-run`. |
+| `validate_only` | `gplay edits begin`, your write commands, `gplay edits validate`, then `gplay edits discard` | `edits validate` runs Google's commit checks on the open Edit without publishing. To preview a single command, `--dry-run`. |
 | `changes_not_sent_for_review` | `--changes-not-sent-for-review` | On every command that commits an Edit, including `gplay edits commit`. |
 | `rescue_changes_not_sent_for_review` | No equivalent | supply retries the commit with or without the parameter when Google's error asks for it ([`client.rb`][fl-client]). gplay sends the commit as asked and reports the API error; re-run with or without `--changes-not-sent-for-review`. For changes already in review, `--changes-in-review cancel\|error` chooses what the commit does. |
 
@@ -324,7 +326,7 @@ If you hit a migration pitfall this page does not list,
 [fl-changelogs]: https://docs.fastlane.tools/actions/supply/#changelogs-whats-new
 [fl-images]: https://docs.fastlane.tools/actions/supply/#images-and-screenshots
 [fl-obb]: https://docs.fastlane.tools/actions/supply/#expansion-files-obb
-[fl-options]: https://github.com/fastlane/fastlane/blob/c8daeb65536c4a5266e37c1cbff9c21d1f83622a/supply/lib/supply/options.rb
+[fl-options]: https://github.com/fastlane/fastlane/blob/423191d7a0ebf05ca56d9d5236a1813ce8c788cf/supply/lib/supply/options.rb
 [fl-uploader]: https://github.com/fastlane/fastlane/blob/c8daeb65536c4a5266e37c1cbff9c21d1f83622a/supply/lib/supply/uploader.rb
 [fl-client]: https://github.com/fastlane/fastlane/blob/c8daeb65536c4a5266e37c1cbff9c21d1f83622a/supply/lib/supply/client.rb
 [fl-supply]: https://github.com/fastlane/fastlane/blob/c8daeb65536c4a5266e37c1cbff9c21d1f83622a/supply/lib/supply.rb

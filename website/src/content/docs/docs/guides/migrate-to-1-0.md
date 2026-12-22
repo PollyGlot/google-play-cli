@@ -41,7 +41,7 @@ Better still, stop branching on the number and read the flag out of the JSON
 error envelope, which names what is missing:
 
 ```bash
-gplay auth logout ci-account
+gplay auth logout ci-account  # refused (exit 3): --confirm is missing
 ```
 
 Off a TTY the output is JSON by default ([Output

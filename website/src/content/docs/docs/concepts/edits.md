@@ -32,10 +32,21 @@ Pass `--keep-edit-on-failure` to skip that cleanup when debugging.
 
 ## Dry runs
 
-Write commands accept `--dry-run`: validate inputs and preview the exact
-payload that would be sent, **without any HTTP call**. Combined with
-`--output json`, this is the safest way for scripts and agents to check a
-mutation before performing it.
+Write commands accept `--dry-run`: validate inputs and preview what would be
+sent, **without changing anything on Play**. Combined with `--output json`,
+this is the safest way for scripts and agents to check a mutation before
+performing it. (`edits begin`, `commit` and `discard` have no `--dry-run`; to
+rehearse a commit, use `gplay edits validate`.)
+
+Most rehearsals are offline: no HTTP call, no credential needed. The ones whose
+preview is a comparison with the live state **read Play**, so they need a
+credential and the network:
+
+- `metadata apply` and `metadata images apply` (in a temporary Edit, discarded
+  afterwards)
+- `iap apply` and `subscriptions apply`
+- `team grants set`
+- `releases gate`
 
 ## Explicit Edits: batching several changes
 
@@ -44,7 +55,7 @@ yourself:
 
 ```sh
 gplay edits begin                     # opens the Edit, pins it in .gplay/
-gplay metadata apply
+gplay metadata apply --confirm
 gplay releases upload app.aab --track internal
 gplay edits status                    # which Edit is pinned, if any
 gplay edits status --live             # ...and whether the server still has it

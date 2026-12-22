@@ -6,9 +6,10 @@ sidebar:
 ---
 
 Every read command renders its result in one of three **formats**, selected
-with `--output table|json|markdown`. The default is `auto`:
+with `--output table|json|markdown`. Without the flag, `GPLAY_DEFAULT_OUTPUT`
+(same three values) applies; without either, the default is `auto`:
 
-- `CI=true` (non-empty) → `json`
+- `CI` set (any non-empty value) → `json`
 - stdout is not a TTY (piped) → `json`
 - otherwise → `table`
 
@@ -18,7 +19,8 @@ auto-detection isn't what you want (e.g. behind `tee`).
 
 One command prints a single value meant for a shell assignment, so its
 default is the bare value everywhere: `gplay releases version-code next`
-prints the integer unless `--output` is given, in CI and in a pipe too.
+prints the integer unless `--output` is given, in CI, in a pipe and whatever
+`GPLAY_DEFAULT_OUTPUT` says.
 
 ## `json` is API pass-through
 
@@ -28,10 +30,19 @@ envelope (`{"reviews": [...]}`, `{"tracks": [...]}`). gplay adds no custom
 envelope: the official Google API documentation *is* the schema
 documentation for gplay's JSON output.
 
-Two deliberate exceptions synthesise their own JSON, because they wrap no
-API call: `gplay apps list` (a local registry; there is no `apps.list`
-endpoint) and the offline reference commands (`team permissions`,
-`schema`).
+Where no single API response exists to mirror, the JSON shape is gplay's own.
+The main cases:
+
+- **No API call**: `apps list` (a local registry; there is no `apps.list`
+  endpoint), `auth list` and `auth status`, and the offline reference commands
+  (`team permissions`, `schema`).
+- **A report on several calls**: `auth doctor`.
+- **CSV exports**: `reviews history` and the `reports` commands.
+- **Several API responses in one answer**: `apps audit`, `vitals health`,
+  `releases gate`, `releases version-code next`, and the diffs of
+  `metadata apply`, `metadata images apply`, `iap apply` and
+  `subscriptions apply`.
+- **Previews**: what `--dry-run` prints.
 
 ## Control-sequence sanitization (human formats only)
 
@@ -47,9 +58,9 @@ safety on the human path.
 
 ## `table`
 
-Columns are chosen for readability, not pass-through. Each command's default
-columns are documented in its `--help`, and `--columns col1,col2,...` lets
-you override them.
+Columns are chosen for readability, not pass-through. On the commands that take
+`--columns col1,col2,...`, the flag picks them, and `--help` documents the
+default ones.
 
 ## `markdown`
 
