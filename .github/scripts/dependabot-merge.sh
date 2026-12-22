@@ -33,8 +33,18 @@ eligibility() {
   echo ok
 }
 
+checks_verdict() {
+  local verdict
+  verdict=$(gh pr checks "$1" --json name,bucket --jq '
+    map(select(.bucket != "pass" and .bucket != "skipping") | "\(.name) (\(.bucket))")
+    | if length == 0 then "ok" else "checks not green: " + join(", ") end' 2>/dev/null || true)
+  echo "${verdict:-could not read its checks}"
+}
+
 if [ -n "$only" ]; then
-  echo "#$only: $(eligibility "$only")"
+  verdict=$(eligibility "$only")
+  [ "$verdict" != ok ] || verdict=$(checks_verdict "$only")
+  echo "#$only: $verdict"
   exit 0
 fi
 
@@ -56,6 +66,11 @@ merged=""
 for entry in "${eligible[@]}"; do
   read -r pr state <<<"$entry"
   [ "$state" != BEHIND ] || continue
+  verdict=$(checks_verdict "$pr")
+  if [ "$verdict" != ok ]; then
+    say "#$pr left for the maintainer: $verdict."
+    continue
+  fi
   flag=()
   [ "$dry_run" = false ] || flag=(--dry-run)
   if scripts/merge-pr.sh "${flag[@]}" "$pr"; then
