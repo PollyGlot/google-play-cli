@@ -646,11 +646,18 @@ reports the error the serial walk would have hit first.
 - `reviews reply --batch` reads TSV, one `<review-id>` TAB `<reply>` record
   per line: a TAB, not a comma, because commas fill reply prose. Blank lines
   and lines starting with `#` are skipped. A reply holding a TAB or a newline
-  is double-quoted, with `""` for a literal quote inside it; a quote anywhere
-  else in the prose is literal, so ordinary replies need no escaping. The
-  price of that leniency: a reply that opens with a quote and never closes it
-  swallows the rest of the stream into one record. A malformed line (not two
-  fields, an empty id or reply) is reported on its own and the batch goes on.
+  is double-quoted, with `""` for a literal quote inside it, and so is a reply
+  that starts with a quote (`"""Settings"" crash fixed"`); a quote anywhere
+  else in the prose is literal, so other replies need no escaping. A field
+  that opens with a quote but never closes it, or carries text after its
+  closing quote, refuses the whole batch with exit `2` before anything is
+  posted: past that point the record boundaries are a guess, and a wrong guess
+  is a wrong public answer (#1034). One case stays undecidable: an unclosed
+  opening quote whose next undoubled quote ends a line is a valid multi-line
+  reply, which only the rehearsal reveals, so a batch `--dry-run` shows the
+  text of each reply, on stderr and as `replyText` in the `--output json`
+  results. A malformed line (not two fields, an empty id or reply) is
+  reported on its own and the batch goes on.
   Surrounding whitespace is trimmed from the review id, since the API answers
   a padded id with a 404.
   A batch with any failed row exits with the highest exit code among its rows

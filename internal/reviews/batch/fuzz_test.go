@@ -19,13 +19,20 @@ func FuzzParse(f *testing.F) {
 		"only-one-field\n",
 		"a\tb\tc\n",
 		"\"unterminated quote\n",
+		"r1\t\"Settings\" fixed\nr2\tgood\n",
 		"r1\tmulti\nline\n",
 		"é\t日本 🎉\n",
 	} {
 		f.Add(seed)
 	}
 	f.Fuzz(func(t *testing.T, in string) {
-		lines := mustParse(t, strings.NewReader(in))
+		lines, err := Parse(strings.NewReader(in))
+		if err != nil {
+			if lines != nil {
+				t.Errorf("Parse(%q) returned records next to an error: %+v", in, lines)
+			}
+			return
+		}
 		for _, ln := range lines {
 			var pe *csv.ParseError
 			if errors.As(ln.Err, &pe) {
