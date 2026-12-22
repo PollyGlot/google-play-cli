@@ -11,13 +11,11 @@
   "artifacts": [
     {
       "path": "phone.aab",
-      "format": "bundle",
-      "versionCode": 0
+      "format": "bundle"
     },
     {
       "path": "wear.aab",
-      "format": "bundle",
-      "versionCode": 0
+      "format": "bundle"
     }
   ]
 }

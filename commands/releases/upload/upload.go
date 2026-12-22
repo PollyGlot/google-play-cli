@@ -213,7 +213,7 @@ func renderTable(w io.Writer, p Payload) error {
 type plannedArtifact struct {
 	Path        string `json:"path"`
 	Format      string `json:"format"`
-	VersionCode int    `json:"versionCode"`
+	VersionCode int    `json:"versionCode,omitempty"`
 }
 
 func renderJSON(w io.Writer, p Payload) error {
