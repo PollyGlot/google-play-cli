@@ -1127,6 +1127,13 @@ timeout, a reset, a `5xx`, an interrupt) may already be live, so it keeps exit
 failure at hand. A caller that reads only the exit code must treat a `50` or
 `40` from a commit as unknown and check the live state before re-running.
 
+**An already used versionCode exits 60, not 11.** Google refuses such an upload
+with the same `403` and `PERMISSION_DENIED` status as a missing permission.
+gplay recognises Google's message on `bundles.upload` and `apks.upload` and
+reports `VERSION_CODE_ALREADY_USED`, not retryable; any other `403` on an
+upload stays exit `11`
+([ADR-0073](./adr/0073-used-version-code-is-a-state-conflict.md)).
+
 **An interrupted command exits 50.** A command stopped by `SIGINT` or `SIGTERM`
 before it succeeded exits `50` whatever step it was on, after discarding its
 implicit Edit (§4), and its last stderr line is `gplay: interrupted by SIGINT`
