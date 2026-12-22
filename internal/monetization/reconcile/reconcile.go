@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"reflect"
 	"sort"
+	"time"
 
 	"github.com/PollyGlot/google-play-cli/internal/play/api"
 )
@@ -43,6 +44,18 @@ func StripKeys(keys ...string) func(any) any {
 		}
 	}
 	return walk
+}
+
+func Instant(v any) any {
+	s, ok := v.(string)
+	if !ok {
+		return v
+	}
+	t, err := time.Parse(time.RFC3339, s)
+	if err != nil {
+		return v
+	}
+	return t.UTC().Format(time.RFC3339Nano)
 }
 
 type Change struct {

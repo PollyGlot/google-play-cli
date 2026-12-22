@@ -36,6 +36,8 @@ var offerManagedFields = []reconcile.Field{
 	{Name: "offerTags"},
 	{Name: "targeting"},
 	{Name: "otherRegionsConfig"},
+	{Name: "startTime", Normalize: reconcile.Instant},
+	{Name: "endTime", Normalize: reconcile.Instant},
 }
 
 type Input struct {
@@ -463,6 +465,9 @@ plan's or offer's "state" field is reconciled through the dedicated
 activate/deactivate endpoints (declare ACTIVE or INACTIVE; omit the field to
 leave state unmanaged): state changes are listed prominently in the plan
 because they move buyer availability, but are not gated: they are reversible.
+An offer's startTime and endTime are config like its phases: a date missing
+from the file is removed from the live offer, so run "subscriptions pull"
+first when a date was set in Play Console.
 Use "subscriptions prices convert" to derive regional prices in bulk. Editing
 prices in files affects new purchases only: migrating existing subscribers is
 a separate, gated command.
