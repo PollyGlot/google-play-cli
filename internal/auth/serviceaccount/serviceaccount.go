@@ -15,7 +15,11 @@ type MissingFieldError struct {
 }
 
 func (e *MissingFieldError) Error() string {
-	return fmt.Sprintf("service account JSON: missing or empty required field %q: the file is damaged or incomplete; %s", e.Field, copyAgainHint)
+	msg := fmt.Sprintf("service account JSON: missing or empty required field %q", e.Field)
+	if e.Field == "private_key" {
+		msg += ": the file is damaged or incomplete; " + copyAgainHint
+	}
+	return msg
 }
 
 func (*MissingFieldError) ExitCode() int { return 10 }
