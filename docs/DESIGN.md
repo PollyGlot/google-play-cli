@@ -1230,6 +1230,21 @@ beta, production, or any closed-track name)`. The check stays in the command
 rather than cobra's `MarkFlagRequired`, whose error would skip the command's
 own wording and, being untyped, exit `1` instead of `2`.
 
+**A check that looked at nothing says so** (#1049). `apps audit` refuses an
+empty package argument, what an unset CI variable produces, and a sweep with
+no app to audit (exit `2`). `metadata validate` and `metadata images validate`
+on a tree without any locale to check warn on stderr, naming the directory and
+the expected layout, and keep exit `0` and their JSON unchanged: refusing
+would break a frozen command, so the refusal waits for 3.0.
+
+**A missing body is an error, not a wait** (#1049). A command that reads its
+JSON body from stdin when `--file` is omitted (`device-tiers create`,
+`appstore submit`) refuses a terminal on stdin with exit `2` and names the
+flag. A pipe or a redirected file is read as before, and an explicit
+`--file -` reads stdin whatever it is. `rc.StdinIsTerminal()` is the check, on
+the detection of [ADR-0005](./adr/0005-tty-aware-output.md). A body that is
+valid JSON but not an object exits `2`, with or without `--dry-run`.
+
 **Exit 70 is not an error.** A check command that sweeps and reports
 (`gplay apps audit`, PRD #449, `gplay vitals health` for a degraded
 release, and `gplay releases gate`, which also halts that release) exits `70` when its report carries at least one finding: every call succeeded, the document on stdout is complete, and the

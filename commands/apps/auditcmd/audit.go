@@ -97,6 +97,11 @@ func (p Payload) renderText(w io.Writer, draw func(io.Writer, []output.Column[au
 }
 
 func Run(rc *kernel.RunContext, in Input) (Report, error) {
+	for i, pkg := range in.Packages {
+		if strings.TrimSpace(pkg) == "" {
+			return Report{}, exit.Usagef("apps audit: package argument %d is empty (an unset variable?): name the package, or pass no argument at all to audit every app the credential can see", i+1)
+		}
+	}
 	checks, err := audit.Select(in.Checks, in.SkipChecks)
 	if err != nil {
 		var unknown *audit.UnknownCheckError
@@ -331,7 +336,8 @@ nothing.
 Scope: with no arguments, the sweep covers every app the credential can see
 (the same server-authoritative inventory ` + "`gplay apps accessible list`" + `
 prints). Name one or more packages to audit those only, which also
-skips the Play Developer Reporting call discovery needs. Each audited app
+skips the Play Developer Reporting call discovery needs. An empty package
+argument, what an unset CI variable produces, is refused (exit 2). Each audited app
 costs one throwaway Edit and two reads, so scope a large account deliberately.
 
 Checks (IDs are stable, usable as CI filters):

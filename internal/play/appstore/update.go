@@ -61,6 +61,9 @@ func UpdateHostedApp(ctx context.Context, hc *http.Client, storePackage, pkg str
 	if err := json.Unmarshal(body, &fields); err != nil {
 		return nil, api.BuildFailure(api.Error{Operation: opUpdateHostedApp, Package: pkg, Message: "marshal request: " + err.Error(), Cause: err})
 	}
+	if fields == nil {
+		return nil, api.BuildFailure(api.Error{Operation: opUpdateHostedApp, Package: pkg, Message: "the request body must be a JSON object, not null"})
+	}
 	target, err := json.Marshal(pkg)
 	if err != nil {
 		return nil, api.BuildFailure(api.Error{Operation: opUpdateHostedApp, Package: pkg, Message: "marshal request: " + err.Error(), Cause: err})

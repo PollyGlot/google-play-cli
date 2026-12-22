@@ -25,14 +25,14 @@ const (
 
 const EnvDefaultOutput = "GPLAY_DEFAULT_OUTPUT"
 
-type IsTerminalFn func(w io.Writer) bool
+type IsTerminalFn func(stream any) bool
 
 var isTTY IsTerminalFn = defaultIsTTY
 
 type fileDescriptor interface{ Fd() uintptr }
 
-func defaultIsTTY(w io.Writer) bool {
-	f, ok := w.(fileDescriptor)
+func defaultIsTTY(stream any) bool {
+	f, ok := stream.(fileDescriptor)
 	if !ok {
 		return false
 	}

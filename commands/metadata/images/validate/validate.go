@@ -111,6 +111,10 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 		rc.Warnf("%s", w)
 	}
 
+	if len(tr) == 0 {
+		rc.Warnf("no locale with Store images in %s, so nothing was checked: expected <locale>/images/icon.png, featureGraphic.png, tvBanner.png or a gallery such as phoneScreenshots/1.png in that directory; pass --dir <path> if the metadata tree is elsewhere", dir)
+	}
+
 	problems, err := imagevalidate.Validate(tr)
 	if err != nil {
 		return nil, &dirError{dir: dir, cause: err}
@@ -163,7 +167,8 @@ is the job of ` + "`gplay metadata images apply --dry-run`" + `.
 The rules are a versioned in-code table (Play's commit is the ultimate
 authority); ` + "`images apply --skip-preflight`" + ` bypasses this check.
 Any violation exits 20. A locale directory gplay knows but Google does not
-list, such as he-IL, passes with a warning.`,
+list, such as he-IL, passes with a warning, and so does a tree without any
+locale to check: the warning names the directory and the expected layout.`,
 		Example: `  # Check dimensions, format and counts offline, e.g. in CI
   gplay metadata images validate
 

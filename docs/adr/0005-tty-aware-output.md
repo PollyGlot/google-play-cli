@@ -66,7 +66,8 @@ descriptor. The writer is asserted to have an `Fd()` method, not to be an
 keeps `Fd()`, so commands do not suddenly see a pipe and switch their
 default format to JSON. A writer without a descriptor is not a TTY. The check
 is wired through a package-level function variable so tests can force TTY or
-non-TTY without spawning a pty.
+non-TTY without spawning a pty. The same check answers for stdin, through
+`rc.StdinIsTerminal()` (#1049).
 
 `NO_COLOR` is **not** consulted here — that knob is colour-only, lives
 in DESIGN.md §8, and is enforced when colour is added (a separate

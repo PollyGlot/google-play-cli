@@ -497,7 +497,7 @@ func TestRun_dedupesPackages(t *testing.T) {
 		"com.example.b": {tracksBody: cleanTracks, listingsBody: twoLocales},
 	})
 	rc, _ := newRC(t, fake)
-	report, err := auditcmd.Run(rc, auditcmd.Input{Packages: []string{"com.example.b", "com.example.b", " "}})
+	report, err := auditcmd.Run(rc, auditcmd.Input{Packages: []string{"com.example.b", "com.example.b"}})
 	if err != nil {
 		t.Fatalf("Run: %v", err)
 	}

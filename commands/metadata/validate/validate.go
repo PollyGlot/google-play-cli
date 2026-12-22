@@ -116,6 +116,10 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 		rc.Warnf("%s", w)
 	}
 
+	if len(tr) == 0 {
+		rc.Warnf("no locale with Listing text in %s, so nothing was checked: expected <locale>/title.txt, short_description.txt, full_description.txt or video.txt in that directory, such as en-US/title.txt; pass --dir <path> if the metadata tree is elsewhere", dir)
+	}
+
 	problems := validate.Validate(tr, allowSet(in.AllowLocale))
 	if len(problems) > 0 {
 		return nil, &ValidationError{Problems: problems}
@@ -148,7 +152,8 @@ against what is live on Play is the job of ` +
 
 A locale Google added after this gplay release can be whitelisted with
 --allow-locale xx-YY (repeatable), which also silences that warning.
-Any violation exits 20.`,
+Any violation exits 20. A tree without any locale to check passes with a
+warning on stderr that names the directory and the expected layout.`,
 		Example: `  # Lint ./metadata offline, e.g. in a pre-commit hook
   gplay metadata validate
 
