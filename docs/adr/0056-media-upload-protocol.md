@@ -6,6 +6,10 @@ accepted (2026-11-20)
 
 amended (2026-11-20): implementation decisions moved from code comments
 
+amended (2026-12-22): a `408` or `429` inside a session is resumable, a `404`
+there is an expired session, and a failed probe is asked again before any byte
+is sent ([#1047](https://github.com/PollyGlot/google-play-cli/issues/1047))
+
 ## Context
 
 Every file gplay sends to Play rides Google's upload sub-host, in one of two
@@ -47,16 +51,19 @@ The rules both paths follow lived in code comments; the comment purge (the
    acknowledged with `308` and a `Range` header naming the last stored byte;
    the final chunk returns `2xx` with the resource, passed through verbatim
    (ADR-0003).
-3. **Resume**: after a transient failure (a transport error or a `5xx`), a PUT
-   with `Content-Range: bytes */{total}` and an empty body asks which byte the
-   server last committed, and the upload continues from there.
+3. **Resume**: after a transient failure (a transport error, a `5xx`, a `408`
+   or a `429`), a PUT with `Content-Range: bytes */{total}` and an empty body
+   asks which byte the server last committed, and the upload continues from
+   there.
 4. **A zero-length upload** has no byte range to name, so its single PUT
    carries `Content-Range: bytes */0`.
 
 ### Resumable: what the client believes
 
 - **The server's acknowledged offset is the only truth.** No byte past it is
-  re-sent, and none before it is assumed stored.
+  re-sent, and none before it is assumed stored. A probe that itself fails
+  transiently is therefore asked again after a wait; no chunk goes out until
+  one answers.
 - **A `308` without `Range` means zero bytes committed.**
 - **An acknowledged offset outside `[0, size]` fails the upload.** `Range` is
   data from the network; trusting an out-of-bounds offset would compute a
@@ -68,11 +75,21 @@ The rules both paths follow lived in code comments; the comment purge (the
   out of the CLI surface.
 - **The helper owns retries for the transfer.** Chunk PUTs and probes run
   outside the `--retry` middleware (`transport.WithoutRetry`), which would
-  otherwise double-send them. Recovery waits on the `--retry` backoff curve,
-  and stops after 8 consecutive failures without the committed offset
+  otherwise double-send them. Recovery waits on the `--retry` backoff curve, or
+  for the `Retry-After` of a `408` or `429` under the same 30s cap, and stops after 8 consecutive failures without the committed offset
   advancing: with the middleware off, this counter is what ends a loop
   against a server that keeps failing without accepting bytes. Progress resets
   it, so a genuine resume is never cut.
+- **Running out of attempts reports the last failure.** On a `429` that is exit
+  60, `RATE_LIMIT_EXCEEDED`, with Google's message. On a `408` it stays exit
+  30, the bucket of a `408` on any other call.
+- **A `404` on the session URI is an expired session, not a missing
+  resource.** Google forgets a session after a while, and its bytes with it, so
+  no probe can recover it. It ends the upload as `UPLOAD_SESSION_EXPIRED`, exit
+  60, retryable: a new run opens a new session. The error carries no HTTP
+  status field (the message names the `404`), because the layers above read a
+  `404` as a malformed artifact or an unknown package. A `404` on the
+  *initiate* request is still exactly that: no session exists yet.
 - **Each chunk has its own deadline** (5 minutes, a floor of about 28 KB/s).
   A connection that stops moving bytes without a reset never errors on its
   own; the deadline turns it into a probe and a resume, while a slow but

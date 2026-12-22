@@ -84,8 +84,8 @@ func TestResumable_transportErrorsEverywhere_stallBoundTerminates(t *testing.T) 
 	if got := exit.For(err); got != 50 {
 		t.Errorf("exit.For = %d, want 50; err=%v", got, err)
 	}
-	if len(rt.puts) != 16 {
-		t.Fatalf("PUT count = %d, want 16 (8 chunks + 8 probes)", len(rt.puts))
+	if len(rt.puts) != 9 {
+		t.Fatalf("PUT count = %d, want 9 (chunk + 8 probes: no bytes sent before the server confirms an offset)", len(rt.puts))
 	}
 	assertBackoffCurve(t, rt.waits, 0, 1, 2, 3, 4, 5, 6, 7)
 }

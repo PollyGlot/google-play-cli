@@ -7,9 +7,11 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/PollyGlot/google-play-cli/internal/artifact"
 	"github.com/PollyGlot/google-play-cli/internal/exit"
 	"github.com/PollyGlot/google-play-cli/internal/play/apks"
 	"github.com/PollyGlot/google-play-cli/internal/play/bundles"
@@ -95,6 +97,7 @@ type Result struct {
 
 	UploadedVersionCodes []int `json:"-"`
 	RetainedVersionCodes []int `json:"-"`
+	PlannedVersionCodes  []int `json:"-"`
 
 	SupersededVersionCodes []int `json:"-"`
 
@@ -125,6 +128,9 @@ func Upload(ctx context.Context, hc *http.Client, opts Opts) (*Result, error) {
 	}
 	hosted, err := loadHosted(opts)
 	if err != nil {
+		return nil, err
+	}
+	if err := CheckMapping(opts.MappingPath); err != nil {
 		return nil, err
 	}
 
@@ -355,16 +361,6 @@ func dryRunResult(opts Opts) (*Result, error) {
 		}
 	}
 
-	if opts.MappingPath != "" {
-		st, err := os.Stat(opts.MappingPath)
-		if err != nil {
-			return nil, &dryRunError{msg: "mapping not accessible: " + err.Error()}
-		}
-		if !st.Mode().IsRegular() {
-			return nil, &dryRunError{msg: "mapping is not a regular file: " + opts.MappingPath}
-		}
-	}
-
 	var previewLocales []string
 	if opts.ReleaseNotesDir != "" {
 		st, err := os.Stat(opts.ReleaseNotesDir)
@@ -387,10 +383,20 @@ func dryRunResult(opts Opts) (*Result, error) {
 		}
 	}
 
-	release := buildRelease([]int{0}, opts)
+	planned := make([]int, len(opts.Artifacts))
+	for i, a := range opts.Artifacts {
+		info, err := artifact.Inspect(a.Path)
+		if err != nil {
+			return nil, &dryRunError{msg: err.Error(), cause: err}
+		}
+		planned[i] = info.VersionCode
+	}
+
+	release := buildRelease(planned, opts)
 	return &Result{
 		Track:                opts.Track,
-		VersionCode:          0,
+		VersionCode:          plannedVersionCode(planned),
+		PlannedVersionCodes:  planned,
 		Status:               release.Status,
 		UserFraction:         release.UserFraction,
 		InAppUpdatePriority:  release.InAppUpdatePriority,
@@ -399,6 +405,13 @@ func dryRunResult(opts Opts) (*Result, error) {
 		RetainedVersionCodes: opts.RetainVersionCodes,
 		Requires:             safetyFlags(requiresConfirm(opts.Track, opts.State)),
 	}, nil
+}
+
+func plannedVersionCode(planned []int) int {
+	if slices.Contains(planned, 0) {
+		return 0
+	}
+	return highest(planned)
 }
 
 type dryRunError struct {

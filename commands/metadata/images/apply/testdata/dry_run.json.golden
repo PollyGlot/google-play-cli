@@ -35,6 +35,13 @@
       "position": -1
     },
     {
+      "locale": "en-US",
+      "imageType": "tenInchScreenshots",
+      "op": "outOfOrder",
+      "position": -1,
+      "reason": "the order on Play differs from the local one, and reordering would delete the images that exist only on Play; pass --prune to delete them and reorder"
+    },
+    {
       "locale": "fr-FR",
       "imageType": "phoneScreenshots",
       "op": "untouchedSlot",
@@ -45,6 +52,7 @@
     "upload": 2,
     "delete": 0,
     "reorder": 1,
-    "unchanged": 2
+    "unchanged": 2,
+    "outOfOrder": 1
   }
 }

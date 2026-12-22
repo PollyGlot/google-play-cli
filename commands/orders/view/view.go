@@ -11,6 +11,7 @@ import (
 	"github.com/PollyGlot/google-play-cli/commands/orders/orderscmd"
 	"github.com/PollyGlot/google-play-cli/internal/exit"
 	"github.com/PollyGlot/google-play-cli/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/internal/money"
 	"github.com/PollyGlot/google-play-cli/internal/output"
 	"github.com/PollyGlot/google-play-cli/internal/play/orders"
 )
@@ -52,7 +53,7 @@ func headerRows(o orders.Order) [][2]string {
 	return [][2]string{
 		{"ORDER_ID", o.OrderID},
 		{"STATE", o.State},
-		{"TOTAL", formatMoney(o.Total)},
+		{"TOTAL", money.Format(o.Total)},
 		{"CREATE_TIME", o.CreateTime},
 	}
 }
@@ -79,7 +80,7 @@ func renderSingleTable(w io.Writer, o orders.Order) error {
 
 func renderBatchTable(w io.Writer, os []orders.Order) error {
 	for _, o := range os {
-		if _, err := fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", o.OrderID, o.State, formatMoney(o.Total), o.CreateTime); err != nil {
+		if _, err := fmt.Fprintf(w, "%s\t%s\t%s\t%s\n", o.OrderID, o.State, money.Format(o.Total), o.CreateTime); err != nil {
 			return err
 		}
 	}
@@ -123,7 +124,7 @@ func renderBatchMarkdown(w io.Writer, os []orders.Order) error {
 		return err
 	}
 	for _, o := range os {
-		parts := []string{o.OrderID, o.State, formatMoney(o.Total), o.CreateTime}
+		parts := []string{o.OrderID, o.State, money.Format(o.Total), o.CreateTime}
 		kept := parts[:0]
 		for _, p := range parts {
 			if strings.TrimSpace(p) != "" {
@@ -146,40 +147,13 @@ func lineItemSummary(li orders.LineItem) string {
 			label = li.ProductTitle
 		}
 	}
-	if amount := formatMoney(li.Total); amount != "" {
+	if amount := money.Format(li.Total); amount != "" {
 		if label != "" {
 			return label + ": " + amount
 		}
 		return amount
 	}
 	return label
-}
-
-func formatMoney(m *orders.Money) string {
-	if m == nil {
-		return ""
-	}
-	units := strings.TrimSpace(m.Units)
-	if units == "" {
-		units = "0"
-	}
-	amount := units
-	if m.Nanos != 0 {
-		nanos := m.Nanos
-		sign := ""
-		if nanos < 0 {
-			nanos = -nanos
-			if !strings.HasPrefix(units, "-") {
-				sign = "-"
-			}
-		}
-		frac := strings.TrimRight(fmt.Sprintf("%09d", nanos), "0")
-		amount = sign + units + "." + frac
-	}
-	if m.CurrencyCode != "" {
-		return amount + " " + m.CurrencyCode
-	}
-	return amount
 }
 
 func mdLabel(key string) string {

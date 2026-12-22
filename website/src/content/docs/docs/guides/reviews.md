@@ -79,12 +79,22 @@ gplay reviews list --stars 1-2 --output json | my-draft-tool | gplay reviews rep
 ```
 
 Blank lines and `#` comments are skipped; replies containing tabs or
-newlines use RFC 4180 double-quoting. Each line posts sequentially: a
-failing line is reported on stderr and does **not** abort the rest, and the
-process exits with the highest exit code seen.
+newlines use RFC 4180 double-quoting. A reply that **starts** with a quote
+needs it too, with each quote inside it doubled; a quote anywhere else is
+literal:
 
-Use `--dry-run` to parse and print the planned replies without calling the
-API.
+```text
+REVIEW_ID_1	"""Settings"" crash fixed"
+REVIEW_ID_2	The "Settings" crash is fixed
+```
+
+A reply that opens with a quote without being fully quoted refuses the whole
+batch, naming its line, before anything is posted. Otherwise each line posts
+sequentially: a failing line is reported on stderr and does **not** abort the
+rest, and the process exits with the highest exit code seen.
+
+Use `--dry-run` to print each planned reply with its text, without calling
+the API. Under `--output json` the text is the `replyText` of each result.
 
 ## Permissions
 

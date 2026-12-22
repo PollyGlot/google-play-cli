@@ -7,9 +7,10 @@ import (
 )
 
 type Manifest struct {
-	Package   string
-	TargetSDK int
-	Features  []Feature
+	Package     string
+	VersionCode int
+	TargetSDK   int
+	Features    []Feature
 }
 
 type Feature struct {
@@ -49,7 +50,11 @@ func ProtoManifestOf(m Manifest) []byte {
 		}
 		children = append(children, field(5, field(1, protoElement("uses-feature", attrs...)))...)
 	}
-	return field(1, concat(protoElement("manifest", protoAttr("", "package", m.Package)), children))
+	attrs := [][]byte{protoAttr("", "package", m.Package)}
+	if m.VersionCode > 0 {
+		attrs = append(attrs, protoAttr(androidNS, "versionCode", strconv.Itoa(m.VersionCode)))
+	}
+	return field(1, concat(protoElement("manifest", attrs...), children))
 }
 
 func protoElement(name string, attrs ...[]byte) []byte {
@@ -145,7 +150,11 @@ func (b *xmlBuilder) end(name string) {
 
 func BinaryXMLManifestOf(m Manifest) []byte {
 	b := &xmlBuilder{index: map[string]uint32{}}
-	b.start("manifest", xmlAttrSpec{name: "package", raw: m.Package, dataType: resTypeString})
+	attrs := []xmlAttrSpec{{name: "package", raw: m.Package, dataType: resTypeString}}
+	if m.VersionCode > 0 {
+		attrs = append(attrs, xmlAttrSpec{ns: androidNS, name: "versionCode", dataType: resTypeIntDec, data: uint32(m.VersionCode)})
+	}
+	b.start("manifest", attrs...)
 	if m.TargetSDK > 0 {
 		b.start("uses-sdk", xmlAttrSpec{ns: androidNS, name: "targetSdkVersion", dataType: resTypeIntDec, data: uint32(m.TargetSDK)})
 		b.end("uses-sdk")

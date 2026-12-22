@@ -77,6 +77,10 @@ Two mutually exclusive flags on `releases upload`:
   `fr-FR.txt`, …), with an optional `default.txt` fallback for locales
   without a dedicated file.
 
+Notes must be valid UTF-8: any other encoding fails with exit `20`, naming the
+file. On `releases upload`, a directory that holds no `<locale>.txt` or
+`default.txt` prints a warning and the release goes out without release notes.
+
 ## Country availability
 
 Per-track country availability (`syncWithProduction`, `restOfWorld`,

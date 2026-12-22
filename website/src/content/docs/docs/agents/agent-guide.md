@@ -103,14 +103,11 @@ gplay never asks an interactive question. Required acknowledgments are
 expressed as flags (exit `3` when missing), credentials come from flags,
 env vars, or the stored Account.
 
-Some commands do read their input from **stdin**, and on a terminal with
-nothing piped in they wait for it. Pass a file, or redirect stdin from
-`/dev/null` to fail instead of waiting:
-
-- `device-tiers create` and `appstore submit` read stdin when `--file` is
-  absent or `-`.
-- `reviews reply --batch -` and the `games` writes with `--file -` read it
-  because the `-` asks for it.
+A few commands read their input from **stdin**, and only an explicit `-` waits
+on a terminal: `--file -` (`device-tiers create`, `appstore submit`, the
+`games` writes) and `reviews reply --batch -`. Without `--file`, the first two
+read a pipe and refuse a terminal with exit `2`. Give an unattended run a file
+or a pipe.
 
 ## Offline API introspection
 

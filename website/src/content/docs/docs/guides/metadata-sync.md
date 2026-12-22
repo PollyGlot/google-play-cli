@@ -34,6 +34,15 @@ gplay metadata validate
 gplay metadata apply --dry-run
 ```
 
+`validate` checks locale codes against
+[Google's list](https://support.google.com/googleplay/android-developer/answer/9844778).
+An unknown code fails unless you pass `--allow-locale`. Eight codes that are
+off the list, such as `he-IL` (listed as `iw-IL`), pass with a warning.
+
+A directory without any locale also passes, with a warning on stderr that
+nothing was checked: look for it when `--dir` points one level too high. The
+same goes for `gplay metadata images validate`.
+
 ## Apply
 
 ```sh
@@ -59,10 +68,12 @@ gplay metadata images apply --confirm
 ```
 
 Images reconcile per slot (`icon`, `featureGraphic`, screenshot galleries…)
-by SHA-256: identical content and order → no-op; any difference → the slot
-is cleared and re-uploaded in filename order. Removing online-only images
-from a managed slot is the separate destructive mode
-`images apply --prune`. Both publish at once, hence `--confirm`.
+by SHA-256: identical content and order → no-op; a different order → the
+gallery is cleared and re-uploaded in filename order. Removing online-only
+images from a managed slot is the separate destructive mode
+`images apply --prune`. Without `--prune`, a gallery
+that also holds online-only images keeps its order on Play: a slot whose
+order differs is reported as `outOfOrder`, with the reason.
 
 ## In CI
 

@@ -133,6 +133,12 @@
       "meaning": "The uploaded artifact's versionCode is already used on Google Play; build with a higher one (`gplay releases version-code next` prints the next free value)"
     },
     {
+      "code": "UPLOAD_SESSION_EXPIRED",
+      "exitCode": 60,
+      "retryable": true,
+      "meaning": "The resumable upload session expired before the upload finished; run the upload again, it restarts from the first byte"
+    },
+    {
       "code": "RATE_LIMIT_EXCEEDED",
       "exitCode": 60,
       "retryable": true,

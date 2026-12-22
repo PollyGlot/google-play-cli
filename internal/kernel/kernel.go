@@ -256,6 +256,10 @@ func Run(boot Boot, in Inputs, fn func(*RunContext) (output.Renderable, error)) 
 	return output.Render(rc.Stdout, rc.Format, payload.Renderers())
 }
 
+func (rc *RunContext) StdinIsTerminal() bool {
+	return output.IsTerminalFunc()(rc.Stdin)
+}
+
 func (rc *RunContext) Confirmf(format string, args ...any) {
 	rc.log().Confirmf(format, args...)
 }
