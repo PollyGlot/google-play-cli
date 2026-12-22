@@ -27,6 +27,10 @@ or yours. Then it acts on the verdict along the ladder you declare with
 | degraded | halt the release (it keeps its `userFraction`) | `70` |
 | insufficient data | hold: nothing is written | `71` |
 
+If the halt itself fails (Play answers 5xx, the network drops), the run exits
+with the code of that failure, `40` for a 5xx, not `70`. The verdict still
+comes out: see [When the halt fails](#when-the-halt-fails).
+
 The current step is the live `userFraction`, read from Play. A rollout you
 widened by hand to 10% on a `1,5,20,50,100` ladder advances to 20% next; the
 gate never lowers a rollout. A ladder that stops below 100 (`1,5,20,50`)
@@ -85,6 +89,16 @@ jobs:
             --steps 1,5,20,50,100 --confirm --output json > gate.json || status=$?
           jq -r '.decision // empty | "\(.action): \(.reason)"' gate.json
           jq -r '.health.release // empty | "release \(.name) versionCodes \(.versionCodes | join(","))"' gate.json
+          halt=$(jq -r '.haltState // empty' gate.json)
+          if [ "$halt" = not_applied ] || [ "$halt" = unknown ]; then
+            why=$(jq -r '.error.message | gsub("[\r\n]+"; " ")' gate.json)
+            if [ "$halt" = unknown ]; then
+              echo "::error title=Degraded release, halt outcome unknown::check the live track now. $why"
+            else
+              echo "::error title=Degraded release, halt not applied::halt it now. $why"
+            fi
+            exit "$status"
+          fi
           case "$status" in
             0)  echo "healthy: advanced, completed, or at the top of the ladder" ;;
             71) echo "::notice::not enough data yet: held, nothing written" ;;
@@ -111,6 +125,25 @@ track usually still holds the previous completed release, and without it the
 command stops on an ambiguous target (exit 60). The next run picks the release
 up from its fraction.
 
+### When the halt fails
+
+A degraded release that could not be halted is the one outcome that cannot wait
+for tomorrow's run, so the job checks for it before it reads the exit code.
+`haltState` in `gate.json` says what happened to the halt:
+
+| `haltState` | Meaning | What to do |
+|---|---|---|
+| `applied` | the release is halted (exit `70`) | fix it, then resume |
+| `not_applied` | the halt was not written: the release is still served, unless `.error.message` says it changed since the verdict | re-run the job, or halt by hand with `gplay releases halt --package com.example.myapp --track production --version-code <versionCode>` |
+| `unknown` | the commit was sent and its answer was lost: the release may be halted or still served | check `gplay releases list --package com.example.myapp --track production` first |
+
+`error` holds the failure (`code`, `exitCode`, `retryable`, `message`), and the
+exit code is the failure's own. The job log then shows, for a 503 from Play:
+
+```text
+Degraded release, halt not applied: halt it now. releases gate: halt not applied, the release is still served at userFraction 20%: vitals health: release 1.4.0 (versionCodes 140) on track production is degraded: userPerceivedCrashRate 3% over the 1.09% threshold (versionCode 140); the halt failed: tracks.update on com.example.myapp: backend error (HTTP 503)
+```
+
 Any other exit fails the job, `30` included. `30` means the gate found no
 release in progress: the gate already halted or completed it, nothing has
 started yet, or `--package` or `--track` names the wrong app or track (Play
@@ -121,7 +154,8 @@ reading `30` as success.
 `gate.json` carries the whole decision: `decision` (`action`,
 `fromUserFraction`, `toUserFraction`, `reason`), `health` (the full
 `vitals health` report: each rate, its distinct users, its threshold and the
-day it was read on) and `result`, the release as written.
+day it was read on) and `result`, the release as written. A run that decided to
+halt adds `haltState`, and `error` when the halt failed.
 
 ## Tuning
 

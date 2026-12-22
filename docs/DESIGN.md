@@ -409,7 +409,9 @@ step of `--steps` above its live `userFraction` (a step of 100 completes it),
 halts it, or holds. It moves at most one step per run and stores nothing, so
 its schedule sets the pace. On a production track a live run needs `--confirm`, its
 `--dry-run` reads the track and the vitals but writes nothing, and a pinned
-Edit is refused ([ADR-0071](./adr/0071-releases-gate-acts-on-the-vitals-verdict.md)).
+Edit is refused. A halt that fails keeps the exit code of its failure and still
+prints the verdict, with `haltState` `not_applied` or `unknown`
+([ADR-0071](./adr/0071-releases-gate-acts-on-the-vitals-verdict.md)).
 
 `releases promote` sends `--to` with the promoted release alone, so it
 replaces every release already there; it reads `--to` first and names the
@@ -899,6 +901,9 @@ nothing reached stdout yet. The one failure left without an envelope is an
 invalid `--output` or `GPLAY_DEFAULT_OUTPUT` value: no format is known there.
 
 Under `table` / `markdown` a failure leaves stdout empty (error → stderr only).
+One exception in every format: when `releases gate` fails to halt a degraded
+release, stdout carries its report, and its JSON document holds the envelope's
+object under the same `error` key ([ADR-0071](./adr/0071-releases-gate-acts-on-the-vitals-verdict.md)).
 Exit codes and stderr are unchanged by the envelope. The envelope shape is part
 of the public contract (ADR-0010); see
 [ADR-0023](./adr/0023-json-error-envelope.md) and
