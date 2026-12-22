@@ -148,6 +148,12 @@ rules behind it in [DESIGN §9](DESIGN.md#9-exit-codes); the short version:
 > case — a stale Edit left open by a hard-killed run. Don't blind-retry it; see
 > [§7 Troubleshooting: orphaned Edits](#7-troubleshooting-orphaned-edits-editalreadyexists).
 
+> An exit 60 carrying the code `VERSION_CODE_ALREADY_USED` means Google Play
+> already holds the artifact's versionCode. Re-sending the same file never
+> works: check whether an earlier run published it (`gplay releases list`), or
+> rebuild with the versionCode `gplay releases version-code next` prints. gplay
+> up to 2.9.0 reported this case as exit 11, `PERMISSION_DENIED`.
+
 ### Prefer `--retry` over a hand-rolled loop
 
 The transient classes above (transport errors, 5xx, 429) are exactly what the
@@ -187,8 +193,8 @@ exit 1
 
 A loop keyed on the exit code alone also re-runs a commit whose outcome is
 unknown (same `40`/`50`, but `COMMIT_OUTCOME_UNKNOWN` in the error). If the
-first attempt did publish, the re-run fails on the already-used version code:
-check the live state before reading that failure as a failed release.
+first attempt did publish, the re-run fails on the already-used version code
+(exit `60`, `VERSION_CODE_ALREADY_USED`): check the live state before reading that failure as a failed release.
 
 ## 5. Verify a release before trusting it
 

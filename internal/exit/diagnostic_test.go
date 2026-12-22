@@ -77,6 +77,18 @@ func TestClassify_apiFailures(t *testing.T) {
 			wantExit: 11,
 		},
 		{
+			name:     "an already used versionCode on a bundle upload is a state conflict, not a permission",
+			err:      &api.Error{Operation: "bundles.upload", Package: "com.example.app", StatusCode: 403, Message: "Version code 142 has already been used."},
+			wantCode: exit.CodeVersionCodeUsed,
+			wantExit: 60,
+		},
+		{
+			name:     "the same wording outside an artifact upload keeps the 403 mapping",
+			err:      &api.Error{Operation: "tracks.update", Package: "com.example.app", StatusCode: 403, Message: "Version code 142 has already been used."},
+			wantCode: exit.CodePermissionDenied,
+			wantExit: 11,
+		},
+		{
 			name:     "403 accessNotConfigured is a disabled API, same exit as any 403",
 			err:      &api.Error{Operation: "edits.insert", Package: "com.example.app", StatusCode: 403, Message: "API has not been used in project 1 before or it is disabled", Reasons: []string{"accessNotConfigured"}},
 			wantCode: exit.CodeAPIDisabled,
