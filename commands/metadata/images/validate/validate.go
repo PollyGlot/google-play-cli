@@ -162,8 +162,8 @@ is the job of ` + "`gplay metadata images apply --dry-run`" + `.
 
 The rules are a versioned in-code table (Play's commit is the ultimate
 authority); ` + "`images apply --skip-preflight`" + ` bypasses this check.
-Any violation exits 20. A locale directory Google does not list, such as
-he-IL, passes with a warning.`,
+Any violation exits 20. A locale directory gplay knows but Google does not
+list, such as he-IL, passes with a warning.`,
 		Example: `  # Check dimensions, format and counts offline, e.g. in CI
   gplay metadata images validate
 
