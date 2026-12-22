@@ -39,7 +39,7 @@ func TestRenderJSON_batch_golden(t *testing.T) {
 
 func TestRenderJSON_batchDryRun_golden(t *testing.T) {
 	fake := replyFake()
-	stdin := strings.NewReader("gp:ok-1\tThanks!\ngp:ok-2\tWe fixed it\n")
+	stdin := strings.NewReader("gp:ok-1\tThanks!\ngp:ok-2\t\"\"\"Settings\"\" crash\tfixed\"\n")
 	rc, stdout, _ := newRC(t, fake, output.FormatJSON, stdin)
 
 	if err := Run(rc, Input{Package: "com.example.app", BatchSet: true, Batch: "-", DryRun: true}); err != nil {

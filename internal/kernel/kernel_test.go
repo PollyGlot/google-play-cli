@@ -78,13 +78,13 @@ func TestGroup_carriesGroupingDefaults(t *testing.T) {
 	}
 }
 
-const fakeSAJSON = `{
+var fakeSAJSON = testkit.WithPrivateKey(`{
   "type": "service_account",
   "project_id": "p",
-  "private_key": "-----BEGIN PRIVATE KEY-----\nXX\n-----END PRIVATE KEY-----\n",
+  "private_key": "@PRIVATE_KEY@",
   "client_email": "ci@p.iam.gserviceaccount.com",
   "token_uri": "https://oauth2.googleapis.com/token"
-}`
+}`)
 
 type unavailableKeyring struct{}
 
