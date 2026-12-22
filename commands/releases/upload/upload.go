@@ -361,7 +361,7 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 
 	result, err := orchestrator.Upload(rc.Ctx, httpClient, opts)
 	if err != nil {
-		return nil, trackhint.Classify(in.Track, err)
+		return nil, trackhint.Classify(in.Track, hintVersionCodeUsed(pkg, in.Track, err))
 	}
 	if !in.DryRun {
 		extra := ""
@@ -409,6 +409,12 @@ release is named after the highest uploaded versionCode.
 Pass --retain-version-code N, repeatable, to keep a versionCode already
 uploaded serving in the new release next to the uploaded ones. gplay does
 not check it: an unknown or inactive code fails with Google's own error.
+
+An artifact whose versionCode Google Play already holds is refused with the
+diagnostic code VERSION_CODE_ALREADY_USED (exit 60, not retryable). It is
+also what re-running an upload that did publish gets: check the track with
+gplay releases list, or rebuild with the versionCode that
+gplay releases version-code next prints.
 
 AAB vs APK is auto-detected by file extension (.aab / .apk), per artifact;
 pass --format apk|bundle to override when the extension is ambiguous. With

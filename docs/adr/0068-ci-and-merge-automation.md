@@ -54,6 +54,14 @@ too (the story is in docs/CI_CD.md). The script puts that rule back.
   been merged as is: CI is the gate for those. A major bump, a PR announcing
   no version, or a red check stays open for the maintainer, and the job
   summary says which and why.
+- **Every reported check must have succeeded or been skipped, required or
+  not.** `merge-pr.sh` reads the required checks only, and `site.yml` is
+  path-filtered, so it cannot be required: a bump that broke the site or the
+  Worker build would land and then fail every deploy on `main`. This script
+  reads all the checks first and names the failing, cancelled or pending ones
+  in the job summary; checks it cannot read refuse the merge. Human merges keep
+  the required-only gate. The job runs on a schedule, so its own check run sits
+  on `main`, never on the PR it is judging.
 - **The version moves are read from the start of a line.** Dependabot
   announces each move on a line of its own (`Bumps [x](...) from A to B.` for
   one update, ``Updates `x` from A to B`` per package of a group); the release

@@ -18,6 +18,10 @@ amended (2026-11-26): re-decoded listing items and tracks follow them too
 amended (2026-12-05): a 403 from a disabled API is `API_DISABLED`, still
 exit 11 (#991)
 
+amended (2026-12-22): an upload refused for an already used versionCode is
+exit 60, not 11 ([ADR-0073](./0073-used-version-code-is-a-state-conflict.md),
+#1036)
+
 ## Context
 
 Every upstream failure reaches the user as an exit code and, under
@@ -40,7 +44,9 @@ the comment purge (the `scripts/lint/comments.py` ratchet) gathers them here.
   `apks.upload` those statuses mean a malformed artifact (or, for an APK, an
   app that requires an AAB), a client-side problem, not the generic 30. Auth
   (403), conflict (409), 5xx and transport failures still win over this hint:
-  a 403 on an upload is an auth problem.
+  a 403 on an upload is an auth problem, unless its message says the
+  versionCode is already used
+  ([ADR-0073](./0073-used-version-code-is-a-state-conflict.md)).
 - **An operator hint never moves an exit code.** The wrappers that attach
   the canonical hints to a 403 or 404 on the package axis carry no exit code
   of their own; the wrapped `*api.Error` stays authoritative through the

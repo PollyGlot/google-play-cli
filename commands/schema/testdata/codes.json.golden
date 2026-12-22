@@ -127,6 +127,12 @@
       "meaning": "The pinned Edit expired; clear its pin with `gplay edits discard`, then begin a new Edit and replay the mutation"
     },
     {
+      "code": "VERSION_CODE_ALREADY_USED",
+      "exitCode": 60,
+      "retryable": false,
+      "meaning": "The uploaded artifact's versionCode is already used on Google Play; build with a higher one (`gplay releases version-code next` prints the next free value)"
+    },
+    {
       "code": "RATE_LIMIT_EXCEEDED",
       "exitCode": 60,
       "retryable": true,
