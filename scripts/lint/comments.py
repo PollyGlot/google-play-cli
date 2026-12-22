@@ -47,7 +47,7 @@ DIRECTIVE_WORDS = (
     r"[@#]__(PURE|NO_SIDE_EFFECTS)__",
 )
 DIRECTIVE = re.compile(r"^\s*\{?\s*(#!|(//+|/\*+|#+|--|\*)\s*(" + "|".join(DIRECTIVE_WORDS) + "))", re.I)
-LICENSE = re.compile(r"copyright|license|spdx|\(BSD-\d(-Clause)?\)", re.I)
+LICENSE = re.compile(r"(?i:copyright|spdx|licensed under|\(BSD-\d(-Clause)?\))|\b(?:MIT|Apache|GPL|LGPL|AGPL|BSD|MPL|ISC)\b.{0,40}(?i:licen[cs]e)")
 COUNTED = ("comment", "doc", "docstring")
 AAA_WORD = r"(arrange|act|assert|given|when|then)"
 AAA = re.compile(rf"^\s*(//+|#|--)\s*{AAA_WORD}(\s*(&|and|/|,|\+|-)\s*{AAA_WORD})*\s*[:.]?\s*$", re.I)

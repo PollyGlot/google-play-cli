@@ -66,6 +66,22 @@ of each commit there to cut the next release: `feat` bumps the minor version,
 `CHANGELOG.md` entries. Other types (`docs`, `chore`, `test`, ...) release
 nothing, so the type you pick decides whether users get a new version.
 
+To pick the type, take the first question answered yes:
+
+| Question | Type | Next version |
+|---|---|---|
+| Would a correct script that works today on a frozen command break? | `feat!:` or `fix!:` | major |
+| Does it add a command, a flag or a capability? | `feat:` | minor |
+| Does it correct a result that is wrong, unsafe or contrary to the docs? | `fix:` | patch |
+| Is the shipped binary identical? | `docs:`, `ci:`, `chore:`, `test:`, `refactor:` | none |
+
+An exit code brought back to its documented meaning is a `fix`. An
+`[experimental]` command may change without a major. The contract gate in CI
+sees a removed or renamed frozen flag or command, not a changed behaviour: the
+first question is for the author and the reviewer. The reasons, the 3.0 rules
+and the manual overrides are in
+[ADR-0010](docs/adr/0010-versioning-public-contract-and-ga.md#amendment-2026-12-22-how-a-change-picks-its-version).
+
 Prefixes we use:
 
 | Prefix | When |

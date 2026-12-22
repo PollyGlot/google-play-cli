@@ -1,5 +1,5 @@
 {
-  "revision": "20261210",
+  "revision": "20261216",
   "services": {
     "androidpublisher": {
       "rootUrl": "https://androidpublisher.googleapis.com/",
@@ -6602,6 +6602,10 @@
           "$ref": "Date",
           "description": "The date when the app was first released."
         },
+        "firstReleaseDateInTheUnitedStates": {
+          "$ref": "Date",
+          "description": "The date when the app was first released in the United States. Empty if the release date in the United States is unavailable."
+        },
         "hasInAppAds": {
           "type": "boolean",
           "description": "Whether the app has ads."
@@ -8373,11 +8377,11 @@
       "properties": {
         "buildBrand": {
           "type": "string",
-          "description": "Value of Build.BRAND."
+          "description": "Output only. Value of Build.BRAND."
         },
         "buildDevice": {
           "type": "string",
-          "description": "Value of Build.DEVICE."
+          "description": "Output only. Value of Build.DEVICE."
         }
       }
     },
@@ -8386,15 +8390,15 @@
       "properties": {
         "deviceId": {
           "$ref": "GooglePlayDeveloperReportingV1beta1DeviceId",
-          "description": "Identifier of the device."
+          "description": "Output only. Identifier of the device."
         },
         "deviceUri": {
           "type": "string",
-          "description": "Link to the device in Play Device Catalog."
+          "description": "Output only. Link to the device in Play Device Catalog."
         },
         "marketingName": {
           "type": "string",
-          "description": "Display name of the device."
+          "description": "Output only. Display name of the device."
         }
       }
     },
@@ -10137,7 +10141,7 @@
       }
     },
     "ListReleaseSummariesResponse": {
-      "description": "Response listing all releases for a given track that are either ready to be sent for review, in review, approved, not approved or available.",
+      "description": "Response listing all releases for a given track that are either ready to be sent for review, queued for review, in review, approved, not approved or available.",
       "properties": {
         "releases": {
           "$ref": "ReleaseSummary",
@@ -12188,7 +12192,8 @@
             "RELEASE_LIFECYCLE_STATE_IN_REVIEW",
             "RELEASE_LIFECYCLE_STATE_APPROVED_NOT_PUBLISHED",
             "RELEASE_LIFECYCLE_STATE_NOT_APPROVED",
-            "RELEASE_LIFECYCLE_STATE_PUBLISHED"
+            "RELEASE_LIFECYCLE_STATE_PUBLISHED",
+            "RELEASE_LIFECYCLE_STATE_QUEUED"
           ],
           "description": "The lifecycle state of a release."
         },
