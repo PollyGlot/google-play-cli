@@ -7,6 +7,7 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
+	"slices"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -36,6 +37,8 @@ var offerManagedFields = []reconcile.Field{
 	{Name: "offerTags"},
 	{Name: "targeting"},
 	{Name: "otherRegionsConfig"},
+	{Name: "startTime", Normalize: reconcile.Instant},
+	{Name: "endTime", Normalize: reconcile.Instant},
 }
 
 type Input struct {
@@ -300,6 +303,10 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 		return nil, err
 	}
 
+	if err := warnDroppedOfferDates(rc, plan.OfferPatches, localKeyed); err != nil {
+		return nil, err
+	}
+
 	var requires []string
 	if plan.HasDeletes() {
 		requires = []string{"confirm"}
@@ -407,6 +414,21 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 	return Payload{Package: pkg, Dir: dir, Plan: plan}, nil
 }
 
+func warnDroppedOfferDates(rc *kernel.RunContext, patches []reconcile.Change, local map[reconcile.Key]json.RawMessage) error {
+	for _, c := range patches {
+		var declared map[string]json.RawMessage
+		if err := json.Unmarshal(local[reconcile.Key{ProductID: c.ProductID, ParentID: c.ParentID, OfferID: c.OfferID}], &declared); err != nil {
+			return fmt.Errorf("decode declared offer %s: %w", c.Key(), err)
+		}
+		for _, date := range []string{"startTime", "endTime"} {
+			if _, ok := declared[date]; !ok && slices.Contains(c.Fields, date) {
+				rc.Warnf("offer %s: the live %s is missing from the catalog file, so this plan removes it; add the date to the file to keep it", c.Key(), date)
+			}
+		}
+	}
+	return nil
+}
+
 type deleteRefusedError struct {
 	pkg, kind, target string
 	documented, hint  string
@@ -463,6 +485,9 @@ plan's or offer's "state" field is reconciled through the dedicated
 activate/deactivate endpoints (declare ACTIVE or INACTIVE; omit the field to
 leave state unmanaged): state changes are listed prominently in the plan
 because they move buyer availability, but are not gated: they are reversible.
+An offer's startTime and endTime are config like its phases: a date missing
+from the file is removed from the live offer, with a warning on stderr
+(--dry-run shows it too).
 Use "subscriptions prices convert" to derive regional prices in bulk. Editing
 prices in files affects new purchases only: migrating existing subscribers is
 a separate, gated command.
