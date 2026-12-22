@@ -17,51 +17,27 @@ runtime in your image, output meant for humans, and generic exit codes that
 turn retry logic into guesswork. `gplay` replaces it with one static binary,
 nothing to install alongside it, and exit codes you can branch on.
 
-Two properties do the heavy lifting for a non-human caller. `--output json`
-returns the Google Play Developer API response verbatim: an agent that knows
-Google's API already knows gplay's output, field for field, including the
-zero values a typed re-marshal would drop. And every command declares its
-contract: unmarked means frozen under the Public contract, `[experimental]`
-means free to evolve. `--help` tells you which, per command.
-
-**Two ways to drive it:** the raw CLI (flags, scripts, CI) or
+You can drive it two ways: the raw CLI (flags, scripts, CI), or
 [agent skills](#agent-skills) that run it from natural-language prompts.
-
-> **Stability.** The Public contract is in force: for every command
-> *not* marked `[experimental]`, names, flags, semantics and exit codes will not
-> change without a major bump. Newer or less-exercised commands ship
-> `[experimental]` and stay free to evolve.
-> <!-- BEGIN GENERATED experimental-commands (make docs-update) -->
-> Experimental today: `apps audit`, `appstore`, `customapps`, `device-tiers`,
-> `games`, `iap`, `orders`, `recovery`, `releases artifacts`,
-> `releases expansion-files`, `releases gate`, `releases generated`,
-> `releases lifecycle`, `releases sharing`, `releases system-apks`,
-> `releases version-code`, `reports`, `reviews history`, `schema`, `signing`,
-> `subscriptions`, `vitals health`, `vitals releases`. Every other command is
-> frozen, across `apps`, `auth`, `compliance`, `edits`, `exit-codes`, `init`,
-> `install-skills`, `metadata`, `releases`, `reviews`, `team`, `testers`,
-> `tracks`, `version`, `vitals`.
-> <!-- END GENERATED experimental-commands -->
->
-> **`--help` is the source of truth**: the label is on the command itself.
-> See [Stability and the Public contract](https://gplay.sh/docs/concepts/stability/),
-> [Migrating to 1.0](https://gplay.sh/docs/guides/migrate-to-1-0/),
-> [Migrating to 2.0](https://gplay.sh/docs/migration/2.0/), and
-> the [parking issues](https://github.com/PollyGlot/google-play-cli/issues?q=is%3Aissue+label%3Atype%3Aparking) for what's out of scope.
 
 ## Why
 
-- **Standalone Go binary.** No Ruby, no Node, no Python: one file in your CI
+- **One static Go binary.** No Ruby, no Node, no Python: one file in your CI
   image.
-- **Built for CI and agents.** TTY-aware output (`table` by default, `json`
-  in pipes), explicit flags, semantic exit codes for retry decisions.
-- **API-faithful.** `--output json` returns the raw Google Play Developer
-  API response shape, with no custom envelope to learn. The Google docs *are*
-  the schema docs.
+- **JSON is the API response.** `--output json` returns the Google Play
+  Developer API response verbatim, with no envelope to learn and no zero value
+  dropped. The Google docs *are* the schema docs. Output is a table on a
+  terminal and JSON in pipes and CI.
+- **Exit codes you can branch on.** Each class of failure has its own code, and
+  a JSON error says whether a retry is safe. See
+  [Built for agents](#built-for-agents).
 - **Safe by default on production.** Uploading or promoting to the
-  `production` track creates a `draft` release unless you explicitly
-  `--complete` or `--staged <fraction>`.
+  `production` track creates a `draft` release unless you pass `--complete` or
+  `--staged <fraction>`, and both need `--confirm`.
   See [ADR-0002](docs/adr/0002-safe-production-defaults.md).
+- **A stable contract.** A command not marked `[experimental]` in its `--help`
+  keeps its name, flags, semantics, and exit codes until the next major
+  version. See [Stability](#stability).
 
 ## Install
 
@@ -94,9 +70,12 @@ no sha256 tool. Set `GPLAY_INSTALL_NO_VERIFY=1` to bypass (prints
 a warning, greppable in CI). To add cosign and provenance checks on top, see
 [Verify a release](#verify-a-release).
 
-**Homebrew formula users: switch to the cask once.** The tap now ships gplay
-as a cask (macOS and Linux) instead of a formula, and `brew upgrade` does not
-move a formula install over by itself. If `brew list --formula gplay` finds it:
+<details>
+<summary>Installed gplay as a Homebrew formula before 2.0? Switch to the cask once.</summary>
+
+The tap now ships gplay as a cask (macOS and Linux) instead of a formula, and
+`brew upgrade` does not move a formula install over by itself. If
+`brew list --formula gplay` finds it:
 
 ```bash
 brew uninstall --formula gplay
@@ -106,17 +85,148 @@ brew install --cask PollyGlot/tap/gplay
 Uninstall the formula first: installed side by side, the cask skips linking
 `gplay` and the old formula binary stays first on your `PATH`.
 
+</details>
+
+## Quick start
+
+Enable the Google Play Android Developer API once in your Google Cloud project
+(**APIs & Services > Library**). Until then, every call fails with exit `11`
+and a message that names the disabled API. Then invite the service account in
+the Play Console, as the
+[service account guide](https://gplay.sh/docs/getting-started/service-account/)
+shows.
+
+```bash
+# Register the service account JSON. The key goes to the OS keystore.
+gplay auth login --service-account ./service_account.json
+
+# Check that the service account can reach your app.
+gplay auth doctor --package com.example.myapp
+
+# Pin the package to this repo, so later commands can omit --package.
+gplay init --package com.example.myapp
+```
+
+Commit `.gplay/config.json`, which `init` writes: CI reads the package from it.
+In CI, skip `auth login`. Put the JSON, or the path to its file, in
+`GPLAY_SERVICE_ACCOUNT`:
+
+```yaml
+- uses: PollyGlot/setup-gplay@v1
+- run: gplay releases upload app.aab --track internal
+  env:
+    GPLAY_SERVICE_ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+```
+
+The [CI/CD guide](https://gplay.sh/docs/guides/ci-cd/) has ready-to-paste
+jobs. For the full command reference, run `gplay --help` or
+`gplay <command> --help`.
+
+## Replacing Fastlane
+
+[Migrating from fastlane supply](https://gplay.sh/docs/migration/fastlane-supply/)
+maps every `supply` option to its gplay command and flag. The common jobs look
+like this, in a repo where `gplay init` pinned the package:
+
+```bash
+# Upload an AAB to the internal track, with localized release notes.
+gplay releases upload app.aab --track internal --release-notes-dir ./whatsnew
+
+# Promote it to production at 10%, widen the rollout, then finish it.
+gplay releases promote --from internal --to production --staged 0.10 --confirm
+gplay releases rollout --track production --staged 0.50 --confirm
+gplay releases complete --track production --confirm
+
+# Once: start a metadata tree, like supply's folder, from the live listing.
+gplay metadata pull
+
+# After each edit of the tree: review the delta, then publish it.
+gplay metadata apply --dry-run
+gplay metadata apply --confirm
+```
+
+## What it covers
+
+- **Releases:** `releases upload`, `promote`, `rollout`, `halt`, `resume`, and
+  `complete`, on standard and closed tracks.
+  See [Release flow](https://gplay.sh/docs/guides/release-flow/).
+- **Checks before upload:** `releases upload` checks the target API level and
+  the 16 KB page alignment of native libraries. `--strict-preflight` turns a
+  miss into a failure, and `--mapping` uploads the R8 mapping so Play vitals
+  can symbolicate crash stacks.
+- **Rollout gated by vitals** (`[experimental]`): `releases gate` advances,
+  holds, or halts a staged rollout from its crash and ANR rates.
+  See [Vitals-gated rollout](https://gplay.sh/docs/guides/vitals-gated-rollout/).
+- **Store listing:** `metadata pull`, `validate`, `apply`, and `images` keep
+  titles, descriptions, and images as a tree of files.
+  See [Metadata sync](https://gplay.sh/docs/guides/metadata-sync/).
+- **Reviews:** `reviews list` and `reviews reply` cover the last 7 days, which
+  is all the API returns. `reviews history` (`[experimental]`) reads older
+  reviews from the Play Console reports.
+  See [Reviews](https://gplay.sh/docs/guides/reviews/).
+- **Testers, team, and Data safety:** `testers`, `team`, and `compliance`.
+  See [Closed tracks & testers](https://gplay.sh/docs/guides/testers/),
+  [Team management](https://gplay.sh/docs/guides/team/), and
+  [Data Safety declarations](https://gplay.sh/docs/guides/data-safety/).
+- **Vitals:** crash and ANR rates, error reports, and anomalies, read-only.
+
+## Built for agents
+
+An agent needs to know what failed and whether to try again. The exit code
+tells it without parsing prose:
+
+| Exit | Meaning | Retry? |
+|---|---|---|
+| `0` | Success | |
+| `2` | CLI misuse: unknown flag, bad value | no |
+| `3` | A safety flag such as `--confirm` is missing | re-run with the named flag |
+| `4` | Refused by `GPLAY_READONLY` | no |
+| `10`, `11` | Authentication failure, or a 403 on the app or the API | no |
+| `40`, `50` | Google 5xx, or a network failure | yes |
+| `60` | State conflict: open Edit, rate limit, ambiguous target | sometimes |
+
+`gplay exit-codes` prints every code, and
+[Exit codes](https://gplay.sh/docs/concepts/exit-codes/) explains each one.
+Under `--output json`, a failure also carries a stable `code` and a
+`retryable` bit:
+
+```bash
+GPLAY_READONLY=1 gplay releases rollout --track beta --staged 0.10 --output json   # refused (exit 4)
+```
+
+```json
+{
+  "error": {
+    "code": "POLICY_READONLY",
+    "exitCode": 4,
+    "retryable": false,
+    "message": "refused by GPLAY_READONLY: this command mutates Google Play state and is blocked by the read-only environment policy. ..."
+  }
+}
+```
+
+Four guardrails keep an agent from doing damage:
+
+- `GPLAY_READONLY=1` refuses every command that changes Play state.
+- `--dry-run` validates the inputs and previews the change. On `promote` and
+  `rollout`, `--plan` (`[experimental]`) reads the live track and shows the
+  release it targets and the state it ends in.
+- A command that reaches real users on `production` needs `--confirm`.
+- `gplay schema` (`[experimental]`) describes the API surface offline.
+
+[gplay for AI agents](https://gplay.sh/docs/agents/agent-guide/) covers the
+rest.
+
 ## Agent skills
 
-`gplay` is shaped for a non-human caller: explicit flags, no interactive
-prompts, machine-readable output. A skill turns a natural-language prompt into
-the matching invocation, safe defaults included:
+A skill turns a natural-language prompt into the matching invocation, safe
+defaults included:
 
 > *"Promote the latest internal build of com.example.myapp to beta."*
 > → the `gplay-release-flow` skill runs `gplay releases promote --from
 > internal --to beta` for you.
 
-Install the current skills, updated after every gplay release:
+Install the current skills:
 
 ```bash
 npx skills add PollyGlot/google-play-cli-skills
@@ -139,94 +249,35 @@ release, so this pack can lag one release behind `npx skills add`.
 
 Skills live in a companion repo,
 [**PollyGlot/google-play-cli-skills**](https://github.com/PollyGlot/google-play-cli-skills).
-Each is a folder with a `SKILL.md` documenting its intent, the commands it
-runs, and the limits it enforces.
 [ADR-0021](docs/adr/0021-companion-skills-repo.md) fixes the roster: one skill
 per shipped namespace, plus a `gplay-cli-usage` foundation.
+[Agent skills](https://gplay.sh/docs/agents/skills/) lists each one and what it
+drives.
 
-| Skill | Drives |
-|---|---|
-| `gplay-cli-usage` | Cross-cutting conventions (foundation) |
-| `gplay-setup` | Auth onboarding |
-| `gplay-apps` | Apps registry + details |
-| `gplay-release-flow` | upload / promote / rollout |
-| `gplay-tracks` | Tracks + testers |
-| `gplay-reviews` | reviews list / reply |
-| `gplay-metadata-sync` | Listings + images |
-| `gplay-compliance` | Data Safety |
-| `gplay-team` | users / grants / permissions |
-| `gplay-vitals` | Crash / ANR rates, error reports, anomalies (read-only) |
-| `gplay-monetization` | Subscriptions and one-time products as declarative files |
-| `gplay-orders` | Order lookup and refunds |
-| `gplay-recovery` | App recovery actions for a bad release |
-| `gplay-reports` | Monthly bulk reports: installs, ratings, crashes, earnings (read-only) |
-| `gplay-games` | Play Games Services achievements and leaderboards |
-| `gplay-device-tiers` | Device tier configs for tiered delivery |
-| `gplay-customapps` | Managed Google Play private apps |
-| `gplay-appstore` | Alternative app store catalog and update feed |
-| `gplay-signing` | Play App Signing with a self-hosted Cloud KMS key (enroll, rotate) |
+## Stability
 
-## Quick start
+The Public contract is in force. For every command *not* marked
+`[experimental]`, names, flags, semantics, and exit codes will not change
+without a major version bump. Newer or less-exercised commands ship
+`[experimental]` and stay free to evolve. `--help` is the source of truth: the
+label is on the command itself.
 
-```bash
-# Once per Cloud project, enable the Google Play Android Developer API
-# (APIs & Services -> Library). Until then every call fails with a 403:
-# "Google Play Android Developer API has not been used in project NNN
-# before or it is disabled."
-#
-# Point gplay at a Google Cloud service account JSON.
-gplay auth login --service-account ./service_account.json
+<!-- BEGIN GENERATED experimental-commands (make docs-update) -->
+Experimental today: `apps audit`, `appstore`, `customapps`, `device-tiers`,
+`games`, `iap`, `orders`, `recovery`, `releases artifacts`,
+`releases expansion-files`, `releases gate`, `releases generated`,
+`releases lifecycle`, `releases sharing`, `releases system-apks`,
+`releases version-code`, `reports`, `reviews history`, `schema`, `signing`,
+`subscriptions`, `vitals health`, `vitals releases`. Every other command is
+frozen, across `apps`, `auth`, `compliance`, `edits`, `exit-codes`, `init`,
+`install-skills`, `metadata`, `releases`, `reviews`, `team`, `testers`,
+`tracks`, `version`, `vitals`.
+<!-- END GENERATED experimental-commands -->
 
-# List configured accounts and see which one is active.
-gplay auth list
-gplay auth status
-
-# Verify the SA actually has access to your app.
-gplay auth doctor --package com.example.myapp
-
-# Bootstrap a project-local config (cascading: project → user → defaults).
-gplay init --package com.example.myapp
-```
-
-Full command reference: `gplay --help` (or `gplay <subcommand> --help`).
-
-## Replacing Fastlane
-
-The commands the skills above drive. All shipped, all in the frozen contract:
-
-```bash
-# Upload an AAB to the internal track, with localized release notes.
-gplay releases upload app.aab \
-  --package com.example.myapp \
-  --track internal \
-  --release-notes-dir ./whatsnew
-
-# Promote the latest internal build to beta.
-gplay releases promote --package com.example.myapp --from internal --to beta
-
-# Stage a production rollout, then advance it.
-gplay releases rollout --package com.example.myapp --track production --staged 0.10 --confirm
-
-# Read the most recent reviews (API exposes the last 7 days only) and reply.
-gplay reviews list --package com.example.myapp --stars 1-2
-gplay reviews reply --review-id REVIEW_ID --reply "Thanks for the feedback!"
-```
-
-## How it's set up
-
-Every decision lands in a document before it lands in code, so contributors
-and agents start from the same page.
-
-- [**CLAUDE.md**](CLAUDE.md): project context and agent working
-  instructions (read order, conventions, build/test, PR gate).
-- [**GLOSSARY.md**](GLOSSARY.md): glossary of canonical terms (Edit,
-  Account, Project, ...). Use them verbatim.
-- [**docs/DESIGN.md**](docs/DESIGN.md): CLI conventions across commands
-  (auth precedence, exit codes, output format, verbosity, edit lifecycle).
-- [**docs/CI_CD.md**](docs/CI_CD.md): how to wire `gplay` into a CI
-  pipeline (credentials, exit codes, release verification); ready-to-paste jobs
-  are in the [CI/CD guide](https://gplay.sh/docs/guides/ci-cd/).
-- [**docs/adr/**](docs/adr/): Architecture Decision Records.
+See [Stability and the Public contract](https://gplay.sh/docs/concepts/stability/),
+[Migrating to 1.0](https://gplay.sh/docs/guides/migrate-to-1-0/),
+[Migrating to 2.0](https://gplay.sh/docs/migration/2.0/), and
+the [parking issues](https://github.com/PollyGlot/google-play-cli/issues?q=is%3Aissue+label%3Atype%3Aparking) for what's out of scope.
 
 ## Verify a release
 
@@ -272,6 +323,19 @@ workflow), the maintainer takes freelance work: [get in touch](https://pavlotrin
 
 See [CONTRIBUTING.md](CONTRIBUTING.md). TL;DR: open an issue first for
 anything bigger than a typo, branch from `main`, open a PR.
+
+Every decision lands in a document before it lands in code, so contributors
+and agents start from the same page:
+
+- [**AGENTS.md**](AGENTS.md): working instructions for coding agents
+  (conventions, build and test, the PR gate).
+- [**GLOSSARY.md**](GLOSSARY.md): canonical terms (Edit, Account, Project,
+  ...). Use them verbatim.
+- [**docs/DESIGN.md**](docs/DESIGN.md): CLI conventions across commands
+  (auth precedence, exit codes, output format, verbosity, edit lifecycle).
+- [**docs/CI_CD.md**](docs/CI_CD.md): how to wire `gplay` into a CI pipeline
+  (credentials, exit codes, release verification).
+- [**docs/adr/**](docs/adr/): Architecture Decision Records.
 
 ## License
 
