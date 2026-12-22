@@ -9,11 +9,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/apps/detailscmd"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/play/edits"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/commands/apps/detailscmd"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/edits"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 type setAPI struct {

@@ -3,8 +3,8 @@ package doctor_test
 import (
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/auth/doctor"
-	"github.com/PollyGlot/google-play-cli/internal/transport"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/doctor"
+	"github.com/PollyGlot/google-play-cli/v2/internal/transport"
 )
 
 func TestChecks_everyCheckHasARun(t *testing.T) {

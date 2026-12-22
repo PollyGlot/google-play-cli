@@ -3,8 +3,8 @@ package listcmd_test
 import (
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/apps/listcmd"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/v2/commands/apps/listcmd"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
 )
 
 func TestRenderJSON_golden(t *testing.T) {

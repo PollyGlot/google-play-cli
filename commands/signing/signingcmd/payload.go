@@ -7,8 +7,8 @@ import (
 
 	"encoding/json"
 
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/play/appsigning"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/appsigning"
 )
 
 type CertRow struct {

@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/auth/doctor"
-	"github.com/PollyGlot/google-play-cli/internal/auth/token"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/doctor"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/token"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 func TestCheckReportingScope_happyPath_observesReportingScope(t *testing.T) {

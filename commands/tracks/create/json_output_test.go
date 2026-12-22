@@ -3,9 +3,9 @@ package create_test
 import (
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/tracks/create"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
-	"github.com/PollyGlot/google-play-cli/internal/play/tracks"
+	"github.com/PollyGlot/google-play-cli/v2/commands/tracks/create"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/tracks"
 )
 
 func TestRenderJSON_dryRun_golden(t *testing.T) {

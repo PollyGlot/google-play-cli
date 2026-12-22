@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/releases/orchestrator"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/releases/orchestrator"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 const hostedAPK = `{"packageName":"com.example.app","externallyHostedUrl":"https://cdn.example.com/app-310.apk","versionCode":310,"fileSize":"1048576"}`

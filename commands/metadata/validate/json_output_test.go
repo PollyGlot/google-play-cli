@@ -3,8 +3,8 @@ package validatecmd_test
 import (
 	"testing"
 
-	validatecmd "github.com/PollyGlot/google-play-cli/commands/metadata/validate"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
+	validatecmd "github.com/PollyGlot/google-play-cli/v2/commands/metadata/validate"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
 )
 
 func TestRenderJSON_ok_golden(t *testing.T) {

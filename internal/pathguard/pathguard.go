@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/PollyGlot/google-play-cli/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
 )
 
 const EnvAllowExternalSymlinks = "GPLAY_ALLOW_EXTERNAL_SYMLINKS"

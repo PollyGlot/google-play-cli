@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	schemacmd "github.com/PollyGlot/google-play-cli/commands/schema"
-	"github.com/PollyGlot/google-play-cli/internal/apiregistry"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
+	schemacmd "github.com/PollyGlot/google-play-cli/v2/commands/schema"
+	"github.com/PollyGlot/google-play-cli/v2/internal/apiregistry"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
 )
 
 func registryMethods(command string) []string {

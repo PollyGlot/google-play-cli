@@ -3,8 +3,8 @@ package imagediff_test
 import (
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/metadata/imagediff"
-	"github.com/PollyGlot/google-play-cli/internal/play/images"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/imagediff"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/images"
 )
 
 func deleteShas(changes []imagediff.SlotChange) []string {

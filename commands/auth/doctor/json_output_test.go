@@ -3,9 +3,9 @@ package doctor_test
 import (
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/auth/doctor"
-	authdoctor "github.com/PollyGlot/google-play-cli/internal/auth/doctor"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/v2/commands/auth/doctor"
+	authdoctor "github.com/PollyGlot/google-play-cli/v2/internal/auth/doctor"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
 )
 
 func TestRenderJSON_allPassed_golden(t *testing.T) {

@@ -4,7 +4,7 @@ import (
 	"encoding/binary"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/artifacttest"
+	"github.com/PollyGlot/google-play-cli/v2/internal/artifacttest"
 )
 
 func TestManifest_readsTheValuesAapt2Accepts(t *testing.T) {

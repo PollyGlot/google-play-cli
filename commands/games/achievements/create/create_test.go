@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	createcmd "github.com/PollyGlot/google-play-cli/commands/games/achievements/create"
-	"github.com/PollyGlot/google-play-cli/commands/games/gamescmd"
-	"github.com/PollyGlot/google-play-cli/commands/games/gamescmd/gamescmdtest"
+	createcmd "github.com/PollyGlot/google-play-cli/v2/commands/games/achievements/create"
+	"github.com/PollyGlot/google-play-cli/v2/commands/games/gamescmd"
+	"github.com/PollyGlot/google-play-cli/v2/commands/games/gamescmd/gamescmdtest"
 )
 
 func TestRun_dryRun_previewsBodyAndDoesNotCall(t *testing.T) {

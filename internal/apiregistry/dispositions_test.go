@@ -3,7 +3,7 @@ package apiregistry_test
 import (
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/apiregistry"
+	"github.com/PollyGlot/google-play-cli/v2/internal/apiregistry"
 )
 
 func TestDispositionsAreWellFormed(t *testing.T) {

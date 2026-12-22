@@ -8,12 +8,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/PollyGlot/google-play-cli/commands/vitals/errorscmd"
-	"github.com/PollyGlot/google-play-cli/commands/vitals/query"
-	"github.com/PollyGlot/google-play-cli/commands/vitals/vitalscmd"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/play/vitals"
-	"github.com/PollyGlot/google-play-cli/internal/schemaindex"
+	"github.com/PollyGlot/google-play-cli/v2/commands/vitals/errorscmd"
+	"github.com/PollyGlot/google-play-cli/v2/commands/vitals/query"
+	"github.com/PollyGlot/google-play-cli/v2/commands/vitals/vitalscmd"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/vitals"
+	"github.com/PollyGlot/google-play-cli/v2/internal/schemaindex"
 )
 
 var valueClause = regexp.MustCompile(`([A-Z][A-Z0-9_]+)(?: \(([^)]*)\))?`)

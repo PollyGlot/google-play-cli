@@ -5,9 +5,9 @@ import (
 	"io"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/subscriptions/apply"
-	"github.com/PollyGlot/google-play-cli/internal/monetization/reconcile"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/commands/subscriptions/apply"
+	"github.com/PollyGlot/google-play-cli/v2/internal/monetization/reconcile"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 func renderPlan() reconcile.Plan {

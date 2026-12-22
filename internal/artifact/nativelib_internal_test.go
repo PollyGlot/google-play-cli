@@ -7,7 +7,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/artifacttest"
+	"github.com/PollyGlot/google-play-cli/v2/internal/artifacttest"
 )
 
 type readRecorder struct {

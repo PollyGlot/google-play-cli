@@ -5,9 +5,9 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/PollyGlot/google-play-cli/commands/vitals/healthcmd"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/commands/vitals/healthcmd"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
 )
 
 type Ladder []float64

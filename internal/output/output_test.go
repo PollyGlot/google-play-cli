@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
 )
 
 func TestResolve_AutoNonTTY_ReturnsJSON(t *testing.T) {

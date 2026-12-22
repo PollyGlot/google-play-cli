@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/releases/upload"
-	"github.com/PollyGlot/google-play-cli/internal/artifact"
-	"github.com/PollyGlot/google-play-cli/internal/artifacttest"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/commands/releases/upload"
+	"github.com/PollyGlot/google-play-cli/v2/internal/artifact"
+	"github.com/PollyGlot/google-play-cli/v2/internal/artifacttest"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
 )
 
 func TestRun_preflight_refusesAPKPassedToABundleUpload(t *testing.T) {

@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
 )
 
 func mustRoot(t *testing.T, dir string) string {

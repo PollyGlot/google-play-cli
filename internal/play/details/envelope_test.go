@@ -5,8 +5,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/play/api"
-	"github.com/PollyGlot/google-play-cli/internal/play/details"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/api"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/details"
 )
 
 func TestGet_nonJSONBody_failsAtItsFetchNotAtTheEnvelope(t *testing.T) {

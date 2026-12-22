@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/releases/upload"
-	"github.com/PollyGlot/google-play-cli/internal/artifacttest"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/commands/releases/upload"
+	"github.com/PollyGlot/google-play-cli/v2/internal/artifacttest"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 func writeTree(t *testing.T, files map[string]string) string {

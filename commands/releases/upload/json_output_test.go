@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/releases/upload"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
-	"github.com/PollyGlot/google-play-cli/internal/releases/orchestrator"
+	"github.com/PollyGlot/google-play-cli/v2/commands/releases/upload"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/v2/internal/releases/orchestrator"
 )
 
 const trackUpdateBody = `{

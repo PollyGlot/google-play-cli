@@ -9,11 +9,11 @@ import (
 
 	"golang.org/x/oauth2"
 
-	viewcmd "github.com/PollyGlot/google-play-cli/commands/releases/expansion-files/view"
-	"github.com/PollyGlot/google-play-cli/internal/auth/serviceaccount"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	viewcmd "github.com/PollyGlot/google-play-cli/v2/commands/releases/expansion-files/view"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/serviceaccount"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 func newEFFake() *testkit.Fake {

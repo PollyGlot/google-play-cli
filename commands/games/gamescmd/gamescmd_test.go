@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/games/gamescmd"
-	"github.com/PollyGlot/google-play-cli/internal/play/games"
+	"github.com/PollyGlot/google-play-cli/v2/commands/games/gamescmd"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/games"
 )
 
 func exitCode(t *testing.T, err error) int {

@@ -14,11 +14,11 @@ import (
 
 	"golang.org/x/oauth2"
 
-	voidedcmd "github.com/PollyGlot/google-play-cli/commands/orders/voided"
-	"github.com/PollyGlot/google-play-cli/internal/auth/serviceaccount"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	voidedcmd "github.com/PollyGlot/google-play-cli/v2/commands/orders/voided"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/serviceaccount"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 const page1 = `{

@@ -3,8 +3,8 @@ package diff_test
 import (
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/metadata/diff"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/listing"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/diff"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/listing"
 )
 
 func loc(code string, kv map[listing.Field]string) listing.Tree {

@@ -9,13 +9,13 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/diff"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/listing"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/validate"
-	"github.com/PollyGlot/google-play-cli/internal/play/details"
-	"github.com/PollyGlot/google-play-cli/internal/play/edits"
-	"github.com/PollyGlot/google-play-cli/internal/play/listings"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/diff"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/listing"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/validate"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/details"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/edits"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/listings"
 )
 
 type Opts struct {

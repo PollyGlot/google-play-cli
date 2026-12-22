@@ -11,14 +11,14 @@ import (
 
 	"golang.org/x/oauth2"
 
-	"github.com/PollyGlot/google-play-cli/commands/metadata/apply"
-	"github.com/PollyGlot/google-play-cli/internal/auth/serviceaccount"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/listing"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/tree"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/commands/metadata/apply"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/serviceaccount"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/listing"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/tree"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 type applyRT struct {

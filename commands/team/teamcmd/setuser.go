@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/PollyGlot/google-play-cli/internal/play/api"
-	playteam "github.com/PollyGlot/google-play-cli/internal/play/team"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/api"
+	playteam "github.com/PollyGlot/google-play-cli/v2/internal/play/team"
 )
 
 func SetUserPermissions(ctx context.Context, hc *http.Client, developerID, email string, enums []string) (json.RawMessage, error) {

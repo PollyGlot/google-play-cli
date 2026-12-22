@@ -12,12 +12,12 @@ import (
 	"testing"
 	"time"
 
-	imagespull "github.com/PollyGlot/google-play-cli/commands/metadata/images/pull"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/fanout"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/imagetree"
-	"github.com/PollyGlot/google-play-cli/internal/play/images"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	imagespull "github.com/PollyGlot/google-play-cli/v2/commands/metadata/images/pull"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/fanout"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/imagetree"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/images"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 const shots = 8

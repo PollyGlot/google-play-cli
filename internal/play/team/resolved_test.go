@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 
-	"github.com/PollyGlot/google-play-cli/internal/play/team"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/team"
 )
 
 const devRoot = "https://androidpublisher.googleapis.com/androidpublisher/v3/developers/1234567890"

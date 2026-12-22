@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	validatecmd "github.com/PollyGlot/google-play-cli/commands/metadata/validate"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/listing"
+	validatecmd "github.com/PollyGlot/google-play-cli/v2/commands/metadata/validate"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/listing"
 )
 
 func validateLocale(t *testing.T, code string, allow ...string) (string, error) {

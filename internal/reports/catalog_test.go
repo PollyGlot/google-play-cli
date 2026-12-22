@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/play/gcs"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/gcs"
 )
 
 func listing(names ...string) []gcs.Object {

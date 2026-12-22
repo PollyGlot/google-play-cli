@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/PollyGlot/google-play-cli/internal/artifact"
-	"github.com/PollyGlot/google-play-cli/internal/artifacttest"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/artifact"
+	"github.com/PollyGlot/google-play-cli/v2/internal/artifacttest"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
 )
 
 var afterDeadline = time.Date(2026, 12, 5, 12, 0, 0, 0, time.UTC)

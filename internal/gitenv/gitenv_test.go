@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/gitenv"
+	"github.com/PollyGlot/google-play-cli/v2/internal/gitenv"
 )
 
 func TestSafe_dropsRedirectionAndGplayVariables(t *testing.T) {

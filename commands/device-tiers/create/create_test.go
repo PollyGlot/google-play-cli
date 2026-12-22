@@ -16,11 +16,11 @@ import (
 
 	"golang.org/x/oauth2"
 
-	createcmd "github.com/PollyGlot/google-play-cli/commands/device-tiers/create"
-	"github.com/PollyGlot/google-play-cli/internal/auth/serviceaccount"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	createcmd "github.com/PollyGlot/google-play-cli/v2/commands/device-tiers/create"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/serviceaccount"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 const createdBody = `{"deviceTierConfigId":"42","deviceGroups":[{"name":"high"}],"deviceTierSet":{"deviceTiers":[{"level":0}]}}`

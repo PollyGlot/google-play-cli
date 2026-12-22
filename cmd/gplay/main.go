@@ -11,15 +11,15 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/PollyGlot/google-play-cli/commands/apps/initcmd"
-	helpexitcodes "github.com/PollyGlot/google-play-cli/commands/help/exitcodes"
-	"github.com/PollyGlot/google-play-cli/commands/installskills"
-	schemacmd "github.com/PollyGlot/google-play-cli/commands/schema"
-	"github.com/PollyGlot/google-play-cli/internal/auth/keystore"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/pathguard"
-	"github.com/PollyGlot/google-play-cli/internal/redact"
+	"github.com/PollyGlot/google-play-cli/v2/commands/apps/initcmd"
+	helpexitcodes "github.com/PollyGlot/google-play-cli/v2/commands/help/exitcodes"
+	"github.com/PollyGlot/google-play-cli/v2/commands/installskills"
+	schemacmd "github.com/PollyGlot/google-play-cli/v2/commands/schema"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/keystore"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/pathguard"
+	"github.com/PollyGlot/google-play-cli/v2/internal/redact"
 )
 
 var (

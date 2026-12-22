@@ -15,10 +15,10 @@ import (
 
 	"golang.org/x/oauth2"
 
-	"github.com/PollyGlot/google-play-cli/commands/auth/doctor"
-	authdoctor "github.com/PollyGlot/google-play-cli/internal/auth/doctor"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/commands/auth/doctor"
+	authdoctor "github.com/PollyGlot/google-play-cli/v2/internal/auth/doctor"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 type step func(*http.Request) (*http.Response, error)

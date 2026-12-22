@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/games/gamescmd"
-	"github.com/PollyGlot/google-play-cli/commands/games/gamescmd/gamescmdtest"
-	createcmd "github.com/PollyGlot/google-play-cli/commands/games/leaderboards/create"
+	"github.com/PollyGlot/google-play-cli/v2/commands/games/gamescmd"
+	"github.com/PollyGlot/google-play-cli/v2/commands/games/gamescmd/gamescmdtest"
+	createcmd "github.com/PollyGlot/google-play-cli/v2/commands/games/leaderboards/create"
 )
 
 func TestRun_happyPath_postsBuiltBodyWithScoreMinZero(t *testing.T) {

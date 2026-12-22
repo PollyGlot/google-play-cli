@@ -11,15 +11,15 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/PollyGlot/google-play-cli/internal/artifact"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/play/apks"
-	"github.com/PollyGlot/google-play-cli/internal/play/bundles"
-	"github.com/PollyGlot/google-play-cli/internal/play/details"
-	"github.com/PollyGlot/google-play-cli/internal/play/edits"
-	"github.com/PollyGlot/google-play-cli/internal/play/mappings"
-	"github.com/PollyGlot/google-play-cli/internal/play/tracks"
-	"github.com/PollyGlot/google-play-cli/internal/releases/notes"
+	"github.com/PollyGlot/google-play-cli/v2/internal/artifact"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/apks"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/bundles"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/details"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/edits"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/mappings"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/tracks"
+	"github.com/PollyGlot/google-play-cli/v2/internal/releases/notes"
 )
 
 func confirmRequired(status string) error {

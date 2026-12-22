@@ -11,12 +11,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/PollyGlot/google-play-cli/commands/team/teamcmd"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/play/api"
-	playteam "github.com/PollyGlot/google-play-cli/internal/play/team"
-	"github.com/PollyGlot/google-play-cli/internal/team/vocab"
+	"github.com/PollyGlot/google-play-cli/v2/commands/team/teamcmd"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/api"
+	playteam "github.com/PollyGlot/google-play-cli/v2/internal/play/team"
+	"github.com/PollyGlot/google-play-cli/v2/internal/team/vocab"
 )
 
 type Input struct {

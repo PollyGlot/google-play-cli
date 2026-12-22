@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/metadata/listing"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/listing"
 )
 
 func TestReadRefusesEscapingFieldSymlink(t *testing.T) {

@@ -7,10 +7,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/PollyGlot/google-play-cli/internal/play/details"
-	"github.com/PollyGlot/google-play-cli/internal/play/edits"
-	"github.com/PollyGlot/google-play-cli/internal/play/tracks"
-	"github.com/PollyGlot/google-play-cli/internal/releases/notes"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/details"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/edits"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/tracks"
+	"github.com/PollyGlot/google-play-cli/v2/internal/releases/notes"
 )
 
 type AmbiguousReleaseError struct {

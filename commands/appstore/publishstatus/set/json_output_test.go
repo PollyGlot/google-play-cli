@@ -3,8 +3,8 @@ package set_test
 import (
 	"testing"
 
-	publishstatus "github.com/PollyGlot/google-play-cli/commands/appstore/publishstatus/set"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
+	publishstatus "github.com/PollyGlot/google-play-cli/v2/commands/appstore/publishstatus/set"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
 )
 
 func TestRenderJSON_dryRun_golden(t *testing.T) {

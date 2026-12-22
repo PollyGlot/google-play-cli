@@ -12,16 +12,16 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/PollyGlot/google-play-cli/commands/iap/iapcmd"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/monetization/catalog"
-	"github.com/PollyGlot/google-play-cli/internal/monetization/planview"
-	"github.com/PollyGlot/google-play-cli/internal/monetization/reconcile"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/play/api"
-	"github.com/PollyGlot/google-play-cli/internal/play/iap"
-	"github.com/PollyGlot/google-play-cli/internal/play/latency"
+	"github.com/PollyGlot/google-play-cli/v2/commands/iap/iapcmd"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/monetization/catalog"
+	"github.com/PollyGlot/google-play-cli/v2/internal/monetization/planview"
+	"github.com/PollyGlot/google-play-cli/v2/internal/monetization/reconcile"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/api"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/iap"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/latency"
 )
 
 var managedFields = []reconcile.Field{

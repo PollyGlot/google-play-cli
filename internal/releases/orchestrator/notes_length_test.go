@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/releases/orchestrator"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/releases/orchestrator"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 func TestUpload_invalidNoteContent_failsBeforeAnyHTTP(t *testing.T) {

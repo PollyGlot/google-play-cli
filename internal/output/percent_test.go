@@ -3,7 +3,7 @@ package output_test
 import (
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
 )
 
 func TestPercent(t *testing.T) {

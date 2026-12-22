@@ -6,9 +6,9 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/play/bundles"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/bundles"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 func TestUpload_directoryPath_returnsLocalIOError_exit20_noHTTP(t *testing.T) {

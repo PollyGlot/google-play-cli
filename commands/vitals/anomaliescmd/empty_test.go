@@ -3,7 +3,7 @@ package anomaliescmd
 import (
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
 )
 
 func TestRun_empty2xxBody_isAnEmptyResult(t *testing.T) {

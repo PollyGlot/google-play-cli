@@ -3,7 +3,7 @@ package teamcmd
 import (
 	"strings"
 
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
 )
 
 func EmitWarnings(rc *kernel.RunContext, warnings []string) {

@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"os"
 
-	"github.com/PollyGlot/google-play-cli/internal/play/edits"
-	"github.com/PollyGlot/google-play-cli/internal/play/mappings"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/edits"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/mappings"
 )
 
 type MappingFileError struct {

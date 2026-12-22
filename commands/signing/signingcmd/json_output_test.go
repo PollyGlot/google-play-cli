@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/signing/signingcmd"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/v2/commands/signing/signingcmd"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
 )
 
 func TestRenderJSON_dryRun_golden(t *testing.T) {

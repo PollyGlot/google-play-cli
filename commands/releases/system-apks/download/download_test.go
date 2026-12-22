@@ -15,11 +15,11 @@ import (
 
 	"golang.org/x/oauth2"
 
-	downloadcmd "github.com/PollyGlot/google-play-cli/commands/releases/system-apks/download"
-	"github.com/PollyGlot/google-play-cli/internal/auth/serviceaccount"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	downloadcmd "github.com/PollyGlot/google-play-cli/v2/commands/releases/system-apks/download"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/serviceaccount"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 const apkBytes = "PK\x03\x04system-apk-payload"

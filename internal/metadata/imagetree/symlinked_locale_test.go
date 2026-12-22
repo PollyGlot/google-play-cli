@@ -8,9 +8,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/metadata/imagetree"
-	"github.com/PollyGlot/google-play-cli/internal/pathguard"
-	"github.com/PollyGlot/google-play-cli/internal/play/images"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/imagetree"
+	"github.com/PollyGlot/google-play-cli/v2/internal/pathguard"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/images"
 )
 
 func localeWithImages(t *testing.T, localeDir string) {

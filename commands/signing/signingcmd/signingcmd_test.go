@@ -11,10 +11,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/signing/signingcmd"
-	"github.com/PollyGlot/google-play-cli/internal/play/api"
-	"github.com/PollyGlot/google-play-cli/internal/play/appsigning"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/commands/signing/signingcmd"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/api"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/appsigning"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 func TestEnroll_nonSuccessBecomesApiError(t *testing.T) {

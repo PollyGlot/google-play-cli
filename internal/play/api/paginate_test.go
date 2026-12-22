@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/play/api"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/api"
 )
 
 func pages(n int, tokens *[]string) func(string, int) ([]string, string, error) {

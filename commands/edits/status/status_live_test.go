@@ -10,13 +10,13 @@ import (
 
 	"golang.org/x/oauth2"
 
-	statuscmd "github.com/PollyGlot/google-play-cli/commands/edits/status"
-	"github.com/PollyGlot/google-play-cli/internal/auth/serviceaccount"
-	"github.com/PollyGlot/google-play-cli/internal/config"
-	"github.com/PollyGlot/google-play-cli/internal/editpin"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	statuscmd "github.com/PollyGlot/google-play-cli/v2/commands/edits/status"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/serviceaccount"
+	"github.com/PollyGlot/google-play-cli/v2/internal/config"
+	"github.com/PollyGlot/google-play-cli/v2/internal/editpin"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 func newLiveFake(getStatus int) *testkit.Fake {

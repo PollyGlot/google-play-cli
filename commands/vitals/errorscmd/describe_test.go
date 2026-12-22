@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/vitals/vitalscmd"
+	"github.com/PollyGlot/google-play-cli/v2/commands/vitals/vitalscmd"
 )
 
 func TestRunCounts_describe_getsErrorCountSet(t *testing.T) {

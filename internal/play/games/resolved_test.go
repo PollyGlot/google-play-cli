@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/play/games"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/games"
 )
 
 const gamesRoot = "https://gamesconfiguration.googleapis.com/games/v1configuration"

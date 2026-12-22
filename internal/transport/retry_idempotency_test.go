@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 const imagesUploadURL = "https://androidpublisher.googleapis.com/upload/androidpublisher/v3/applications/com.example.app/edits/abc/listings/en-US/phoneScreenshots?uploadType=media"

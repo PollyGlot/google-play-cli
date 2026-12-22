@@ -3,8 +3,8 @@ package schema
 import (
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
-	"github.com/PollyGlot/google-play-cli/internal/schemaindex"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/v2/internal/schemaindex"
 )
 
 func fixtureIndex() schemaindex.Index {

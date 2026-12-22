@@ -4,8 +4,8 @@ import (
 	"os"
 	"strings"
 
-	"github.com/PollyGlot/google-play-cli/internal/config"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/config"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
 )
 
 const EnvDeveloperID = "GPLAY_DEVELOPER_ID"

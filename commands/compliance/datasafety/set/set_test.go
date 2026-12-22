@@ -9,11 +9,11 @@ import (
 	"strings"
 	"testing"
 
-	setcmd "github.com/PollyGlot/google-play-cli/commands/compliance/datasafety/set"
-	"github.com/PollyGlot/google-play-cli/internal/compliance/datasafety"
-	"github.com/PollyGlot/google-play-cli/internal/config"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
+	setcmd "github.com/PollyGlot/google-play-cli/v2/commands/compliance/datasafety/set"
+	"github.com/PollyGlot/google-play-cli/v2/internal/compliance/datasafety"
+	"github.com/PollyGlot/google-play-cli/v2/internal/config"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
 )
 
 func newOfflineRC(t *testing.T) (*kernel.RunContext, *bytes.Buffer) {

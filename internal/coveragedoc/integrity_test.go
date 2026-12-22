@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/apiregistry"
-	"github.com/PollyGlot/google-play-cli/internal/coveragedoc"
+	"github.com/PollyGlot/google-play-cli/v2/internal/apiregistry"
+	"github.com/PollyGlot/google-play-cli/v2/internal/coveragedoc"
 )
 
 var (

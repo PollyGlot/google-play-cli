@@ -8,8 +8,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/play/bundles"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/bundles"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 func initiateQuery(t *testing.T, o bundles.Options) url.Values {

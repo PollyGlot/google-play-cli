@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	addcmd "github.com/PollyGlot/google-play-cli/commands/team/users/add"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/teamtest"
+	addcmd "github.com/PollyGlot/google-play-cli/v2/commands/team/users/add"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/teamtest"
 )
 
 func exitCodeOf(t *testing.T, err error) int {

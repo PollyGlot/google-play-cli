@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	viewcmd "github.com/PollyGlot/google-play-cli/commands/games/achievements/view"
-	"github.com/PollyGlot/google-play-cli/commands/games/gamescmd/gamescmdtest"
+	viewcmd "github.com/PollyGlot/google-play-cli/v2/commands/games/achievements/view"
+	"github.com/PollyGlot/google-play-cli/v2/commands/games/gamescmd/gamescmdtest"
 )
 
 const viewBody = `{"id":"a7","achievementType":"INCREMENTAL","draft":{"name":{"translations":[{"locale":"en-US","value":"Climber"}]},"pointValue":25}}`

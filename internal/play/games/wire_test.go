@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/play/games"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/games"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 func TestWire(t *testing.T) {

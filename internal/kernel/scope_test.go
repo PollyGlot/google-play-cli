@@ -5,8 +5,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/PollyGlot/google-play-cli/internal/auth/token"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/token"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
 )
 
 func TestWithScope_roundTrips(t *testing.T) {

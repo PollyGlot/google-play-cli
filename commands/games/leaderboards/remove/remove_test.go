@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/games/gamescmd/gamescmdtest"
-	removecmd "github.com/PollyGlot/google-play-cli/commands/games/leaderboards/remove"
+	"github.com/PollyGlot/google-play-cli/v2/commands/games/gamescmd/gamescmdtest"
+	removecmd "github.com/PollyGlot/google-play-cli/v2/commands/games/leaderboards/remove"
 )
 
 func noCall(t *testing.T) gamescmdtest.RTFunc {

@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 
-	"github.com/PollyGlot/google-play-cli/internal/play/api"
-	"github.com/PollyGlot/google-play-cli/internal/play/recovery"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/api"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/recovery"
 )
 
 func resp(status int, body string) *http.Response {

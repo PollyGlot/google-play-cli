@@ -3,7 +3,7 @@ package orchestrator
 import (
 	"strconv"
 
-	"github.com/PollyGlot/google-play-cli/internal/play/tracks"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/tracks"
 )
 
 type pickOutcome int

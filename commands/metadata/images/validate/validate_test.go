@@ -9,12 +9,12 @@ import (
 	"strings"
 	"testing"
 
-	imagesvalidate "github.com/PollyGlot/google-play-cli/commands/metadata/images/validate"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/imagetree"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/play/images"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	imagesvalidate "github.com/PollyGlot/google-play-cli/v2/commands/metadata/images/validate"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/imagetree"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/images"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 func newRC(t *testing.T) *kernel.RunContext {

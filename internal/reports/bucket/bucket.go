@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/play/api"
-	"github.com/PollyGlot/google-play-cli/internal/team/addressing"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/api"
+	"github.com/PollyGlot/google-play-cli/v2/internal/team/addressing"
 )
 
 type Permission string

@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
-	"github.com/PollyGlot/google-play-cli/internal/transport"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/transport"
 )
 
 func hangOrAnswer(hang bool) http.RoundTripper {

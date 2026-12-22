@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/releases/notes"
+	"github.com/PollyGlot/google-play-cli/v2/internal/releases/notes"
 )
 
 func TestValidBCP47(t *testing.T) {

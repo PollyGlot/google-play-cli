@@ -6,10 +6,10 @@ import (
 	"strings"
 	"testing"
 
-	schemacmd "github.com/PollyGlot/google-play-cli/commands/schema"
-	"github.com/PollyGlot/google-play-cli/internal/config"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
+	schemacmd "github.com/PollyGlot/google-play-cli/v2/commands/schema"
+	"github.com/PollyGlot/google-play-cli/v2/internal/config"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
 )
 
 func renderMarkdown(t *testing.T, r output.Renderable) string {

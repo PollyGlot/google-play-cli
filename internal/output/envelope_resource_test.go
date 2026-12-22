@@ -9,15 +9,15 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
-	"github.com/PollyGlot/google-play-cli/internal/play/api"
-	"github.com/PollyGlot/google-play-cli/internal/play/appsigning"
-	"github.com/PollyGlot/google-play-cli/internal/play/customapps"
-	"github.com/PollyGlot/google-play-cli/internal/play/games"
-	"github.com/PollyGlot/google-play-cli/internal/play/gcs"
-	"github.com/PollyGlot/google-play-cli/internal/play/team"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/api"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/appsigning"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/customapps"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/games"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/gcs"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/team"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 const denied = `{"error":{"code":403,"message":"The caller does not have permission","status":"PERMISSION_DENIED"}}`

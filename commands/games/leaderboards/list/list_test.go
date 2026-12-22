@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/games/gamescmd/gamescmdtest"
-	listcmd "github.com/PollyGlot/google-play-cli/commands/games/leaderboards/list"
+	"github.com/PollyGlot/google-play-cli/v2/commands/games/gamescmd/gamescmdtest"
+	listcmd "github.com/PollyGlot/google-play-cli/v2/commands/games/leaderboards/list"
 )
 
 const listBody = `{"items":[{"id":"l1","scoreOrder":"LARGER_IS_BETTER","draft":{"name":{"translations":[{"locale":"en-US","value":"High Scores"}]}}}]}`

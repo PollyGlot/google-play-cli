@@ -3,8 +3,8 @@ package refund_test
 import (
 	"testing"
 
-	refundcmd "github.com/PollyGlot/google-play-cli/commands/orders/refund"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
+	refundcmd "github.com/PollyGlot/google-play-cli/v2/commands/orders/refund"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
 )
 
 func TestRun_refund_retryNeverReplaysTheRefund(t *testing.T) {

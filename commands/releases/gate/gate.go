@@ -13,15 +13,15 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/PollyGlot/google-play-cli/commands/edits/commitflags"
-	"github.com/PollyGlot/google-play-cli/commands/releases/rollout"
-	"github.com/PollyGlot/google-play-cli/commands/vitals/healthcmd"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/play/edits"
-	"github.com/PollyGlot/google-play-cli/internal/play/tracks"
-	"github.com/PollyGlot/google-play-cli/internal/releases/orchestrator"
+	"github.com/PollyGlot/google-play-cli/v2/commands/edits/commitflags"
+	"github.com/PollyGlot/google-play-cli/v2/commands/releases/rollout"
+	"github.com/PollyGlot/google-play-cli/v2/commands/vitals/healthcmd"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/edits"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/tracks"
+	"github.com/PollyGlot/google-play-cli/v2/internal/releases/orchestrator"
 )
 
 type Input struct {

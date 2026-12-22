@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	uploadcmd "github.com/PollyGlot/google-play-cli/commands/releases/sharing/upload"
-	"github.com/PollyGlot/google-play-cli/internal/artifacttest"
+	uploadcmd "github.com/PollyGlot/google-play-cli/v2/commands/releases/sharing/upload"
+	"github.com/PollyGlot/google-play-cli/v2/internal/artifacttest"
 )
 
 func TestRun_preflight_refusesAContainerThatIsNotTheResolvedFormat(t *testing.T) {

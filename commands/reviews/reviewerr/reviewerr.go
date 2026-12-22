@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"net/http"
 
-	"github.com/PollyGlot/google-play-cli/internal/apihint"
-	"github.com/PollyGlot/google-play-cli/internal/play/api"
+	"github.com/PollyGlot/google-play-cli/v2/internal/apihint"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/api"
 )
 
 type forbiddenError struct {

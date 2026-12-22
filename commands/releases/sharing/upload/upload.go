@@ -10,11 +10,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	preflight "github.com/PollyGlot/google-play-cli/internal/artifact"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/play/sharing"
+	preflight "github.com/PollyGlot/google-play-cli/v2/internal/artifact"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/sharing"
 )
 
 type Input struct {

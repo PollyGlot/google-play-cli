@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	begincmd "github.com/PollyGlot/google-play-cli/commands/edits/begin"
-	"github.com/PollyGlot/google-play-cli/internal/config"
-	"github.com/PollyGlot/google-play-cli/internal/editpin"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	begincmd "github.com/PollyGlot/google-play-cli/v2/commands/edits/begin"
+	"github.com/PollyGlot/google-play-cli/v2/internal/config"
+	"github.com/PollyGlot/google-play-cli/v2/internal/editpin"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 func TestRun_pinWriteAndDiscardBothFail_reportsTheOrphanedEdit(t *testing.T) {

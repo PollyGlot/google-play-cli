@@ -11,11 +11,11 @@ import (
 
 	"golang.org/x/oauth2"
 
-	imageslist "github.com/PollyGlot/google-play-cli/commands/metadata/images/list"
-	"github.com/PollyGlot/google-play-cli/internal/auth/serviceaccount"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	imageslist "github.com/PollyGlot/google-play-cli/v2/commands/metadata/images/list"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/serviceaccount"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 type imagesRT struct {

@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/apps/registry"
-	"github.com/PollyGlot/google-play-cli/internal/config"
+	"github.com/PollyGlot/google-play-cli/v2/internal/apps/registry"
+	"github.com/PollyGlot/google-play-cli/v2/internal/config"
 )
 
 func TestAdd_Has_findsAddedPackage(t *testing.T) {

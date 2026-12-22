@@ -3,8 +3,8 @@ package validatecmd_test
 import (
 	"testing"
 
-	validatecmd "github.com/PollyGlot/google-play-cli/commands/compliance/datasafety/validate"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
+	validatecmd "github.com/PollyGlot/google-play-cli/v2/commands/compliance/datasafety/validate"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
 )
 
 const headerHint = "header differs from gplay's bundled reference template: this is a hint, not an error (Google's Data Safety CSV template evolves, and only the live POST validates the declaration). Double-check that --file points at a Data Safety export."

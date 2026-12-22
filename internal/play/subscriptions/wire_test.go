@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/play/subscriptions"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/subscriptions"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 func TestWire(t *testing.T) {

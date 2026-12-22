@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	imagesapply "github.com/PollyGlot/google-play-cli/commands/metadata/images/apply"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/imagetree"
-	"github.com/PollyGlot/google-play-cli/internal/play/images"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	imagesapply "github.com/PollyGlot/google-play-cli/v2/commands/metadata/images/apply"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/imagetree"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/images"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 func TestRun_unlistedLocale_warnsWhenInScope(t *testing.T) {

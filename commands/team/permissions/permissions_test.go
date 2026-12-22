@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	permscmd "github.com/PollyGlot/google-play-cli/commands/team/permissions"
-	"github.com/PollyGlot/google-play-cli/internal/config"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
+	permscmd "github.com/PollyGlot/google-play-cli/v2/commands/team/permissions"
+	"github.com/PollyGlot/google-play-cli/v2/internal/config"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
 )
 
 func newOfflineRC(t *testing.T) *kernel.RunContext {

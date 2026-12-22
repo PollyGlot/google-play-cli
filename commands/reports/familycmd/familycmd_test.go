@@ -6,12 +6,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/auth/token"
-	"github.com/PollyGlot/google-play-cli/internal/config"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/reports"
-	"github.com/PollyGlot/google-play-cli/internal/reports/reportstest"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/token"
+	"github.com/PollyGlot/google-play-cli/v2/internal/config"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/reports"
+	"github.com/PollyGlot/google-play-cli/v2/internal/reports/reportstest"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 const (

@@ -8,8 +8,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/PollyGlot/google-play-cli/internal/pathguard"
-	"github.com/PollyGlot/google-play-cli/internal/walkup"
+	"github.com/PollyGlot/google-play-cli/v2/internal/pathguard"
+	"github.com/PollyGlot/google-play-cli/v2/internal/walkup"
 )
 
 type Account struct {

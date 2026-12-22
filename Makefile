@@ -3,7 +3,6 @@
 
 # Project metadata
 BINARY := gplay
-PKG    := github.com/PollyGlot/google-play-cli
 
 # The golangci-lint version CI pins, read from the workflow so there is one
 # source of truth. `make check` warns when the local binary differs.
@@ -43,8 +42,8 @@ shellcheck:
 required-files:
 	@bash scripts/required-files.sh
 
-docs-examples: ## Run every gplay command published in README.md, docs/ and the site, offline
-	go test ./cmd/gplay -run '^TestPublishedExamples_' -count=1
+docs-examples: ## Run every gplay command published in README.md, docs/ and the site, and check the go install path, offline
+	go test ./cmd/gplay -run '^TestPublished(Examples|Install)_' -count=1
 
 build-check:
 	go build -o /dev/null ./cmd/$(BINARY)

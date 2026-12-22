@@ -8,9 +8,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/PollyGlot/google-play-cli/commands/apps/auditcmd"
-	"github.com/PollyGlot/google-play-cli/internal/fanout"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/commands/apps/auditcmd"
+	"github.com/PollyGlot/google-play-cli/v2/internal/fanout"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 func TestRun_concurrentSweepKeepsPackageOrder(t *testing.T) {

@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/play/vitals"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/vitals"
 )
 
 func TestSearchErrorIssues_truncationSignal(t *testing.T) {

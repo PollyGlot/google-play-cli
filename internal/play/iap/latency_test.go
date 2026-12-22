@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/play/iap"
-	"github.com/PollyGlot/google-play-cli/internal/play/latency"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/iap"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/latency"
 )
 
 type latencyAt func(q url.Values, body any) any

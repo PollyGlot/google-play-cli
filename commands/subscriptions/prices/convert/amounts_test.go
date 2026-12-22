@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	convertcmd "github.com/PollyGlot/google-play-cli/commands/subscriptions/prices/convert"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	convertcmd "github.com/PollyGlot/google-play-cli/v2/commands/subscriptions/prices/convert"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 const amountsBody = `{"convertedRegionPrices":{` +

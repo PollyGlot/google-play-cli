@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/apps/auditcmd"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/commands/apps/auditcmd"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
 )
 
 func TestRun_emptyPackageArgument_exit2_noNetwork(t *testing.T) {

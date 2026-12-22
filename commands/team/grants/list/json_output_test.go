@@ -3,8 +3,8 @@ package list_test
 import (
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/team/grants/list"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/v2/commands/team/grants/list"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
 )
 
 func TestRenderJSON_grants_golden(t *testing.T) {

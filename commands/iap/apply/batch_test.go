@@ -11,9 +11,9 @@ import (
 	"testing"
 	"testing/iotest"
 
-	applycmd "github.com/PollyGlot/google-play-cli/commands/iap/apply"
-	"github.com/PollyGlot/google-play-cli/internal/play/api"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	applycmd "github.com/PollyGlot/google-play-cli/v2/commands/iap/apply"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/api"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 const overLimit = 101

@@ -8,11 +8,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/locale"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/tree"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/validate"
-	"github.com/PollyGlot/google-play-cli/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/locale"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/tree"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/validate"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
 )
 
 const DefaultDir = "./metadata"

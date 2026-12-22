@@ -4,9 +4,9 @@ import (
 	"encoding/json"
 	"testing"
 
-	imageslist "github.com/PollyGlot/google-play-cli/commands/metadata/images/list"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
-	"github.com/PollyGlot/google-play-cli/internal/play/images"
+	imageslist "github.com/PollyGlot/google-play-cli/v2/commands/metadata/images/list"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/images"
 )
 
 const rawIcon = `[{"id":"img-icon-1","url":"https://play-lh.googleusercontent.com/icon?w=512&h=512","sha1":"da39a3ee5e6b4b0d3255bfef95601890afd80709","sha256":"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}]`

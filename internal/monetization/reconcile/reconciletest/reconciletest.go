@@ -6,9 +6,9 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/monetization/reconcile"
-	"github.com/PollyGlot/google-play-cli/internal/play/api"
-	"github.com/PollyGlot/google-play-cli/internal/schemaindex"
+	"github.com/PollyGlot/google-play-cli/v2/internal/monetization/reconcile"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/api"
+	"github.com/PollyGlot/google-play-cli/v2/internal/schemaindex"
 )
 
 func AssertCovered(t *testing.T, resource string, managed []reconcile.Field, excluded map[string]string) {

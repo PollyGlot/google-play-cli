@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 func send(t *testing.T, hc *http.Client, method, url, contentType string, body io.Reader) (int, string, error) {

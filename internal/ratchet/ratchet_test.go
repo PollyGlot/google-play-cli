@@ -425,7 +425,7 @@ func detectHTTPClient(f *srcFile) []hit {
 	return hits
 }
 
-const outputPkg = "github.com/PollyGlot/google-play-cli/internal/output"
+const outputPkg = "github.com/PollyGlot/google-play-cli/v2/internal/output"
 
 func detectStdoutBypass(f *srcFile) []hit {
 	var hits []hit
@@ -514,7 +514,7 @@ func TestRules_detectTheirPattern(t *testing.T) {
 		want            []string
 	}{
 		{"request-helper", "commands/x/x.go", `package x
-import ("context"; "net/http"; "sync"; "github.com/PollyGlot/google-play-cli/internal/play/api")
+import ("context"; "net/http"; "sync"; "github.com/PollyGlot/google-play-cli/v2/internal/play/api")
 var once sync.Once
 func do(hc *http.Client, req *http.Request) { hc.Do(req) }
 func (c *client) get(req *http.Request) { c.hc.Do(req) }
@@ -548,7 +548,7 @@ func mk() { _ = &http.Client{Timeout: 1}; _ = new(http.Client) }`,
 import "net/http"
 func mk() { _ = &http.Client{} }`, nil},
 		{"stdout-bypass", "commands/x/x.go", `package x
-import ("fmt"; "os"; "github.com/PollyGlot/google-play-cli/internal/output")
+import ("fmt"; "os"; "github.com/PollyGlot/google-play-cli/v2/internal/output")
 func view(rc *kernel.RunContext, name string) { fmt.Fprintf(rc.Stdout, "NAME\t%s\n", name) }
 func line(cmd *cobra.Command) { fmt.Fprintln(cmd.OutOrStdout(), "x") }
 func raw(b []byte) { os.Stdout.Write(b) }

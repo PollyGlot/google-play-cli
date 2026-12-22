@@ -6,7 +6,7 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/PollyGlot/google-play-cli/internal/compliance/datasafety"
+	"github.com/PollyGlot/google-play-cli/v2/internal/compliance/datasafety"
 )
 
 func FuzzDataSafetyValidate(f *testing.F) {

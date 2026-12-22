@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/installskills"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/commands/installskills"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
 )
 
 func fixtureRepo(t *testing.T, files map[string]string) (repoDir, commit string) {

@@ -3,7 +3,7 @@ package registry
 import (
 	"fmt"
 
-	"github.com/PollyGlot/google-play-cli/internal/config"
+	"github.com/PollyGlot/google-play-cli/v2/internal/config"
 )
 
 type unknownAccountError struct{ name string }

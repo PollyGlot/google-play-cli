@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/play/vitals"
-	"github.com/PollyGlot/google-play-cli/internal/schemaindex"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/vitals"
+	"github.com/PollyGlot/google-play-cli/v2/internal/schemaindex"
 )
 
 func TestRequiredDimensions_readFromTheResourceDescription(t *testing.T) {

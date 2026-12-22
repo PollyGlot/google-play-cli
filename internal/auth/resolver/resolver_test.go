@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/auth/keystore"
-	"github.com/PollyGlot/google-play-cli/internal/auth/resolver"
-	"github.com/PollyGlot/google-play-cli/internal/config"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/keystore"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/resolver"
+	"github.com/PollyGlot/google-play-cli/v2/internal/config"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 var fakeSAJSON = testkit.WithPrivateKey(`{

@@ -9,7 +9,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/config"
+	"github.com/PollyGlot/google-play-cli/v2/internal/config"
 )
 
 type ownersFS struct {

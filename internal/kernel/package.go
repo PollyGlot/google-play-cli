@@ -3,7 +3,7 @@ package kernel
 import (
 	"strings"
 
-	"github.com/PollyGlot/google-play-cli/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
 )
 
 const NoPackageMsg = "no package: pass --package <pkg> or run gplay init in your repo"

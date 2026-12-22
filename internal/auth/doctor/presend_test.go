@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/auth/doctor"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/doctor"
 )
 
 func TestCheckPackageAccess_unbuildableInsert_exit1_notNetwork(t *testing.T) {

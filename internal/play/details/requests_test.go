@@ -4,8 +4,8 @@ import (
 	"context"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/play/details"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/details"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 func TestRequests_wire(t *testing.T) {

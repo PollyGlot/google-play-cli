@@ -6,11 +6,11 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/PollyGlot/google-play-cli/internal/config"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/reports"
-	"github.com/PollyGlot/google-play-cli/internal/reports/reportstest"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/config"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/reports"
+	"github.com/PollyGlot/google-play-cli/v2/internal/reports/reportstest"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 const (

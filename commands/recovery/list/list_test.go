@@ -13,11 +13,11 @@ import (
 
 	"golang.org/x/oauth2"
 
-	listcmd "github.com/PollyGlot/google-play-cli/commands/recovery/list"
-	"github.com/PollyGlot/google-play-cli/internal/auth/serviceaccount"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	listcmd "github.com/PollyGlot/google-play-cli/v2/commands/recovery/list"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/serviceaccount"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 func signedSAJSON(t *testing.T) []byte {

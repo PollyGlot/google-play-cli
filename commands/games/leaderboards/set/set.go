@@ -3,10 +3,10 @@ package set
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/PollyGlot/google-play-cli/commands/games/gamescmd"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/play/games"
+	"github.com/PollyGlot/google-play-cli/v2/commands/games/gamescmd"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/games"
 )
 
 type Input struct {

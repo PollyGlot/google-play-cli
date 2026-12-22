@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
-	validatecmd "github.com/PollyGlot/google-play-cli/commands/compliance/datasafety/validate"
-	"github.com/PollyGlot/google-play-cli/internal/compliance/datasafety"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
+	validatecmd "github.com/PollyGlot/google-play-cli/v2/commands/compliance/datasafety/validate"
+	"github.com/PollyGlot/google-play-cli/v2/internal/compliance/datasafety"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
 )
 
 func newRC(t *testing.T) (*kernel.RunContext, *bytes.Buffer) {

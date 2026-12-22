@@ -9,10 +9,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
 	"github.com/spf13/cobra"
 
-	"github.com/PollyGlot/google-play-cli/internal/gitenv"
+	"github.com/PollyGlot/google-play-cli/v2/internal/gitenv"
 )
 
 type RunFunc func(ctx context.Context, name string, args []string, dir string) (string, error)

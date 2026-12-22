@@ -359,7 +359,7 @@ other workflow reports, but never blocks a merge.
 | `site.yml` | PR touching `website/**`, `deploy/**`, `cmd/**`, `commands/**` or the workflow itself | builds the site (reference generated from the fresh binary), runs `astro check` and `website/scripts/check-dist.mjs` (internal links and anchors, links to untracked repo paths, mangled flag dashes), and the `deploy/gplay.sh/worker.js` routing tests on `node:test`. Not required. | none |
 | `release-rehearsal.yml` | PR touching release machinery + manual | non-publishing GoReleaser dry run. Not required. | none |
 | `release-please.yml` | push to `main` | maintains the release PR; once it merges, cuts the tag and GitHub Release and calls `release.yml`. | variable `GPLAY_APP_CLIENT_ID` + `GPLAY_APP_PRIVATE_KEY` (gplay App token), `HOMEBREW_TAP_GITHUB_TOKEN` (passed on) |
-| `release.yml` | called by `release-please.yml` + manual (tag input) | GoReleaser build, cosign signatures, SBOMs, build-provenance attestations, Homebrew tap push, multi-arch container image on GHCR (`packages: write` on that job only). | `HOMEBREW_TAP_GITHUB_TOKEN`, `GITHUB_TOKEN` |
+| `release.yml` | called by `release-please.yml` + manual (tag input) | GoReleaser build, cosign signatures, SBOMs, build-provenance attestations, Homebrew tap push, multi-arch container image on GHCR (`packages: write` on that job only), then `go install` of the new tag (see [go install after a release](#go-install-after-a-release)). | `HOMEBREW_TAP_GITHUB_TOKEN`, `GITHUB_TOKEN` |
 | `deploy-site.yml` | CI passing on a push to `main` (`workflow_run`, on the tested `head_sha`), when that commit touches `website/**`, `deploy/gplay.sh/**` or the workflow itself (the release commit does, through release-please's `extra-files`) + manual | builds the site and deploys the Cloudflare Worker serving gplay.sh and `/install` with `cf build` then `cf deploy --prebuilt` (ADR-0025, ADR-0072). | `CLOUDFLARE_API_TOKEN`, variable `CLOUDFLARE_ACCOUNT_ID` |
 | `discovery-watch.yml` | weekly + manual | refreshes the Discovery snapshots on a rolling PR, auto-merges a revision-only bump, hands a schema or surface change to the triage routine (PRD #501). | variable `GPLAY_APP_CLIENT_ID`, `GPLAY_APP_PRIVATE_KEY`, `DISCOVERY_TRIAGE_WEBHOOK_URL`, `DISCOVERY_TRIAGE_API_TOKEN` (routine runtime) or `T3_DISCOVERY_TRIAGE_WEBHOOK_URL`, `T3_DISCOVERY_TRIAGE_WEBHOOK_SECRET` (t3code runtime), variables `DISCOVERY_TRIAGE_ENABLED`, `AGENT_RUNTIME` |
 | `discovery-verdict.yml` | label on the rolling Discovery PR | acts on the routine's verdict label: merges on `discovery:verdict-merge`, only reports on `discovery:needs-decision`. | variable `GPLAY_APP_CLIENT_ID`, `GPLAY_APP_PRIVATE_KEY` |
@@ -430,8 +430,13 @@ line the reader cannot parse fails too.
 - Only fenced blocks are read: a command quoted in a sentence or in a table is
   not checked.
 
+The same target checks the `go install` command: the major in the module path of
+`go.mod` must be the one of `.release-please-manifest.json`, and the README, the
+installation page and the install tabs must show that path
+([ADR-0075](./adr/0075-module-path-carries-the-major.md)).
+
 A code change runs it in the `test` shards; a docs-only change, which skips
-them, runs it in "Docs sanity".
+them, runs it in "Docs sanity". The release PR is one of those.
 
 ### Path-based job gating
 
@@ -741,6 +746,23 @@ most PRs would block merge if required.
 config still used the deprecated `brews:`; since the move to `homebrew_casks:`
 (#601) the config is clean, so a new deprecation fails the PR that introduces or
 meets it rather than breaking a release when GoReleaser removes the field.
+
+### go install after a release
+
+Once GoReleaser has published, the `go-install` job of `release.yml` runs
+`.github/scripts/verify-go-install.sh <tag>`: `go install` of that tag from the
+public Go proxy, as a user would, then `gplay version`, which must print the
+tag. It builds the module path from the tag alone, so a tag that `go.mod` does
+not match fails.
+
+The proxy can keep answering "not found" for up to 30 minutes after an early
+request for the tag, so a failed install is retried every 3 minutes, 12 times.
+A binary that prints another version fails at once.
+
+No job waits for this one: when it is red, the release is published and
+announced, and only `go install` is broken. If the proxy was slow, re-run the
+job. If the module path is wrong, fix it and release again: the Go proxy never
+forgets a tag, so moving it repairs nothing.
 
 ### CodeQL
 

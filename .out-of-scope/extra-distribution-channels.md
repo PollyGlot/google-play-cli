@@ -11,8 +11,8 @@ release, forever. None adds a capability: each platform already has a
 supported path.
 
 ```bash
-curl -fsSL https://gplay.sh/install | sh                         # macOS, Linux
-go install github.com/PollyGlot/google-play-cli/cmd/gplay@latest # any Go toolchain
+curl -fsSL https://gplay.sh/install | sh                            # macOS, Linux
+go install github.com/PollyGlot/google-play-cli/v2/cmd/gplay@latest # any Go toolchain
 # Windows: the zip on the GitHub Release, or the PowerShell install script
 # CI: the native binary, or the GHCR image
 ```

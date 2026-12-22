@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/orders/refund"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/v2/commands/orders/refund"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
 )
 
 func TestRenderJSON_dryRun_golden(t *testing.T) {

@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/discovery"
+	"github.com/PollyGlot/google-play-cli/v2/internal/discovery"
 )
 
 var docsDir = filepath.Join("..", "..", "docs", "discovery")

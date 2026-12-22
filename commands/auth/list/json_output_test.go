@@ -3,8 +3,8 @@ package list_test
 import (
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/auth/list"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/v2/commands/auth/list"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
 )
 
 func TestRenderJSON_accounts_golden(t *testing.T) {

@@ -3,7 +3,7 @@ package apply_test
 import (
 	"testing"
 
-	applycmd "github.com/PollyGlot/google-play-cli/commands/subscriptions/apply"
+	applycmd "github.com/PollyGlot/google-play-cli/v2/commands/subscriptions/apply"
 )
 
 func TestRun_malformedLiveItemIn2xx_exit30(t *testing.T) {

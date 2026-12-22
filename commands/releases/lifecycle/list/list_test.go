@@ -11,10 +11,10 @@ import (
 
 	"golang.org/x/oauth2"
 
-	"github.com/PollyGlot/google-play-cli/internal/auth/serviceaccount"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/serviceaccount"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 const summaries = `{"releases":[{"releaseName":"1.2.0","releaseLifecycleState":"RELEASE_LIFECYCLE_STATE_IN_REVIEW","track":"production","activeArtifacts":[{"versionCode":120}]},{"releaseName":"1.1.0","releaseLifecycleState":"RELEASE_LIFECYCLE_STATE_PUBLISHED","track":"production","activeArtifacts":[{"versionCode":110},{"versionCode":111}]}],"futureField":{"preserve":true}}`

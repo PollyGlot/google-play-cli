@@ -7,8 +7,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/metadata/listing"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/tree"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/listing"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/tree"
 )
 
 func writeFile(t *testing.T, path, content string) {

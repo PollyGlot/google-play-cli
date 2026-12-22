@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	viewcmd "github.com/PollyGlot/google-play-cli/commands/orders/view"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
+	viewcmd "github.com/PollyGlot/google-play-cli/v2/commands/orders/view"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
 )
 
 func TestRun_humanViews_stripTerminalEscapes(t *testing.T) {

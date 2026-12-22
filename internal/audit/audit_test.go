@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/audit"
-	"github.com/PollyGlot/google-play-cli/internal/play/listings"
-	"github.com/PollyGlot/google-play-cli/internal/play/tracks"
+	"github.com/PollyGlot/google-play-cli/v2/internal/audit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/listings"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/tracks"
 )
 
 func checkIDs(fs []audit.Finding) []string {

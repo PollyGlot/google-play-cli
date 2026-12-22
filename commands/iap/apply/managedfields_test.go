@@ -3,7 +3,7 @@ package apply
 import (
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/monetization/reconcile/reconciletest"
+	"github.com/PollyGlot/google-play-cli/v2/internal/monetization/reconcile/reconciletest"
 )
 
 func TestManagedFields_coverDiscovery(t *testing.T) {

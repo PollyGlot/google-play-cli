@@ -4,11 +4,11 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/metadata/apply"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/diff"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/listing"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/orchestrator"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/v2/commands/metadata/apply"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/diff"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/listing"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/orchestrator"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
 )
 
 func listingOf(locale string, fields map[listing.Field]string) listing.Listing {

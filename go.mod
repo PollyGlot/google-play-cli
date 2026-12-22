@@ -1,4 +1,4 @@
-module github.com/PollyGlot/google-play-cli
+module github.com/PollyGlot/google-play-cli/v2
 
 go 1.26.0
 

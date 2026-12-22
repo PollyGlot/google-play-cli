@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	listcmd "github.com/PollyGlot/google-play-cli/commands/team/users/list"
-	"github.com/PollyGlot/google-play-cli/internal/config"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/teamtest"
+	listcmd "github.com/PollyGlot/google-play-cli/v2/commands/team/users/list"
+	"github.com/PollyGlot/google-play-cli/v2/internal/config"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/teamtest"
 )
 
 func exitCodeOf(t *testing.T, err error) int {

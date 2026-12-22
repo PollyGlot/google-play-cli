@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/play/api"
-	"github.com/PollyGlot/google-play-cli/internal/play/listings"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/api"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/listings"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 func fakeWith(status int, body string) *testkit.Fake {

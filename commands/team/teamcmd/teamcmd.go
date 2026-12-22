@@ -3,9 +3,9 @@ package teamcmd
 import (
 	"strings"
 
-	"github.com/PollyGlot/google-play-cli/internal/config"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/team/addressing"
+	"github.com/PollyGlot/google-play-cli/v2/internal/config"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/team/addressing"
 )
 
 func DeveloperID(rc *kernel.RunContext, flag string) (string, error) {
