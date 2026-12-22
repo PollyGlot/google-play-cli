@@ -177,6 +177,10 @@ func Backoff(attempt int) time.Duration {
 	return equalJitter(exponential(attempt, defaultRetryBaseDelay, defaultRetryMaxDelay))
 }
 
+func RetryAfter(header string) (time.Duration, bool) {
+	return parseRetryAfter(header, defaultRetryMaxDelay)
+}
+
 func Sleep(ctx context.Context, d time.Duration) bool { return ctxSleep(ctx, d) }
 
 func parseRetryAfter(v string, maxDelay time.Duration) (time.Duration, bool) {

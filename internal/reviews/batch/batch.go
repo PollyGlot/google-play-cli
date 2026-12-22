@@ -1,6 +1,7 @@
 package batch
 
 import (
+	"bytes"
 	"encoding/csv"
 	"errors"
 	"fmt"
@@ -19,15 +20,30 @@ type Line struct {
 	Err    error
 }
 
-func Parse(r io.Reader) ([]Line, error) {
-	cr := csv.NewReader(r)
+func newReader(data []byte) *csv.Reader {
+	cr := csv.NewReader(bytes.NewReader(data))
 	cr.Comma = '\t'
 	cr.Comment = '#'
 	cr.FieldsPerRecord = -1
+	return cr
+}
+
+func hasIncompleteQuotedField(rawRecord []byte) bool {
+	_, err := newReader(rawRecord).Read()
+	return errors.Is(err, csv.ErrQuote)
+}
+
+func Parse(r io.Reader) ([]Line, error) {
+	data, err := io.ReadAll(r)
+	if err != nil {
+		return nil, err
+	}
+	cr := newReader(data)
 	cr.LazyQuotes = true
 
 	var lines []Line
 	for {
+		start := cr.InputOffset()
 		rec, err := cr.Read()
 		if errors.Is(err, io.EOF) {
 			break
@@ -41,6 +57,9 @@ func Parse(r io.Reader) ([]Line, error) {
 			return nil, err
 		}
 		num, _ := cr.FieldPos(0)
+		if hasIncompleteQuotedField(data[start:cr.InputOffset()]) {
+			return nil, fmt.Errorf(`line %d: a field opens with a double quote but is not a complete quoted field; wrap a reply that starts with a quote in double quotes and double each quote inside it, as in """Settings"" crash fixed"`, num)
+		}
 		if len(rec) == 1 && strings.TrimSpace(rec[0]) == "" {
 			continue
 		}

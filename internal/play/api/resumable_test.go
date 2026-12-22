@@ -50,6 +50,7 @@ type resumeRT struct {
 type step struct {
 	status  int
 	rng     string
+	after   string
 	body    string
 	hang    bool
 	cutBody bool
@@ -104,6 +105,9 @@ func (r *resumeRT) serve(req *http.Request) (*http.Response, error) {
 		resp := testkit.Response(st.status, st.body)
 		if st.rng != "" {
 			resp.Header.Set("Range", st.rng)
+		}
+		if st.after != "" {
+			resp.Header.Set("Retry-After", st.after)
 		}
 		if st.cutBody {
 			resp.Body = io.NopCloser(io.MultiReader(strings.NewReader(st.body[:len(st.body)/2]), errReader{}))
@@ -328,12 +332,12 @@ func TestResumable_probeTerminal4xx_isImmediate(t *testing.T) {
 	size := api.ResumableChunkSize + 300
 	rt := &resumeRT{t: t, putSteps: []step{
 		{status: 500},
-		{status: 404, body: `{"error":{"message":"session gone"}}`},
+		{status: 400, body: `{"error":{"message":"bad range"}}`},
 	}}
 	_, _, err := run(t, rt, size)
 	var apiErr *api.Error
-	if !errors.As(err, &apiErr) || apiErr.StatusCode != 404 {
-		t.Fatalf("err = %v, want *api.Error with StatusCode 404", err)
+	if !errors.As(err, &apiErr) || apiErr.StatusCode != 400 {
+		t.Fatalf("err = %v, want *api.Error with StatusCode 400", err)
 	}
 	if len(rt.puts) != 2 {
 		t.Fatalf("PUT count = %d, want 2 (no probe retry after 4xx)", len(rt.puts))
