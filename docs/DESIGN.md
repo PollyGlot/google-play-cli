@@ -344,8 +344,8 @@ limit, which Discovery does not carry) fails with exit `20` before any request,
 next to `<locale>.txt` files may never ship (one of them may cover the default
 language), so it is checked once `edits.details.get` has named that language,
 inside the Edit and before any artifact upload.
-Whether Play serves a locale stays Play's call: gplay checks length, not a
-locale registry.
+Whether Play serves a locale stays Play's call: gplay refuses a note on its
+length, never on the locale registry.
 
 **Locale file names are checked before the Edit opens** (#452). In
 `--release-notes-dir` mode the locale is a file name, and a typo (`en_US.txt`,
@@ -359,13 +359,16 @@ refuse, while `en_US`, `en-`, `klingon` and `e` do not. It ignores case (RFC
 although RFC 5646 reserves longer ones, which no Play locale uses and which
 would let `klingon` through. Singleton extension and private-use subtags (RFC
 5646 §2.2.6-7) are refused for the same reason: no Play locale carries one,
-and accepting them would admit arbitrary one-letter subtags. It uses no locale registry, which would reject a
+and accepting them would admit arbitrary one-letter subtags. The refusal uses no locale registry, which would reject a
 locale Google added last week, and no `golang.org/x/text`, whose tables would
 weigh on a single static binary (ADR-0007). An unreadable directory is
 refused at the same point, and `default.txt` is exempt: it is a fallback
 marker, not a locale. A notes file over 1 MiB is refused before it is read:
 exit `2` on a live upload and on `promote`, exit `20` under `--dry-run`, which
 reports every local artifact problem as a client-side error ([ADR-0063](./adr/0063-offline-validation-before-the-api.md)).
+A well-formed tag the registry of `metadata validate` knows to be off Google's
+list, such as `he-IL.txt`, warns on stderr and ships (#1048,
+[ADR-0011](./adr/0011-metadata-apply-sync-model.md)).
 
 **`releases promote` carries the source's notes over verbatim** unless
 `--release-notes` or `--release-notes-dir` is passed. An override that lacks a
