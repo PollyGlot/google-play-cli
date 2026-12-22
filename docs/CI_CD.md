@@ -138,7 +138,9 @@ rules behind it in [DESIGN §9](DESIGN.md#9-exit-codes); the short version:
   the Edit commit failed after it was sent and may be live, so check first
   (`gplay releases list`, or `gplay edits status --live` after `edits commit`)
 - `10`, `11`, `20`, `30`, `60` → won't get better by retrying; surface the
-  error
+  error. Two `60`s are the exception, and their envelope says
+  `retryable: true`: `RATE_LIMIT_EXCEEDED` (after a pause) and
+  `UPLOAD_SESSION_EXPIRED`
 - `2` → CLI usage bug in your workflow
 - `4` → denied by `GPLAY_READONLY`; **not** retryable, and not fixable by a flag
 - `70` → a check command (`apps audit`) ran fine and **found** drift; the report
