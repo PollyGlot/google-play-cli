@@ -94,7 +94,7 @@ const faq = [
   },
   {
     q: 'Can AI agents drive gplay?',
-    a: 'Yes, by design. JSON output mirrors the Google Play API schemas, refusals are machine-resolvable (exit 3 names the missing acknowledgment flag), --dry-run previews any write without HTTP, gplay schema answers API-shape questions offline, and this site publishes llms.txt and llms-full.txt. A companion repo ships ready-made agent skills, installed with gplay install-skills from a commit pinned inside the binary.',
+    a: 'Yes, by design. JSON output mirrors the Google Play API schemas, refusals are machine-resolvable (exit 3 names the missing acknowledgment flag), --dry-run previews a write without changing anything on Play, gplay schema answers API-shape questions offline, and this site publishes llms.txt and llms-full.txt. A companion repo ships ready-made agent skills, installed with gplay install-skills from a commit pinned inside the binary.',
   },
   {
     q: 'Is gplay free?',
@@ -449,7 +449,7 @@ const demoSession = [
               Nothing in gplay assumes a human at the keyboard. JSON output mirrors the Google
               Play API schemas verbatim. A refused write names the exact safety flag it needs
               (exit code 3) instead of dead-ending. <code class="font-mono text-fg-body">--dry-run</code>
-              previews any mutation without HTTP, and on team writes it returns a
+              previews a mutation without changing anything on Play, and on team writes it returns a
               <code class="font-mono text-fg-body">requires</code> array announcing the gates ahead.
             </p>
             <p class="leading-relaxed">

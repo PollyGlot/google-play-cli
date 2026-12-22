@@ -15,7 +15,7 @@ It's the one gplay surface keyed by the organisation rather than a package.
 gplay team users list
 gplay team users add dev@example.com --role release-manager
 gplay team users set dev@example.com --permissions reply-reviews
-gplay team users remove dev@example.com
+gplay team users remove dev@example.com --confirm
 ```
 
 `users add` on someone who is already a member fails with exit `60` by
@@ -33,13 +33,14 @@ gplay team users add dev@example.com --role release-manager --if-exists update
 ```sh
 gplay team grants list --package com.example.myapp
 gplay team grants set dev@example.com --package com.example.myapp --role reviewer
-gplay team grants remove dev@example.com --package com.example.myapp
+gplay team grants remove dev@example.com --package com.example.myapp --confirm
 ```
 
 `grants set` is an **upsert**: gplay reads the member's current grants, then
 creates or updates as needed. With `--dry-run --output json` it reports the
 resolved verb (create/update) and the permission diff (current → desired)
-before you commit to anything.
+before you commit to anything. That dry run reads the live grants, so it needs
+a credential.
 
 The permissions you pass replace the member's whole set for that app: one you
 leave out is removed. Their grants on other apps are untouched.

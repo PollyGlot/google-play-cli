@@ -70,10 +70,11 @@ file.
 | --- | --- |
 | `GPLAY_SERVICE_ACCOUNT` | Service-account credential: a file path or inline JSON. The right choice in CI. |
 | `GPLAY_ACCOUNT` | Name of a stored Account to use. |
+| `GPLAY_DEFAULT_OUTPUT` | Your default for `--output`: `table`, `json` or `markdown`. Outranks the detection of `CI` and pipes; the flag outranks it. |
 | `GPLAY_READONLY` | When truthy (`1`/`true`/`yes`/`on`), refuse every command that mutates Google Play state (exit `4`) before any network call. Read commands and `--dry-run` still run. See [gplay for AI agents](/docs/agents/agent-guide/). |
 | `GPLAY_ALLOW_EXTERNAL_SYMLINKS` | When truthy (`1`/`true`/`yes`/`on`), let a file gplay reads from your metadata, images or release-notes tree be a symlink pointing **outside** that tree, and print a `NOTE:` on stderr naming each path that does. Off by default: such a path is refused (exit `2`). See [shared trees in a monorepo](#shared-trees-in-a-monorepo). |
 | `GPLAY_INSTALL_NO_VERIFY` | Read by the install script only: bypass the SHA-256 checksum verification (air-gapped / mirrored installs). Prints a warning. See [installation](/docs/getting-started/installation/). |
-| `CI` | When `true`, output defaults to JSON. See [output formats](/docs/concepts/output-formats/). |
+| `CI` | When set to any value, output defaults to JSON. See [output formats](/docs/concepts/output-formats/). |
 
 ## Shared trees in a monorepo
 
@@ -96,7 +97,7 @@ and prints one `NOTE:` line on stderr per path that actually left the tree, so
 the fact still shows up in your CI log:
 
 ```sh
-GPLAY_ALLOW_EXTERNAL_SYMLINKS=1 gplay metadata apply --package com.example.app
+GPLAY_ALLOW_EXTERNAL_SYMLINKS=1 gplay metadata apply --package com.example.app --confirm
 # on stderr:
 # NOTE: "/repo/metadata/en-US/title.txt" resolves to "/repo/shared/i18n/en-US/title.txt", outside "/repo/metadata"; followed because GPLAY_ALLOW_EXTERNAL_SYMLINKS is set.
 ```

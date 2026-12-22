@@ -89,8 +89,8 @@ re-uploads in order. Accepted extensions: `.png`, `.jpg`, `.jpeg`.
 gplay metadata pull                 # snapshot live listings into ./metadata
 git add metadata && git commit      # review like any other change
 gplay metadata validate             # offline checks (limits, locales, files)
-gplay metadata apply --dry-run      # preview exactly what would change
-gplay metadata apply                # upsert to Google Play
+gplay metadata apply --dry-run      # diff against the live listings
+gplay metadata apply --confirm      # upsert to Google Play
 ```
 
 See the [metadata sync guide](/docs/guides/metadata-sync/) for the complete

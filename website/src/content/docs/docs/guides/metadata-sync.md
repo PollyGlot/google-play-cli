@@ -30,14 +30,14 @@ $EDITOR metadata/en-US/full_description.txt
 # Offline checks: field limits (30/80/4000 chars), locales, file shape.
 gplay metadata validate
 
-# Exactly what would change, with no HTTP call.
+# Exactly what would change: reads the live listings, publishes nothing.
 gplay metadata apply --dry-run
 ```
 
 ## Apply
 
 ```sh
-gplay metadata apply
+gplay metadata apply --confirm
 ```
 
 `apply` is **additive**: it upserts the locales and fields present on disk
@@ -55,14 +55,14 @@ this field"; an *empty file* means "clear this field online".
 gplay metadata images list                    # live slots and hashes
 gplay metadata images validate                # offline: types, extensions
 gplay metadata images apply --dry-run         # diff by content hash
-gplay metadata images apply
+gplay metadata images apply --confirm
 ```
 
 Images reconcile per slot (`icon`, `featureGraphic`, screenshot galleries…)
 by SHA-256: identical content and order → no-op; any difference → the slot
 is cleared and re-uploaded in filename order. Removing online-only images
 from a managed slot is the separate destructive mode
-`images apply --prune`, which requires `--confirm`.
+`images apply --prune`. Both publish at once, hence `--confirm`.
 
 ## In CI
 
@@ -71,7 +71,7 @@ A metadata job fits naturally next to your release job:
 ```yaml
 - run: gplay metadata validate
 - run: gplay metadata apply --dry-run --output json
-- run: gplay metadata apply
+- run: gplay metadata apply --confirm
 ```
 
 ## Related

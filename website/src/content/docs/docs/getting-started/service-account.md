@@ -24,16 +24,19 @@ Treat the JSON key as a secret: it can publish to your store listings.
 Never commit it to a repository.
 :::
 
-## 2. Link it in the Play Console
+## 2. Invite it in the Play Console
 
-1. In the **Play Console**, go to **Setup → API access**.
-2. Link the Google Cloud project that owns the service account.
-3. Grant the service account the permissions your workflow needs:
+1. In the **Play Console**, go to **Users and permissions → Invite new users**.
+2. Enter the service account's email address (`client_email` in the JSON key).
+3. Grant it the permissions your workflow needs, then send the invitation:
    - *"Release apps to production, exclude devices, and use Play App
      Signing"*, required for `releases upload`, `promote`, and the rollout
      verbs.
    - *"Reply to reviews"*, required for `reviews reply`.
    - Whatever else maps to the commands you'll run.
+
+There is no Google Cloud project to link: Google
+[dropped that step](https://developers.google.com/android-publisher/getting_started).
 
 ## 3. Verify with `gplay auth doctor`
 
@@ -42,22 +45,23 @@ gplay auth login --service-account ./service_account.json
 gplay auth doctor --package com.example.myapp
 ```
 
-`auth doctor` runs four checks in order, stopping at the first hard failure:
+`auth doctor` runs five checks in order, stopping at the first hard failure:
 
 1. The service account JSON is present, readable, and well-formed.
 2. An OAuth2 access token can be minted (the signed JWT exchange succeeds).
 3. The token bears the `androidpublisher` scope.
-4. For the targeted package, a real `edits.insert` + `edits.delete`
+4. A token for the `playdeveloperreporting` scope can be minted (the `vitals`
+   commands use it).
+5. For each targeted package, a real `edits.insert` + `edits.delete`
    round-trip succeeds against the Play API.
 
 That last check catches the single most common setup error: **the service
 account exists but was never invited on the app in the Play Console**. The
 doctor output names the failing step and what to do about it.
 
-`auth doctor` reports every 403 on that last check as missing Play Console
-access, including the one Google returns while the Google Play Android
-Developer API is disabled ([#991](https://github.com/PollyGlot/google-play-cli/issues/991)).
-If the access is already granted, check that the API is enabled (step 1).
+If the Google Play Android Developer API is disabled, `auth doctor` says so and
+points at **APIs & Services → Library** (step 1). Releases up to 2.9.0 report
+that case as missing Play Console access.
 
 ## How gplay talks to Google
 

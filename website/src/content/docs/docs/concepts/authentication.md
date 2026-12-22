@@ -17,10 +17,10 @@ Multiple Accounts can coexist (different apps, different orgs, dev vs CI),
 and exactly one is **active** at a time.
 
 ```sh
-gplay auth login --service-account ./sa.json   # register + set active
-gplay auth list                                # all Accounts, active marked
-gplay auth status                              # the active Account
-gplay auth logout                              # remove an Account
+gplay auth login --service-account ./sa.json --name release-bot   # register + set active
+gplay auth list                                                   # all Accounts, active marked
+gplay auth status                                                 # the active Account
+gplay auth logout release-bot --confirm                           # remove an Account
 ```
 
 The credential itself lives in your **OS keystore** (Keychain on macOS,
@@ -67,9 +67,10 @@ again. `auth login` refuses such a file too.
 
 ## `gplay auth doctor`
 
-The diagnostic command runs four checks in order, stopping at the first hard
+The diagnostic command runs five checks in order, stopping at the first hard
 failure: JSON well-formed → token mints → `androidpublisher` scope present →
-a real `edits.insert`/`edits.delete` round-trip against your package. It
+`playdeveloperreporting` token mints (for `vitals`) → a real
+`edits.insert`/`edits.delete` round-trip against each `--package`. It
 exists because the most common failure is *"service account created but
 never invited on the app in Play Console"*, and that only surfaces on a
 real API call.

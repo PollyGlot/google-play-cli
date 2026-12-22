@@ -51,12 +51,12 @@ binary's own `--help` output.
 
 ## Status: generally available
 
-gplay is **1.0**. The Public contract is in force: for every command not marked
+gplay is stable. The Public contract has been in force since 1.0: for every command not marked
 `[experimental]`, names, flags, semantics and exit codes will not change without
 a major version bump. Newer namespaces ship `[experimental]`, supported but
 free to evolve, and `--help` tells you which is which. See [Stability and the
 Public contract](/docs/concepts/stability/), or [Migrating to
-1.0](/docs/guides/migrate-to-1-0/) if you are coming from `0.x`.
+2.0](/docs/migration/2.0/) if you are coming from `1.x`.
 
 Development is documentation-first: design conventions and architecture
 decision records are public in the

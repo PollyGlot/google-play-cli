@@ -159,6 +159,7 @@ per shipped namespace, plus a `gplay-cli-usage` foundation.
 | `gplay-monetization` | Subscriptions and one-time products as declarative files |
 | `gplay-orders` | Order lookup and refunds |
 | `gplay-recovery` | App recovery actions for a bad release |
+| `gplay-reports` | Monthly bulk reports: installs, ratings, crashes, earnings (read-only) |
 | `gplay-games` | Play Games Services achievements and leaderboards |
 | `gplay-device-tiers` | Device tier configs for tiered delivery |
 | `gplay-customapps` | Managed Google Play private apps |
@@ -184,7 +185,7 @@ gplay auth status
 gplay auth doctor --package com.example.myapp
 
 # Bootstrap a project-local config (cascading: project → user → defaults).
-gplay init
+gplay init --package com.example.myapp
 ```
 
 Full command reference: `gplay --help` (or `gplay <subcommand> --help`).
@@ -204,7 +205,7 @@ gplay releases upload app.aab \
 gplay releases promote --package com.example.myapp --from internal --to beta
 
 # Stage a production rollout, then advance it.
-gplay releases rollout --package com.example.myapp --track production --staged 0.10
+gplay releases rollout --package com.example.myapp --track production --staged 0.10 --confirm
 
 # Read the most recent reviews (API exposes the last 7 days only) and reply.
 gplay reviews list --package com.example.myapp --stars 1-2
