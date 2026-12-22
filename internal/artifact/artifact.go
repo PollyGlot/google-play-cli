@@ -35,13 +35,14 @@ func (k Kind) Describe() string {
 }
 
 type Info struct {
-	Kind       Kind
-	Package    string
-	TargetSDK  int
-	FormFactor FormFactor
-	NativeLibs []NativeLib
-	BundleLibs BundleLibPacking
-	Note       string
+	Kind        Kind
+	Package     string
+	VersionCode int
+	TargetSDK   int
+	FormFactor  FormFactor
+	NativeLibs  []NativeLib
+	BundleLibs  BundleLibPacking
+	Note        string
 }
 
 type Expect struct {
@@ -122,6 +123,7 @@ func preflight(path string, want Expect, policy Policy) (Info, error) {
 
 func (info Info) withManifest(m manifest) Info {
 	info.Package = m.pkg
+	info.VersionCode = m.versionCode
 	info.TargetSDK = m.targetSDK
 	info.FormFactor = formFactorOf(m.requiredFeatures)
 	return info

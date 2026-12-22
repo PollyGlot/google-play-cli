@@ -321,6 +321,19 @@ between 0 and 1 (`TrackRelease.userFraction` in the Discovery snapshot), so
 `--staged` refuses `1.0` with exit 2 and points to `--complete`; the
 orchestrator's `ReleaseState` is the one place that bound lives.
 
+### Local inputs of `releases upload`
+
+Every local file is checked before `edits.insert`, and before the Account is
+resolved where the order allows (#1045, [ADR-0063](./adr/0063-offline-validation-before-the-api.md)):
+the artifacts, the `--externally-hosted` resource, the release notes (but for the
+`default.txt` exception under Release notes), and the
+`--mapping` file, which must exist, be a regular file and open for reading (exit
+`20`). `--dry-run` runs the same checks and reports the `versionCode` the
+manifest declares, per artifact when there are several. `versionCode` is `0`
+when a manifest gives none gplay can read, and for an externally hosted APK,
+whose versionCode Google returns. The top-level value is the highest one, as on
+the live run, and `0` as soon as one artifact's is unknown.
+
 ### `--track` is passthrough
 
 Any string is accepted. The four standard tracks (`internal`, `alpha`, `beta`,
@@ -344,8 +357,20 @@ limit, which Discovery does not carry) fails with exit `20` before any request,
 next to `<locale>.txt` files may never ship (one of them may cover the default
 language), so it is checked once `edits.details.get` has named that language,
 inside the Edit and before any artifact upload.
-Whether Play serves a locale stays Play's call: gplay checks length, not a
-locale registry.
+Whether Play serves a locale stays Play's call: gplay refuses a note on its
+length, never on the locale registry.
+
+A note that is not valid UTF-8 fails the same way (exit `20`, naming the file),
+on `releases upload` and `releases promote`: JSON encoding would replace the bad
+bytes with U+FFFD and publish the result (#1045). A `default.txt` next to
+`<locale>.txt` files follows the exception above.
+
+**A notes directory that yields no note draws a warning on `releases upload`**
+(#1045), `--dry-run` included: it names the expected layout, and the Fastlane
+`changelogs/` directory when the tree holds one. The upload proceeds and the
+exit code is unchanged, because the command is frozen
+([ADR-0042](./adr/0042-public-contract-and-semver.md)); a refusal can only come
+with a major version.
 
 **Locale file names are checked before the Edit opens** (#452). In
 `--release-notes-dir` mode the locale is a file name, and a typo (`en_US.txt`,
@@ -359,13 +384,16 @@ refuse, while `en_US`, `en-`, `klingon` and `e` do not. It ignores case (RFC
 although RFC 5646 reserves longer ones, which no Play locale uses and which
 would let `klingon` through. Singleton extension and private-use subtags (RFC
 5646 §2.2.6-7) are refused for the same reason: no Play locale carries one,
-and accepting them would admit arbitrary one-letter subtags. It uses no locale registry, which would reject a
+and accepting them would admit arbitrary one-letter subtags. The refusal uses no locale registry, which would reject a
 locale Google added last week, and no `golang.org/x/text`, whose tables would
 weigh on a single static binary (ADR-0007). An unreadable directory is
 refused at the same point, and `default.txt` is exempt: it is a fallback
 marker, not a locale. A notes file over 1 MiB is refused before it is read:
 exit `2` on a live upload and on `promote`, exit `20` under `--dry-run`, which
 reports every local artifact problem as a client-side error ([ADR-0063](./adr/0063-offline-validation-before-the-api.md)).
+A well-formed tag the registry of `metadata validate` knows to be off Google's
+list, such as `he-IL.txt`, warns on stderr and ships (#1048,
+[ADR-0011](./adr/0011-metadata-apply-sync-model.md)).
 
 **`releases promote` carries the source's notes over verbatim** unless
 `--release-notes` or `--release-notes-dir` is passed. An override that lacks a
@@ -647,11 +675,18 @@ reports the error the serial walk would have hit first.
 - `reviews reply --batch` reads TSV, one `<review-id>` TAB `<reply>` record
   per line: a TAB, not a comma, because commas fill reply prose. Blank lines
   and lines starting with `#` are skipped. A reply holding a TAB or a newline
-  is double-quoted, with `""` for a literal quote inside it; a quote anywhere
-  else in the prose is literal, so ordinary replies need no escaping. The
-  price of that leniency: a reply that opens with a quote and never closes it
-  swallows the rest of the stream into one record. A malformed line (not two
-  fields, an empty id or reply) is reported on its own and the batch goes on.
+  is double-quoted, with `""` for a literal quote inside it, and so is a reply
+  that starts with a quote (`"""Settings"" crash fixed"`); a quote anywhere
+  else in the prose is literal, so other replies need no escaping. A field
+  that opens with a quote but never closes it, or carries text after its
+  closing quote, refuses the whole batch with exit `2` before anything is
+  posted: past that point the record boundaries are a guess, and a wrong guess
+  is a wrong public answer (#1034). One case stays undecidable: an unclosed
+  opening quote whose next undoubled quote ends a line is a valid multi-line
+  reply, which only the rehearsal reveals, so a batch `--dry-run` shows the
+  text of each reply, on stderr and as `replyText` in the `--output json`
+  results. A malformed line (not two fields, an empty id or reply) is
+  reported on its own and the batch goes on.
   Surrounding whitespace is trimmed from the review id, since the API answers
   a padded id with a 404.
   A batch with any failed row exits with the highest exit code among its rows
@@ -844,6 +879,11 @@ up to its terminator, not just its `ESC` byte, which would leave litter such as
 `[31m` in the text. A bare `\r` is dropped like any other control character,
 multi-line text included: it lets a line overwrite the one before it on a
 terminal.
+
+Money amounts in the human views go through `internal/money`: the exact value
+the API returned, never rounded and without trailing zeros, then the currency
+code (`0.99 EUR`, `4.5 EUR`, `150 JPY`, `1.235 KWD`). A price the API left out
+is never shown as zero: the cell is empty, or `free` in `appstore catalog view`.
 
 ### Errors (`--output json` error envelope, ADR-0023)
 

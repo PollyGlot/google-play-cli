@@ -6,15 +6,15 @@ import (
 	"strings"
 )
 
-func ValidateDirLocales(dir string) error {
+func DirLocales(dir string) ([]string, error) {
 	if dir == "" {
-		return nil
+		return nil, nil
 	}
 	entries, err := osReadDir(dir)
 	if err != nil {
-		return &ValidationError{Message: "cannot read the release-notes directory: " + err.Error()}
+		return nil, &ValidationError{Message: "cannot read the release-notes directory: " + err.Error()}
 	}
-	var bad []string
+	var out []string
 	for _, e := range entries {
 		if e.IsDir() {
 			continue
@@ -23,12 +23,22 @@ func ValidateDirLocales(dir string) error {
 		if !strings.HasSuffix(name, ".txt") {
 			continue
 		}
-		loc := strings.TrimSuffix(name, ".txt")
-		if loc == defaultLocaleFile {
-			continue
+		if loc := strings.TrimSuffix(name, ".txt"); loc != defaultLocaleFile {
+			out = append(out, loc)
 		}
+	}
+	return out, nil
+}
+
+func ValidateDirLocales(dir string) error {
+	locales, err := DirLocales(dir)
+	if err != nil {
+		return err
+	}
+	var bad []string
+	for _, loc := range locales {
 		if !ValidBCP47(loc) {
-			bad = append(bad, filepath.Join(dir, name))
+			bad = append(bad, filepath.Join(dir, loc+".txt"))
 		}
 	}
 	if len(bad) == 0 {

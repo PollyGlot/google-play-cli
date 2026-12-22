@@ -19,6 +19,7 @@ import (
 	"github.com/PollyGlot/google-play-cli/internal/kernel"
 	"github.com/PollyGlot/google-play-cli/internal/metadata/diff"
 	"github.com/PollyGlot/google-play-cli/internal/metadata/listing"
+	"github.com/PollyGlot/google-play-cli/internal/metadata/locale"
 	"github.com/PollyGlot/google-play-cli/internal/metadata/orchestrator"
 	"github.com/PollyGlot/google-play-cli/internal/metadata/tree"
 	"github.com/PollyGlot/google-play-cli/internal/output"
@@ -210,6 +211,9 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 	local, err := tree.Read(dir)
 	if err != nil {
 		return nil, &dirError{dir: dir, cause: err}
+	}
+	for _, w := range locale.UnlistedWarnings(local.Locales(), in.AllowLocale) {
+		rc.Warnf("%s", w)
 	}
 
 	httpClient, err := rc.AuthedClient()

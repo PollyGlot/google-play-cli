@@ -3,12 +3,42 @@ package orchestrator
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"os"
 
 	"github.com/PollyGlot/google-play-cli/internal/play/edits"
 	"github.com/PollyGlot/google-play-cli/internal/play/mappings"
 )
+
+type MappingFileError struct {
+	Path  string
+	Cause error
+}
+
+func (e *MappingFileError) Error() string {
+	return "cannot read the mapping " + e.Path + ": " + e.Cause.Error()
+}
+func (e *MappingFileError) Unwrap() error { return e.Cause }
+func (e *MappingFileError) ExitCode() int { return 20 }
+
+func CheckMapping(path string) error {
+	if path == "" {
+		return nil
+	}
+	st, err := os.Stat(path)
+	if err != nil {
+		return &MappingFileError{Path: path, Cause: err}
+	}
+	if !st.Mode().IsRegular() {
+		return &MappingFileError{Path: path, Cause: errors.New("not a regular file")}
+	}
+	f, err := os.Open(path)
+	if err != nil {
+		return &MappingFileError{Path: path, Cause: err}
+	}
+	return f.Close()
+}
 
 type MappingOpts struct {
 	Package     string

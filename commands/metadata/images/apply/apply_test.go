@@ -12,6 +12,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -441,5 +442,138 @@ func TestRun_aiGenerated_mapsTheTriStateFlag(t *testing.T) {
 				t.Errorf("upload query %q, want aiGeneratedState=%q", upload.Query, tc.want)
 			}
 		})
+	}
+}
+
+func TestRun_galleryWithOnlineOnlyImages_reportsOrder(t *testing.T) {
+	first, second, added := testkit.PNG(1080, 1920), testkit.PNG(1080, 1921), testkit.PNG(1080, 1922)
+	liveOf := func(blobs ...[]byte) string {
+		var items []string
+		for i, b := range blobs {
+			sum := sha256.Sum256(b)
+			items = append(items, fmt.Sprintf(`{"id":"live%d","sha256":%q}`, i, hex.EncodeToString(sum[:])))
+		}
+		return `{"images":[` + strings.Join(items, ",") + `]}`
+	}
+	extra := []byte("only on Play")
+
+	type summary struct{ Upload, Delete, Reorder, Unchanged, OutOfOrder int }
+	for _, tc := range []struct {
+		name    string
+		local   [][]byte
+		live    string
+		prune   bool
+		wantOps []string
+		want    summary
+		writes  []string
+	}{
+		{
+			name:    "out of order",
+			local:   [][]byte{first, second},
+			live:    liveOf(second, first, extra),
+			wantOps: []string{"outOfOrder"},
+			want:    summary{OutOfOrder: 1},
+		},
+		{
+			name:    "same order around an online-only image",
+			local:   [][]byte{first, second},
+			live:    liveOf(first, extra, second),
+			wantOps: []string{"unchanged"},
+			want:    summary{Unchanged: 1},
+		},
+		{
+			name:    "a repeated image is not an order difference",
+			local:   [][]byte{first, second, first},
+			live:    liveOf(first, second, extra),
+			wantOps: []string{"unchanged"},
+			want:    summary{Unchanged: 1},
+		},
+		{
+			name:    "a new image that can only land last",
+			local:   [][]byte{added, first},
+			live:    liveOf(first, extra),
+			wantOps: []string{"outOfOrder", "upload"},
+			want:    summary{Upload: 1, OutOfOrder: 1},
+			writes:  []string{"POST"},
+		},
+		{
+			name:    "out of order with prune",
+			local:   [][]byte{first, second},
+			live:    liveOf(second, first, extra),
+			prune:   true,
+			wantOps: []string{"reorder", "delete"},
+			want:    summary{Delete: 1, Reorder: 1},
+			writes:  []string{"DELETE", "POST", "POST"},
+		},
+	} {
+		for _, dryRun := range []bool{true, false} {
+			t.Run(fmt.Sprintf("%s/dryRun=%t", tc.name, dryRun), func(t *testing.T) {
+				dir := t.TempDir()
+				if err := imagetree.Write(dir, imagetree.Tree{"en-US": {images.PhoneScreenshots: tc.local}}); err != nil {
+					t.Fatalf("seed: %v", err)
+				}
+				rt := newFake(t, applyRT{editID: "e", liveBody: tc.live})
+				r, err := imagesapply.Run(newRC(t, rt), imagesapply.Input{
+					Package: "com.example.app", Dir: dir, DryRun: dryRun, Confirm: !dryRun, Prune: tc.prune,
+					Types: []string{"phoneScreenshots"},
+				})
+				if err != nil {
+					t.Fatalf("Run: %v", err)
+				}
+
+				var wantWrites []string
+				if !dryRun {
+					wantWrites = tc.writes
+				}
+				var writes []string
+				for _, c := range rt.Calls() {
+					if c.Method != http.MethodGet && strings.Contains(c.Path, "/listings/") {
+						writes = append(writes, c.Method)
+					}
+				}
+				if !slices.Equal(writes, wantWrites) {
+					t.Errorf("image writes = %v, want %v (calls %v)", writes, wantWrites, calls(rt))
+				}
+				if got, want := committed(rt), len(wantWrites) > 0; got != want {
+					t.Errorf("committed = %t, want %t", got, want)
+				}
+
+				var js, table, md bytes.Buffer
+				if err := errors.Join(r.Renderers().JSON(&js), r.Renderers().Table(&table), r.Renderers().Markdown(&md)); err != nil {
+					t.Fatalf("render: %v", err)
+				}
+				var doc struct {
+					Slots   []struct{ Op, Reason string }
+					Summary summary
+				}
+				if err := json.Unmarshal(js.Bytes(), &doc); err != nil {
+					t.Fatalf("not the diff schema: %v\n%s", err, js.String())
+				}
+				var ops []string
+				for _, s := range doc.Slots {
+					ops = append(ops, s.Op)
+					if s.Op != "outOfOrder" {
+						if s.Reason != "" {
+							t.Errorf("op %s carries reason %q", s.Op, s.Reason)
+						}
+						continue
+					}
+					if !strings.Contains(s.Reason, "--prune") {
+						t.Errorf("reason %q does not point to --prune", s.Reason)
+					}
+					for _, out := range []string{table.String(), md.String()} {
+						if !strings.Contains(out, s.Reason) {
+							t.Errorf("text output lacks the reason:\n%s", out)
+						}
+					}
+				}
+				if !slices.Equal(ops, tc.wantOps) {
+					t.Errorf("ops = %v, want %v", ops, tc.wantOps)
+				}
+				if doc.Summary != tc.want {
+					t.Errorf("summary = %+v, want %+v", doc.Summary, tc.want)
+				}
+			})
+		}
 	}
 }
