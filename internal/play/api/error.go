@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -50,7 +51,10 @@ func (e *Error) ExitCode() int {
 			return coder.ExitCode()
 		}
 	}
-	if e.Operation == "bundles.upload" || e.Operation == "apks.upload" {
+	if e.VersionCodeUsed() {
+		return 60
+	}
+	if e.artifactUpload() {
 		switch e.StatusCode {
 		case http.StatusBadRequest, http.StatusNotFound:
 			return 20
@@ -136,6 +140,18 @@ func ServiceDisabled(err error) (*Error, bool) {
 		return e, true
 	}
 	return nil, false
+}
+
+func (e *Error) artifactUpload() bool {
+	return e.Operation == "bundles.upload" || e.Operation == "apks.upload"
+}
+
+var versionCodeUsedMessage = regexp.MustCompile(`(?i)\bversion code (that|\d+) has already been used\b`)
+
+func (e *Error) VersionCodeUsed() bool {
+	return e != nil && e.artifactUpload() &&
+		e.StatusCode >= 400 && e.StatusCode < 500 &&
+		versionCodeUsedMessage.MatchString(e.Message)
 }
 
 func StatusToExitCode(status int) int {

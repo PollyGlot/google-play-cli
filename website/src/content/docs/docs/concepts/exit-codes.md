@@ -67,6 +67,7 @@ message (see [Output formats](/docs/concepts/output-formats/)).
 | `STATE_CONFLICT` | `60` | No | Remote state conflicts with the request (409) |
 | `EDIT_ALREADY_EXISTS` | `60` | No | An Edit is already open on this package; commit or delete it first |
 | `EDIT_EXPIRED` | `60` | No | The pinned Edit expired; clear its pin with `gplay edits discard`, then begin a new Edit and replay the mutation |
+| `VERSION_CODE_ALREADY_USED` | `60` | No | The uploaded artifact's versionCode is already used on Google Play; build with a higher one (`gplay releases version-code next` prints the next free value) |
 | `RATE_LIMIT_EXCEEDED` | `60` | **Yes** | Rate or quota limit exceeded; back off and retry |
 | `FINDINGS_PRESENT` | `70` | No | A check command completed and reported findings (releases gate: halted a degraded release); not a failure |
 | `INSUFFICIENT_DATA` | `71` | No | A check command completed but had too little data to reach a verdict, and wrote nothing; not a failure, re-run once more data is reported |
@@ -130,8 +131,8 @@ it is not a blind retry: the error says the commit may be live, and the
 `gplay releases list` (or the Play Console) after a write command, or
 `gplay edits status --live` after `gplay edits commit` (an Edit that is gone
 was most likely committed). Re-running an upload that did publish fails on
-the already-used version code, which the loop above would report as a failed
-release.
+the already-used version code (below), which the loop above would report as a
+failed release.
 
 So the exit code alone is not the authority on retrying: under
 `--output json`, the envelope's `retryable` field is, for the failure at
@@ -150,6 +151,19 @@ committed, so re-running is safe. A signal while the commit is in flight gives
 live state before re-running. Under `--output table`, stdout stays empty and
 the stderr line above the interrupt line says the commit "may have been
 applied".
+
+## A versionCode that is already used
+
+Google Play never accepts the same versionCode twice. Google answers such an
+upload with a `403`, the status of a missing permission, but the Account is
+fine: gplay exits `60` with `"code": "VERSION_CODE_ALREADY_USED"` and
+`"retryable": false`. Either an earlier run already released the artifact
+(check with `gplay releases list`), or the build needs a higher versionCode,
+which [`gplay releases version-code next`](/docs/guides/ci-cd/#pick-the-next-free-versioncode)
+prints. Any other `403` on an upload is exit `11`.
+
+gplay up to 2.9.0 reported this case as exit `11`, `PERMISSION_DENIED`. A
+script that matched on those should match on `VERSION_CODE_ALREADY_USED`.
 
 ## Exit 3: machine-resolvable refusals
 
