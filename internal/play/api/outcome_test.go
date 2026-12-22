@@ -1,0 +1,267 @@
+package api_test
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"io"
+	"net"
+	"net/http"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"syscall"
+	"testing"
+	"testing/iotest"
+
+	"github.com/PollyGlot/google-play-cli/internal/apiregistry"
+	"github.com/PollyGlot/google-play-cli/internal/auth/token"
+	"github.com/PollyGlot/google-play-cli/internal/exit"
+	"github.com/PollyGlot/google-play-cli/internal/play/api"
+	"github.com/PollyGlot/google-play-cli/internal/play/apks"
+	"github.com/PollyGlot/google-play-cli/internal/play/appstore"
+	"github.com/PollyGlot/google-play-cli/internal/play/bundles"
+	"github.com/PollyGlot/google-play-cli/internal/play/customapps"
+	"github.com/PollyGlot/google-play-cli/internal/play/expansionfiles"
+	"github.com/PollyGlot/google-play-cli/internal/play/images"
+	"github.com/PollyGlot/google-play-cli/internal/play/mappings"
+	"github.com/PollyGlot/google-play-cli/internal/play/sharing"
+	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/internal/transport"
+)
+
+const writeOutcomeUnknown exit.Code = "WRITE_OUTCOME_UNKNOWN"
+
+type failure struct {
+	name     string
+	reply    func(*http.Request) (*http.Response, error)
+	exitCode int
+	landed   bool
+	plain    exit.Code
+}
+
+func replies(status int) func(*http.Request) (*http.Response, error) {
+	return func(*http.Request) (*http.Response, error) {
+		return testkit.Response(status, `{"error":{"message":"backend error"}}`), nil
+	}
+}
+
+func breaks(err error) func(*http.Request) (*http.Response, error) {
+	return func(*http.Request) (*http.Response, error) { return nil, err }
+}
+
+func cutsTheBody(*http.Request) (*http.Response, error) {
+	resp := testkit.Response(200, "")
+	resp.Body = io.NopCloser(io.MultiReader(strings.NewReader(`{"id":`), iotest.ErrReader(syscall.ECONNRESET)))
+	return resp, nil
+}
+
+var failures = []failure{
+	{"500", replies(500), 40, true, exit.CodeUpstreamUnavailable},
+	{"503", replies(503), 40, true, exit.CodeUpstreamUnavailable},
+	{"reset after sending", breaks(&net.OpError{Op: "read", Net: "tcp", Err: os.NewSyscallError("read", syscall.ECONNRESET)}), 50, true, exit.CodeNetworkError},
+	{"timeout after sending", breaks(context.DeadlineExceeded), 50, true, exit.CodeNetworkError},
+	{"success cut mid-body", cutsTheBody, 50, true, exit.CodeNetworkError},
+	{"429", replies(429), 60, false, exit.CodeRateLimitExceeded},
+	{"connection refused", breaks(&net.OpError{Op: "dial", Net: "tcp", Err: os.NewSyscallError("connect", syscall.ECONNREFUSED)}), 50, false, exit.CodeNetworkError},
+	{"DNS failure", breaks(&net.DNSError{Err: "no such host", Name: "androidpublisher.googleapis.com"}), 50, false, exit.CodeNetworkError},
+}
+
+func client(serve func(*http.Request) (*http.Response, error), sent *int) *http.Client {
+	return &http.Client{Transport: testkit.RoundTripFunc(func(req *http.Request) (*http.Response, error) {
+		*sent++
+		return serve(req)
+	})}
+}
+
+var pathParam = regexp.MustCompile(`\{([^}]+)\}`)
+
+func callFor(m apiregistry.Method) api.Call {
+	c := api.Call{Method: m, Params: map[string]string{}, Target: pkg, Media: m.UploadTemplate != ""}
+	for _, p := range pathParam.FindAllStringSubmatch(m.URLTemplate, -1) {
+		c.Params[p[1]] = "x"
+	}
+	return c
+}
+
+func registeredMethods(t *testing.T) []apiregistry.Method {
+	t.Helper()
+	var out []apiregistry.Method
+	for _, e := range apiregistry.Entries() {
+		m, err := apiregistry.Resolve(e.MethodID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		out = append(out, m)
+	}
+	return out
+}
+
+func TestEveryRegisteredMethod_failureClassification(t *testing.T) {
+	writes := 0
+	for _, m := range registeredMethods(t) {
+		if !m.Idempotent {
+			writes++
+		}
+		for _, f := range failures {
+			sent := 0
+			_, err := api.Do(context.Background(), client(f.reply, &sent), callFor(m))
+			if sent != 1 {
+				t.Fatalf("%s, %s: %d request(s) sent, want 1 (err = %v)", m.ID, f.name, sent, err)
+			}
+			want := f.plain
+			if f.landed && !m.Idempotent {
+				want = writeOutcomeUnknown
+			}
+			d := exit.Classify(err)
+			if d.Code != want || d.Retryable != (want == f.plain) || d.ExitCode != f.exitCode {
+				t.Errorf("%s, %s: %s retryable=%v exit=%d, want %s retryable=%v exit=%d",
+					m.ID, f.name, d.Code, d.Retryable, d.ExitCode, want, want == f.plain, f.exitCode)
+			}
+		}
+	}
+	if writes < 40 {
+		t.Fatalf("walked %d non-idempotent methods: the registry no longer marks them", writes)
+	}
+}
+
+func TestEveryRegisteredMethod_retryableMatchesWhatRetryReplays(t *testing.T) {
+	for _, m := range registeredMethods(t) {
+		if m.ID == "androidpublisher.edits.commit" {
+			continue
+		}
+		for _, f := range failures {
+			if f.name == "success cut mid-body" {
+				continue
+			}
+			sent := 0
+			c := client(f.reply, &sent)
+			c.Transport = transport.WithRetry(c.Transport, transport.RetryOptions{MaxRetries: 1, BaseDelay: 1, MaxDelay: 1})
+			_, err := api.Do(context.Background(), c, callFor(m))
+			if d := exit.Classify(err); d.Retryable != (sent == 2) {
+				t.Errorf("%s, %s: retryable=%v but --retry sent it %d time(s)", m.ID, f.name, d.Retryable, sent)
+			}
+		}
+	}
+}
+
+type mediaWrite func(ctx context.Context, hc *http.Client, path string) error
+
+var mediaWrites = map[string]mediaWrite{
+	"androidpublisher.edits.apks.upload": func(ctx context.Context, hc *http.Client, path string) error {
+		_, err := apks.Upload(ctx, hc, pkg, "e1", path)
+		return err
+	},
+	"androidpublisher.edits.bundles.upload": func(ctx context.Context, hc *http.Client, path string) error {
+		_, err := bundles.Upload(ctx, hc, pkg, "e1", path)
+		return err
+	},
+	"androidpublisher.edits.deobfuscationfiles.upload": func(ctx context.Context, hc *http.Client, path string) error {
+		_, err := mappings.Upload(ctx, hc, pkg, "e1", 7, "proguard", path)
+		return err
+	},
+	"androidpublisher.edits.expansionfiles.upload": func(ctx context.Context, hc *http.Client, path string) error {
+		_, err := expansionfiles.Upload(ctx, hc, pkg, "e1", 7, "main", path)
+		return err
+	},
+	"androidpublisher.edits.images.upload": func(ctx context.Context, hc *http.Client, _ string) error {
+		_, err := images.Upload(ctx, hc, pkg, "e1", "en-US", "icon", []byte("png"), "")
+		return err
+	},
+	"androidpublisher.internalappsharingartifacts.uploadapk": func(ctx context.Context, hc *http.Client, path string) error {
+		_, _, err := sharing.UploadAPK(ctx, hc, pkg, path)
+		return err
+	},
+	"androidpublisher.internalappsharingartifacts.uploadbundle": func(ctx context.Context, hc *http.Client, path string) error {
+		_, _, err := sharing.UploadBundle(ctx, hc, pkg, path)
+		return err
+	},
+	"androidpublisher.appstoreappsreview.uploadapk": func(ctx context.Context, hc *http.Client, path string) error {
+		_, _, err := appstore.UploadAPK(ctx, hc, "com.example.store", pkg, path)
+		return err
+	},
+	"androidpublisher.appstoreappsreview.uploadimage": func(ctx context.Context, hc *http.Client, path string) error {
+		_, _, err := appstore.UploadImage(ctx, hc, "com.example.store", pkg, path)
+		return err
+	},
+	"androidpublisher.appstoreappsreview.uploadappstoreapppolicydeclarationfile": func(ctx context.Context, hc *http.Client, path string) error {
+		_, _, err := appstore.UploadPolicyDeclarationFile(ctx, hc, "com.example.store", pkg, path)
+		return err
+	},
+	"playcustomapp.accounts.customApps.create": func(ctx context.Context, hc *http.Client, path string) error {
+		_, _, err := customapps.Create(ctx, hc, "123", path, customapps.CreateOpts{Title: "App", LanguageCode: "en-US"})
+		return err
+	},
+}
+
+func TestEveryMediaWrite_failureClassification(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "artifact.bin")
+	if err := os.WriteFile(path, bytes.Repeat([]byte("x"), 64), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, m := range registeredMethods(t) {
+		if m.Idempotent || m.UploadTemplate == "" {
+			continue
+		}
+		send, ok := mediaWrites[m.ID]
+		if !ok {
+			t.Errorf("%s uploads media but no case here sends it through its module: add one", m.ID)
+			continue
+		}
+		for _, f := range failures {
+			if f.name == "success cut mid-body" {
+				continue
+			}
+			sent := 0
+			err := send(context.Background(), client(f.reply, &sent), path)
+			want := f.plain
+			if f.landed {
+				want = writeOutcomeUnknown
+			}
+			if d := exit.Classify(err); d.Code != want || d.Retryable != (want == f.plain) || d.ExitCode != f.exitCode {
+				t.Errorf("%s, %s: %s retryable=%v exit=%d, want %s exit=%d (err = %v)",
+					m.ID, f.name, d.Code, d.Retryable, d.ExitCode, want, f.exitCode, err)
+			}
+		}
+	}
+}
+
+func TestResumableWrite_dialFailureAfterTheSessionOpened_isUnknown(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "app.aab")
+	if err := os.WriteFile(path, []byte("aab"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	sent := 0
+	hc := client(func(req *http.Request) (*http.Response, error) {
+		if req.Method == http.MethodPost {
+			resp := testkit.Response(200, "")
+			resp.Header.Set("Location", "https://playcustomapp.googleapis.com/session/1")
+			return resp, nil
+		}
+		cancel()
+		return nil, &net.OpError{Op: "dial", Net: "tcp", Err: errors.New("connection refused")}
+	}, &sent)
+	_, _, err := customapps.Create(ctx, hc, "123", path, customapps.CreateOpts{Title: "App", LanguageCode: "en-US"})
+	if d := exit.Classify(err); d.Code != writeOutcomeUnknown || d.Retryable || d.ExitCode != 50 {
+		t.Errorf("%s retryable=%v exit=%d after %d requests, want %s exit 50: earlier bytes reached Google", d.Code, d.Retryable, d.ExitCode, sent, writeOutcomeUnknown)
+	}
+}
+
+func TestWrite_failureBeforeItIsSent_keepsItsOwnCode(t *testing.T) {
+	refused := &token.AuthError{StatusCode: 400, Body: "invalid_grant"}
+	sent := 0
+	_, err := api.Do(context.Background(), client(breaks(refused), &sent), callFor(mRefund))
+	if d := exit.Classify(err); d.Code != exit.CodeAuthFailed || d.ExitCode != 10 {
+		t.Errorf("refused token: %s exit=%d, want AUTH_FAILED exit 10", d.Code, d.ExitCode)
+	}
+	_, err = api.Do(context.Background(), client(replies(200), &sent), api.Call{Method: mRefund, Target: pkg})
+	if d := exit.Classify(err); d.Code != exit.CodeGenericError || d.ExitCode != 1 {
+		t.Errorf("unbuildable request: %s exit=%d, want GENERIC_ERROR exit 1", d.Code, d.ExitCode)
+	}
+	if !strings.Contains(err.Error(), "missing value for path parameter") {
+		t.Errorf("err = %v, want the build failure", err)
+	}
+}
