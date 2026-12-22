@@ -12,11 +12,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/imageorchestrator"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/imagetree"
-	"github.com/PollyGlot/google-play-cli/internal/pathguard"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/imageorchestrator"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/imagetree"
+	"github.com/PollyGlot/google-play-cli/v2/internal/pathguard"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 func pngOf(t *testing.T, w, h int) []byte {

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/team/vocab"
+	"github.com/PollyGlot/google-play-cli/v2/internal/team/vocab"
 )
 
 func exitCodeOf(t *testing.T, err error) int {

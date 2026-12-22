@@ -7,9 +7,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/team/teamcmd"
-	"github.com/PollyGlot/google-play-cli/internal/config"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/commands/team/teamcmd"
+	"github.com/PollyGlot/google-play-cli/v2/internal/config"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
 )
 
 func rcWithAccount(t *testing.T, accountName, existingDevID string) (*kernel.RunContext, string) {

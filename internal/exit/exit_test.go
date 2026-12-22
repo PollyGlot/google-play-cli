@@ -5,11 +5,11 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/auth/resolver"
-	"github.com/PollyGlot/google-play-cli/internal/auth/serviceaccount"
-	"github.com/PollyGlot/google-play-cli/internal/auth/token"
-	"github.com/PollyGlot/google-play-cli/internal/config"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/resolver"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/serviceaccount"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/token"
+	"github.com/PollyGlot/google-play-cli/v2/internal/config"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
 )
 
 type customCoder struct{ code int }

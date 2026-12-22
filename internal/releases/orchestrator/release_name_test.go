@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/releases/orchestrator"
+	"github.com/PollyGlot/google-play-cli/v2/internal/releases/orchestrator"
 )
 
 func uploadedReleaseNames(t *testing.T, body []byte) []string {

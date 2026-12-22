@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/PollyGlot/google-play-cli/internal/reports"
+	"github.com/PollyGlot/google-play-cli/v2/internal/reports"
 )
 
 type Row struct {

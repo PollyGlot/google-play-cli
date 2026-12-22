@@ -10,12 +10,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/PollyGlot/google-play-cli/internal/apihint"
-	"github.com/PollyGlot/google-play-cli/internal/compliance/datasafety"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	playds "github.com/PollyGlot/google-play-cli/internal/play/datasafety"
+	"github.com/PollyGlot/google-play-cli/v2/internal/apihint"
+	"github.com/PollyGlot/google-play-cli/v2/internal/compliance/datasafety"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	playds "github.com/PollyGlot/google-play-cli/v2/internal/play/datasafety"
 )
 
 const DefaultFile = "./compliance/data-safety.csv"

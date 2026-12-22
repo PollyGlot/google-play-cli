@@ -3,11 +3,11 @@ package cancel
 import (
 	"github.com/spf13/cobra"
 
-	"github.com/PollyGlot/google-play-cli/commands/recovery/recoverycmd"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/play/recovery"
+	"github.com/PollyGlot/google-play-cli/v2/commands/recovery/recoverycmd"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/recovery"
 )
 
 type Input struct {

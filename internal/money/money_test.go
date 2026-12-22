@@ -3,7 +3,7 @@ package money_test
 import (
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/money"
+	"github.com/PollyGlot/google-play-cli/v2/internal/money"
 )
 
 func TestFormat(t *testing.T) {

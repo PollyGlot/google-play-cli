@@ -3,8 +3,8 @@ package promote_test
 import (
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/releases/promote"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/commands/releases/promote"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
 )
 
 const emptyTextNote = "release notes for the default language (--release-notes) are empty (0 characters): write them, or drop this locale"

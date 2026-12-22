@@ -3,9 +3,9 @@ package permissions_test
 import (
 	"testing"
 
-	permscmd "github.com/PollyGlot/google-play-cli/commands/team/permissions"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
-	"github.com/PollyGlot/google-play-cli/internal/team/vocab"
+	permscmd "github.com/PollyGlot/google-play-cli/v2/commands/team/permissions"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/v2/internal/team/vocab"
 )
 
 func TestRenderJSON_accountScope_golden(t *testing.T) {

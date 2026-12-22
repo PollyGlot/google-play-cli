@@ -5,8 +5,8 @@ import (
 	"io"
 	"strings"
 
-	"github.com/PollyGlot/google-play-cli/internal/monetization/reconcile"
-	"github.com/PollyGlot/google-play-cli/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/monetization/reconcile"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
 )
 
 type Axis struct {

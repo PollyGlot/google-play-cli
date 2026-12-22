@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/releases/orchestrator"
+	"github.com/PollyGlot/google-play-cli/v2/internal/releases/orchestrator"
 )
 
 func TestComplete_plan_readsInsideThePinnedEdit(t *testing.T) {

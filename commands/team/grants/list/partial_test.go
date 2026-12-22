@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	listcmd "github.com/PollyGlot/google-play-cli/commands/team/grants/list"
-	"github.com/PollyGlot/google-play-cli/internal/teamtest"
+	listcmd "github.com/PollyGlot/google-play-cli/v2/commands/team/grants/list"
+	"github.com/PollyGlot/google-play-cli/v2/internal/teamtest"
 )
 
 const partialAndCompleteUsers = `{"users":[

@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/destfile"
+	"github.com/PollyGlot/google-play-cli/v2/internal/destfile"
 )
 
 func TestStream_noStagingFolder_exit20_beforeFetch_destIntact(t *testing.T) {

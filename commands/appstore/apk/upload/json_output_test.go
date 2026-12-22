@@ -3,8 +3,8 @@ package upload_test
 import (
 	"testing"
 
-	apk "github.com/PollyGlot/google-play-cli/commands/appstore/apk/upload"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
+	apk "github.com/PollyGlot/google-play-cli/v2/commands/appstore/apk/upload"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
 )
 
 func TestRenderJSON_dryRun_golden(t *testing.T) {

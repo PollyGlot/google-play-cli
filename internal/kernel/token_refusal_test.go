@@ -9,12 +9,12 @@ import (
 
 	"golang.org/x/oauth2"
 
-	"github.com/PollyGlot/google-play-cli/internal/auth/resolver"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/play/edits"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/resolver"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/edits"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 type tokenScriptRT struct {

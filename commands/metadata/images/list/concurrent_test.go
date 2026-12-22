@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
-	imageslist "github.com/PollyGlot/google-play-cli/commands/metadata/images/list"
-	"github.com/PollyGlot/google-play-cli/internal/fanout"
-	"github.com/PollyGlot/google-play-cli/internal/play/images"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	imageslist "github.com/PollyGlot/google-play-cli/v2/commands/metadata/images/list"
+	"github.com/PollyGlot/google-play-cli/v2/internal/fanout"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/images"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 func TestRun_concurrentListKeepsSlotOrder(t *testing.T) {

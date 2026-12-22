@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	createcmd "github.com/PollyGlot/google-play-cli/commands/device-tiers/create"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
+	createcmd "github.com/PollyGlot/google-play-cli/v2/commands/device-tiers/create"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
 )
 
 type unreadableStdin struct{ t *testing.T }

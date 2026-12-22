@@ -14,15 +14,15 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/PollyGlot/google-play-cli/commands/edits/commitflags"
-	"github.com/PollyGlot/google-play-cli/internal/apihint"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/diff"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/listing"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/locale"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/orchestrator"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/tree"
-	"github.com/PollyGlot/google-play-cli/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/commands/edits/commitflags"
+	"github.com/PollyGlot/google-play-cli/v2/internal/apihint"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/diff"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/listing"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/locale"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/orchestrator"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/tree"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
 )
 
 const DefaultDir = "./metadata"

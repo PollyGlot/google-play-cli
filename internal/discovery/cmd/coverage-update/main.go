@@ -6,7 +6,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/PollyGlot/google-play-cli/internal/coveragedoc"
+	"github.com/PollyGlot/google-play-cli/v2/internal/coveragedoc"
 )
 
 func main() {

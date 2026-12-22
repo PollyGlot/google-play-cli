@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	apkcmd "github.com/PollyGlot/google-play-cli/commands/appstore/apk/upload"
-	"github.com/PollyGlot/google-play-cli/internal/artifacttest"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
+	apkcmd "github.com/PollyGlot/google-play-cli/v2/commands/appstore/apk/upload"
+	"github.com/PollyGlot/google-play-cli/v2/internal/artifacttest"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
 )
 
 func TestRun_preflight_refusesANonAPKContainer(t *testing.T) {

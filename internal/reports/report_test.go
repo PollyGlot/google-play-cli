@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
 )
 
 func TestReport_JSONEnvelope(t *testing.T) {

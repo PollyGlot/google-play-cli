@@ -4,8 +4,8 @@ import (
 	"errors"
 	"io"
 
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/redact"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/redact"
 )
 
 type ErrorEnvelope struct {

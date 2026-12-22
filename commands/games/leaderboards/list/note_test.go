@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/games/gamescmd/gamescmdtest"
-	listcmd "github.com/PollyGlot/google-play-cli/commands/games/leaderboards/list"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/commands/games/gamescmd/gamescmdtest"
+	listcmd "github.com/PollyGlot/google-play-cli/v2/commands/games/leaderboards/list"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 func TestRun_nextPageTokenNote(t *testing.T) {

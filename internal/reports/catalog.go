@@ -7,8 +7,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/PollyGlot/google-play-cli/internal/play/gcs"
-	"github.com/PollyGlot/google-play-cli/internal/reports/bucket"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/gcs"
+	"github.com/PollyGlot/google-play-cli/v2/internal/reports/bucket"
 )
 
 type Scope int

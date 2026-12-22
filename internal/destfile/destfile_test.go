@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/destfile"
+	"github.com/PollyGlot/google-play-cli/v2/internal/destfile"
 )
 
 func writeThenFail(cause error) func(io.Writer) (int64, error) {

@@ -10,12 +10,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/PollyGlot/google-play-cli/commands/reviews/reviewerr"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/play/reviews"
-	"github.com/PollyGlot/google-play-cli/internal/reviews/batch"
+	"github.com/PollyGlot/google-play-cli/v2/commands/reviews/reviewerr"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/reviews"
+	"github.com/PollyGlot/google-play-cli/v2/internal/reviews/batch"
 )
 
 type Input struct {

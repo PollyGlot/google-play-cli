@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/apiregistry"
+	"github.com/PollyGlot/google-play-cli/v2/internal/apiregistry"
 )
 
 func TestIdempotentBit(t *testing.T) {

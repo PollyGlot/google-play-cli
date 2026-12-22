@@ -5,8 +5,8 @@ import (
 	"io"
 	"strings"
 
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
 )
 
 type CodesPayload struct{}

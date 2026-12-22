@@ -3,8 +3,8 @@ package status_test
 import (
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/edits/editscmd"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/v2/commands/edits/editscmd"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
 )
 
 func TestRenderJSON_editsEnvelope_golden(t *testing.T) {

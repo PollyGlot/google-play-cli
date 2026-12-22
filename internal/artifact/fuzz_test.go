@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/artifacttest"
+	"github.com/PollyGlot/google-play-cli/v2/internal/artifacttest"
 )
 
 func FuzzParseBinaryXMLPackage(f *testing.F) {

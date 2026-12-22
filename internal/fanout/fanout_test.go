@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/PollyGlot/google-play-cli/internal/fanout"
+	"github.com/PollyGlot/google-play-cli/v2/internal/fanout"
 )
 
 func TestEach_callsEveryIndexOnce(t *testing.T) {

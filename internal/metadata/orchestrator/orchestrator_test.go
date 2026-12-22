@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/listing"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/orchestrator"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/listing"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/orchestrator"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 type fakeRT struct {

@@ -10,7 +10,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/auth/keystore"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/keystore"
 )
 
 type fakeKeyring struct {

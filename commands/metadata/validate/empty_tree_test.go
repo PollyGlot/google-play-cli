@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	validatecmd "github.com/PollyGlot/google-play-cli/commands/metadata/validate"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/listing"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
+	validatecmd "github.com/PollyGlot/google-play-cli/v2/commands/metadata/validate"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/listing"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
 )
 
 func TestRun_treeWithoutLocale_warnsAndPasses(t *testing.T) {

@@ -6,8 +6,8 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/PollyGlot/google-play-cli/commands/edits/commitflags"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/commands/edits/commitflags"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
 )
 
 func TestCommitFlags_onEveryEditCommittingLeaf(t *testing.T) {

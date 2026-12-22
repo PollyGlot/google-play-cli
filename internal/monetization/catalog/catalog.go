@@ -9,10 +9,10 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/pathguard"
-	"github.com/PollyGlot/google-play-cli/internal/play/api"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/pathguard"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/api"
 )
 
 type Entry struct {

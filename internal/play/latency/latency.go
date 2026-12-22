@@ -4,7 +4,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/PollyGlot/google-play-cli/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
 )
 
 type Tolerance string

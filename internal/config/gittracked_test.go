@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/config"
+	"github.com/PollyGlot/google-play-cli/v2/internal/config"
 )
 
 func gitRepo(t *testing.T) string {

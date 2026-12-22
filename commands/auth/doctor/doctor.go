@@ -8,13 +8,13 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
-	authdoctor "github.com/PollyGlot/google-play-cli/internal/auth/doctor"
-	"github.com/PollyGlot/google-play-cli/internal/auth/keystore"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/redact"
-	"github.com/PollyGlot/google-play-cli/internal/transport"
+	authdoctor "github.com/PollyGlot/google-play-cli/v2/internal/auth/doctor"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/keystore"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/redact"
+	"github.com/PollyGlot/google-play-cli/v2/internal/transport"
 )
 
 type Input struct {

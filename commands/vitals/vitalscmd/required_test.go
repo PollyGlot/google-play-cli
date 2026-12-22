@@ -9,9 +9,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/play/vitals"
-	"github.com/PollyGlot/google-play-cli/internal/schemaindex"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/vitals"
+	"github.com/PollyGlot/google-play-cli/v2/internal/schemaindex"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 func sentDimensions(t *testing.T, call testkit.Call) []string {

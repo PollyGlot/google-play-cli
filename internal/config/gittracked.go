@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/PollyGlot/google-play-cli/internal/gitenv"
+	"github.com/PollyGlot/google-play-cli/v2/internal/gitenv"
 )
 
 const gitTrackedTimeout = 2 * time.Second

@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/PollyGlot/google-play-cli/internal/reports"
-	"github.com/PollyGlot/google-play-cli/internal/reports/reportstest"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/reports"
+	"github.com/PollyGlot/google-play-cli/v2/internal/reports/reportstest"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 const slowBound = 100 * time.Millisecond

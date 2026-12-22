@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/monetization/planview"
-	"github.com/PollyGlot/google-play-cli/internal/monetization/reconcile"
+	"github.com/PollyGlot/google-play-cli/v2/internal/monetization/planview"
+	"github.com/PollyGlot/google-play-cli/v2/internal/monetization/reconcile"
 )
 
 func TestAxis_namesTheMiddleLevel(t *testing.T) {

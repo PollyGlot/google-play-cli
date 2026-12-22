@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/pathguard"
+	"github.com/PollyGlot/google-play-cli/v2/internal/pathguard"
 )
 
 type failingBlob struct{}

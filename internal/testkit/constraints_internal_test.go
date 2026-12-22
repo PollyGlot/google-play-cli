@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/apiregistry"
-	"github.com/PollyGlot/google-play-cli/internal/schemaindex"
+	"github.com/PollyGlot/google-play-cli/v2/internal/apiregistry"
+	"github.com/PollyGlot/google-play-cli/v2/internal/schemaindex"
 )
 
 var constraintWording = regexp.MustCompile(`(?i)\bonly\b|\bmust\b|\bimmutable\b|\bcan ?not\b|\bat most\b|\bup to\b|\bmaximum\b|\bno more than\b|\bat least\b|\brejected\b|0 <|strictly (smaller|larger|greater|less)|required (when|if)|not be set|mutually exclusive|exactly one of`)

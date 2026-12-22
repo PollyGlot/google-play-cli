@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/releases/orchestrator"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/releases/orchestrator"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 func TestUploadMapping_happyPath_beginUploadCommit(t *testing.T) {

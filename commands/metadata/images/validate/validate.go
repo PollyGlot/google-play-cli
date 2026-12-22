@@ -11,12 +11,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/imagetree"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/imagevalidate"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/locale"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/play/images"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/imagetree"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/imagevalidate"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/locale"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/images"
 )
 
 const DefaultDir = "./metadata"

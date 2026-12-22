@@ -4,7 +4,7 @@ import (
 	"context"
 	"net/http"
 
-	"github.com/PollyGlot/google-play-cli/internal/auth/serviceaccount"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/serviceaccount"
 )
 
 type CheckResult struct {

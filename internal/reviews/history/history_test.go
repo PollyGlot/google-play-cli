@@ -9,7 +9,7 @@ import (
 	"testing"
 	"unicode/utf16"
 
-	"github.com/PollyGlot/google-play-cli/internal/reports"
+	"github.com/PollyGlot/google-play-cli/v2/internal/reports"
 )
 
 func utf16LE(s string) []byte {

@@ -9,12 +9,12 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/play/gcs"
-	"github.com/PollyGlot/google-play-cli/internal/reports"
-	reportbucket "github.com/PollyGlot/google-play-cli/internal/reports/bucket"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/gcs"
+	"github.com/PollyGlot/google-play-cli/v2/internal/reports"
+	reportbucket "github.com/PollyGlot/google-play-cli/v2/internal/reports/bucket"
 )
 
 var limits = reports.DefaultLimits

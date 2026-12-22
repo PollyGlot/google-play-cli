@@ -8,10 +8,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/apps/addcmd"
-	"github.com/PollyGlot/google-play-cli/internal/apps/registry"
-	"github.com/PollyGlot/google-play-cli/internal/config"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/commands/apps/addcmd"
+	"github.com/PollyGlot/google-play-cli/v2/internal/apps/registry"
+	"github.com/PollyGlot/google-play-cli/v2/internal/config"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
 )
 
 type saveFailFS struct{ config.OSFS }

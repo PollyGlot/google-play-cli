@@ -3,9 +3,9 @@ package detailscmd_test
 import (
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/apps/detailscmd"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
-	"github.com/PollyGlot/google-play-cli/internal/play/details"
+	"github.com/PollyGlot/google-play-cli/v2/commands/apps/detailscmd"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/details"
 )
 
 func TestRenderJSON_set_dryRun_golden(t *testing.T) {

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	createcmd "github.com/PollyGlot/google-play-cli/commands/customapps/create"
-	"github.com/PollyGlot/google-play-cli/internal/artifacttest"
+	createcmd "github.com/PollyGlot/google-play-cli/v2/commands/customapps/create"
+	"github.com/PollyGlot/google-play-cli/v2/internal/artifacttest"
 )
 
 func TestRun_preflight_refusesAFileThatIsNotAnAndroidPackage(t *testing.T) {

@@ -6,8 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/discovery"
-	"github.com/PollyGlot/google-play-cli/internal/team/vocab"
+	"github.com/PollyGlot/google-play-cli/v2/internal/discovery"
+	"github.com/PollyGlot/google-play-cli/v2/internal/team/vocab"
 )
 
 type enumItems struct {

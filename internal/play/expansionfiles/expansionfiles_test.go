@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/play/expansionfiles"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/expansionfiles"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 func writeOBB(t *testing.T) string {

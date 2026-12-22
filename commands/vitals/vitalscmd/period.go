@@ -1,6 +1,6 @@
 package vitalscmd
 
-import "github.com/PollyGlot/google-play-cli/internal/play/vitals"
+import "github.com/PollyGlot/google-play-cli/v2/internal/play/vitals"
 
 var periodHelp = map[string]string{
 	"crashrate":                   "aggregation period: DAILY or HOURLY",

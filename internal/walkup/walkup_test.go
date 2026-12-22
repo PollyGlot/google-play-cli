@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/walkup"
+	"github.com/PollyGlot/google-play-cli/v2/internal/walkup"
 )
 
 func TestFindFile_foundAtStart(t *testing.T) {

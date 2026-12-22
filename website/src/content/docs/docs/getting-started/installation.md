@@ -35,8 +35,11 @@ in your CI config).
 With a Go toolchain installed:
 
 ```sh
-go install github.com/PollyGlot/google-play-cli/cmd/gplay@latest
+go install github.com/PollyGlot/google-play-cli/v2/cmd/gplay@latest
 ```
+
+The path without `/v2` stays on `v1.7.1`
+(see [Migrating to 2.0](/docs/migration/2.0/#go-install-a-new-module-path)).
 
 ## Container image
 

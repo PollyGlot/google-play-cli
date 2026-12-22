@@ -5,8 +5,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/PollyGlot/google-play-cli/internal/play/listings"
-	"github.com/PollyGlot/google-play-cli/internal/play/tracks"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/listings"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/tracks"
 )
 
 const (

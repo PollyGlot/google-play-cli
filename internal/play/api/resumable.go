@@ -12,7 +12,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/PollyGlot/google-play-cli/internal/transport"
+	"github.com/PollyGlot/google-play-cli/v2/internal/transport"
 )
 
 const ResumableChunkSize = 8 * 1024 * 1024

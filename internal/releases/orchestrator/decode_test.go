@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/releases/orchestrator"
+	"github.com/PollyGlot/google-play-cli/v2/internal/releases/orchestrator"
 )
 
 func TestRollout_malformedTrackIn2xx_exit30(t *testing.T) {

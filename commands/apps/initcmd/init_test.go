@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/apps/initcmd"
-	"github.com/PollyGlot/google-play-cli/internal/config"
+	"github.com/PollyGlot/google-play-cli/v2/commands/apps/initcmd"
+	"github.com/PollyGlot/google-play-cli/v2/internal/config"
 )
 
 func runCmd(t *testing.T, opts initcmd.Options, args ...string) (string, string, error) {

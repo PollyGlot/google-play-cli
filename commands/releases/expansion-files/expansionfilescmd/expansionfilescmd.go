@@ -5,8 +5,8 @@ import (
 	"io"
 	"strings"
 
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/play/expansionfiles"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/expansionfiles"
 )
 
 func NormalizeType(t string) (string, error) {

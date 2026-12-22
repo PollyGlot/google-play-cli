@@ -3,9 +3,9 @@ package apply_test
 import (
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/iap/apply"
-	"github.com/PollyGlot/google-play-cli/internal/monetization/reconcile"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/v2/commands/iap/apply"
+	"github.com/PollyGlot/google-play-cli/v2/internal/monetization/reconcile"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
 )
 
 func TestRenderJSON_dryRunDestructive_golden(t *testing.T) {

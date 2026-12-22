@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/PollyGlot/google-play-cli/internal/destfile"
+	"github.com/PollyGlot/google-play-cli/v2/internal/destfile"
 )
 
 func TestStream_fifoDest_readerSeesEOFOnFailure_fifoKept(t *testing.T) {

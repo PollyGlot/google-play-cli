@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/metadata/locale"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/locale"
 )
 
 var googleList = []string{

@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	listcmd "github.com/PollyGlot/google-play-cli/commands/games/achievements/list"
-	"github.com/PollyGlot/google-play-cli/commands/games/gamescmd/gamescmdtest"
+	listcmd "github.com/PollyGlot/google-play-cli/v2/commands/games/achievements/list"
+	"github.com/PollyGlot/google-play-cli/v2/commands/games/gamescmd/gamescmdtest"
 )
 
 const listBody = `{"kind":"x","items":[{"id":"a1","achievementType":"STANDARD","draft":{"name":{"translations":[{"locale":"en-US","value":"Win"}]},"pointValue":10}}],"nextPageToken":"tok"}`

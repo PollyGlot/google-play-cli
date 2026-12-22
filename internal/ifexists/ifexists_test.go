@@ -7,9 +7,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/ifexists"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/ifexists"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
 )
 
 func parse(t *testing.T, allowed []ifexists.Policy, args ...string) (ifexists.Policy, *cobra.Command, error) {

@@ -10,9 +10,9 @@ permission handling on every OS) that every install channel already covers,
 each in its own idiom:
 
 ```bash
-brew upgrade --cask gplay                                        # Homebrew
-curl -fsSL https://gplay.sh/install | sh                         # install script, checksum-verified
-go install github.com/PollyGlot/google-play-cli/cmd/gplay@latest # go install
+brew upgrade --cask gplay                                           # Homebrew
+curl -fsSL https://gplay.sh/install | sh                            # install script, checksum-verified
+go install github.com/PollyGlot/google-play-cli/v2/cmd/gplay@latest # go install
 ```
 
 A self-update would also fight those channels: once a Homebrew-installed

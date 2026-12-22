@@ -11,8 +11,8 @@ import (
 	"os"
 	"sort"
 
-	"github.com/PollyGlot/google-play-cli/internal/metadata/imagetree"
-	"github.com/PollyGlot/google-play-cli/internal/play/images"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/imagetree"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/images"
 )
 
 const RulesVersion = "2026-06-01"

@@ -13,11 +13,11 @@ import (
 
 	"golang.org/x/oauth2"
 
-	createcmd "github.com/PollyGlot/google-play-cli/commands/recovery/create"
-	"github.com/PollyGlot/google-play-cli/internal/auth/serviceaccount"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	createcmd "github.com/PollyGlot/google-play-cli/v2/commands/recovery/create"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/serviceaccount"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 const draftBody = `{"appRecoveryId":"555","status":"RECOVERY_STATUS_DRAFT"}`

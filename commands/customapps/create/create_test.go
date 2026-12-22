@@ -16,14 +16,14 @@ import (
 
 	"golang.org/x/oauth2"
 
-	createcmd "github.com/PollyGlot/google-play-cli/commands/customapps/create"
-	"github.com/PollyGlot/google-play-cli/internal/artifacttest"
-	"github.com/PollyGlot/google-play-cli/internal/auth/serviceaccount"
-	"github.com/PollyGlot/google-play-cli/internal/config"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/team/addressing"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	createcmd "github.com/PollyGlot/google-play-cli/v2/commands/customapps/create"
+	"github.com/PollyGlot/google-play-cli/v2/internal/artifacttest"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/serviceaccount"
+	"github.com/PollyGlot/google-play-cli/v2/internal/config"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/team/addressing"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 const createdApp = `{"title":"My Internal App","languageCode":"en-US","packageName":"com.example.internal"}`

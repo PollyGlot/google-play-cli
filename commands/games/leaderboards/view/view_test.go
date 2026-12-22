@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/games/gamescmd/gamescmdtest"
-	viewcmd "github.com/PollyGlot/google-play-cli/commands/games/leaderboards/view"
+	"github.com/PollyGlot/google-play-cli/v2/commands/games/gamescmd/gamescmdtest"
+	viewcmd "github.com/PollyGlot/google-play-cli/v2/commands/games/leaderboards/view"
 )
 
 const viewBody = `{"id":"l9","scoreOrder":"SMALLER_IS_BETTER","scoreMin":"0","scoreMax":"999"}`

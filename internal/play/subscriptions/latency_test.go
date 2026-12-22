@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/play/latency"
-	"github.com/PollyGlot/google-play-cli/internal/play/subscriptions"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/latency"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/subscriptions"
 )
 
 func TestWrites_carryTheLatencyToleranceOnlyWhenSet(t *testing.T) {

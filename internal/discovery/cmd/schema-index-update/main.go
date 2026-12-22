@@ -6,8 +6,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/PollyGlot/google-play-cli/internal/discovery"
-	"github.com/PollyGlot/google-play-cli/internal/schemaindex"
+	"github.com/PollyGlot/google-play-cli/v2/internal/discovery"
+	"github.com/PollyGlot/google-play-cli/v2/internal/schemaindex"
 )
 
 func main() {

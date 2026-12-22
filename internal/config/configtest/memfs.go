@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/PollyGlot/google-play-cli/internal/config"
+	"github.com/PollyGlot/google-play-cli/v2/internal/config"
 )
 
 var _ config.FS = (*MemFS)(nil)

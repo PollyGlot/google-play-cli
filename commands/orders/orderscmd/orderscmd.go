@@ -6,7 +6,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/PollyGlot/google-play-cli/internal/play/api"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/api"
 )
 
 const PermViewFinancialData = "CAN_VIEW_FINANCIAL_DATA"

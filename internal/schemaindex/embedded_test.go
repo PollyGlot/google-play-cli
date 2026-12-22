@@ -3,7 +3,7 @@ package schemaindex_test
 import (
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/schemaindex"
+	"github.com/PollyGlot/google-play-cli/v2/internal/schemaindex"
 )
 
 func TestEmbeddedCarriesBothServices(t *testing.T) {

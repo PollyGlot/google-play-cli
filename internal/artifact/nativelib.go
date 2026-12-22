@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/PollyGlot/google-play-cli/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
 )
 
 const (

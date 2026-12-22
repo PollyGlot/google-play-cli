@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/metadata/apply"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/listing"
+	"github.com/PollyGlot/google-play-cli/v2/commands/metadata/apply"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/listing"
 )
 
 func TestRun_unlistedLocale_warnsAndApplies(t *testing.T) {

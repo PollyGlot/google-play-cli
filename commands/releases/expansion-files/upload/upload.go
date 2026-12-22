@@ -7,14 +7,14 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/PollyGlot/google-play-cli/commands/edits/commitflags"
-	"github.com/PollyGlot/google-play-cli/commands/releases/expansion-files/expansionfilescmd"
-	"github.com/PollyGlot/google-play-cli/internal/artifact"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
-	"github.com/PollyGlot/google-play-cli/internal/play/edits"
-	"github.com/PollyGlot/google-play-cli/internal/play/expansionfiles"
+	"github.com/PollyGlot/google-play-cli/v2/commands/edits/commitflags"
+	"github.com/PollyGlot/google-play-cli/v2/commands/releases/expansion-files/expansionfilescmd"
+	"github.com/PollyGlot/google-play-cli/v2/internal/artifact"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/edits"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/expansionfiles"
 )
 
 type Input struct {

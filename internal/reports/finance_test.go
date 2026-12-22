@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/reports/bucket"
+	"github.com/PollyGlot/google-play-cli/v2/internal/reports/bucket"
 )
 
 func TestCatalogue_financeFamilies(t *testing.T) {

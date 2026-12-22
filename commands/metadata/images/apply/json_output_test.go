@@ -6,11 +6,11 @@ import (
 	"strings"
 	"testing"
 
-	imagesapply "github.com/PollyGlot/google-play-cli/commands/metadata/images/apply"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/imagediff"
-	"github.com/PollyGlot/google-play-cli/internal/metadata/imageorchestrator"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
-	"github.com/PollyGlot/google-play-cli/internal/play/images"
+	imagesapply "github.com/PollyGlot/google-play-cli/v2/commands/metadata/images/apply"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/imagediff"
+	"github.com/PollyGlot/google-play-cli/v2/internal/metadata/imageorchestrator"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/images"
 )
 
 func blob(name string) []byte { return []byte("png:" + name) }

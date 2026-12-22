@@ -3,8 +3,8 @@ package status_test
 import (
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/auth/status"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/v2/commands/auth/status"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
 )
 
 func TestRenderJSON_inactive_golden(t *testing.T) {

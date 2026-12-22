@@ -5,9 +5,9 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 
-	"github.com/PollyGlot/google-play-cli/internal/play/accessibleapps"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/accessibleapps"
 )
 
 func pinned() *testkit.Fake { return testkit.NewFake(testkit.Any(http.StatusOK, `{}`)) }

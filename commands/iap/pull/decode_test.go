@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	pullcmd "github.com/PollyGlot/google-play-cli/commands/iap/pull"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	pullcmd "github.com/PollyGlot/google-play-cli/v2/commands/iap/pull"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 func TestRun_malformedLiveItemIn2xx_exit30(t *testing.T) {

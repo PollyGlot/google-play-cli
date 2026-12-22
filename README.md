@@ -71,7 +71,7 @@ Linux, macOS, and Windows are on the
 
 ```bash
 # go install
-go install github.com/PollyGlot/google-play-cli/cmd/gplay@latest
+go install github.com/PollyGlot/google-play-cli/v2/cmd/gplay@latest
 
 # Homebrew
 brew install PollyGlot/tap/gplay

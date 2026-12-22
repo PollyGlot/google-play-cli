@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	statuscmd "github.com/PollyGlot/google-play-cli/commands/edits/status"
-	"github.com/PollyGlot/google-play-cli/internal/config"
-	"github.com/PollyGlot/google-play-cli/internal/editpin"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
+	statuscmd "github.com/PollyGlot/google-play-cli/v2/commands/edits/status"
+	"github.com/PollyGlot/google-play-cli/v2/internal/config"
+	"github.com/PollyGlot/google-play-cli/v2/internal/editpin"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
 )
 
 const pkg = "com.example.app"

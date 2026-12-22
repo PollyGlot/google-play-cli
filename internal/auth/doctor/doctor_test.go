@@ -18,10 +18,10 @@ import (
 
 	"golang.org/x/oauth2"
 
-	"github.com/PollyGlot/google-play-cli/internal/auth/doctor"
-	"github.com/PollyGlot/google-play-cli/internal/auth/serviceaccount"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
-	"github.com/PollyGlot/google-play-cli/internal/transport"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/doctor"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/serviceaccount"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/transport"
 )
 
 func scopeWired(rt http.RoundTripper) (*http.Client, *transport.ScopeObserver) {

@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/releases/upload"
+	"github.com/PollyGlot/google-play-cli/v2/commands/releases/upload"
 )
 
 func TestRun_notesDir_warnsOnlyForUnlistedLocales(t *testing.T) {

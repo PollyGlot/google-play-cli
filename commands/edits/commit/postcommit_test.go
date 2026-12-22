@@ -5,10 +5,10 @@ import (
 	"strings"
 	"testing"
 
-	commitcmd "github.com/PollyGlot/google-play-cli/commands/edits/commit"
-	"github.com/PollyGlot/google-play-cli/internal/config"
-	"github.com/PollyGlot/google-play-cli/internal/editpin"
-	"github.com/PollyGlot/google-play-cli/internal/testkit"
+	commitcmd "github.com/PollyGlot/google-play-cli/v2/commands/edits/commit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/config"
+	"github.com/PollyGlot/google-play-cli/v2/internal/editpin"
+	"github.com/PollyGlot/google-play-cli/v2/internal/testkit"
 )
 
 type failRemoveFS struct{ config.FS }

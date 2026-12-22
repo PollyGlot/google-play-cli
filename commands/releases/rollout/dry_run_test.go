@@ -6,9 +6,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/releases/rollout"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/output"
+	"github.com/PollyGlot/google-play-cli/v2/commands/releases/rollout"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output"
 )
 
 func TestRun_dryRun_jsonCarriesDryRunRequiresAndTheRequestedVersionCode(t *testing.T) {

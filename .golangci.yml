@@ -65,7 +65,7 @@ linters:
           files:
             - "!$test"
           deny:
-            - pkg: github.com/PollyGlot/google-play-cli/internal/artifacttest
+            - pkg: github.com/PollyGlot/google-play-cli/v2/internal/artifacttest
               desc: "test fixture builders; only _test.go files may import them"
     exhaustive:
       default-signifies-exhaustive: true

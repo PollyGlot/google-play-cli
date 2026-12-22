@@ -4,9 +4,9 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/releases/promote"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
-	"github.com/PollyGlot/google-play-cli/internal/releases/orchestrator"
+	"github.com/PollyGlot/google-play-cli/v2/commands/releases/promote"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/v2/internal/releases/orchestrator"
 )
 
 const promoteUpdateBody = `{

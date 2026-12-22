@@ -3,9 +3,9 @@ package auditcmd_test
 import (
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/apps/auditcmd"
-	"github.com/PollyGlot/google-play-cli/internal/audit"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/v2/commands/apps/auditcmd"
+	"github.com/PollyGlot/google-play-cli/v2/internal/audit"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
 )
 
 func TestRenderJSON_clean_golden(t *testing.T) {

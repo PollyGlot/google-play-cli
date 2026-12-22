@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	exitcodes "github.com/PollyGlot/google-play-cli/commands/help/exitcodes"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
+	exitcodes "github.com/PollyGlot/google-play-cli/v2/commands/help/exitcodes"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
 )
 
 func TestExitCodesHelp_surfacesCode3(t *testing.T) {

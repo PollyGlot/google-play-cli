@@ -3,9 +3,9 @@ package apply_test
 import (
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/subscriptions/apply"
-	"github.com/PollyGlot/google-play-cli/internal/monetization/reconcile"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/v2/commands/subscriptions/apply"
+	"github.com/PollyGlot/google-play-cli/v2/internal/monetization/reconcile"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
 )
 
 func fullPlan() reconcile.Plan {

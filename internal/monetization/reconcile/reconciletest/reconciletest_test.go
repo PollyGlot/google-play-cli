@@ -4,9 +4,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/monetization/reconcile"
-	"github.com/PollyGlot/google-play-cli/internal/monetization/reconcile/reconciletest"
-	"github.com/PollyGlot/google-play-cli/internal/schemaindex"
+	"github.com/PollyGlot/google-play-cli/v2/internal/monetization/reconcile"
+	"github.com/PollyGlot/google-play-cli/v2/internal/monetization/reconcile/reconciletest"
+	"github.com/PollyGlot/google-play-cli/v2/internal/schemaindex"
 )
 
 func TestUncovered(t *testing.T) {

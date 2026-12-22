@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/releases/promote"
-	"github.com/PollyGlot/google-play-cli/internal/exit"
+	"github.com/PollyGlot/google-play-cli/v2/commands/releases/promote"
+	"github.com/PollyGlot/google-play-cli/v2/internal/exit"
 )
 
 func notesDirWith(t *testing.T, name string) string {

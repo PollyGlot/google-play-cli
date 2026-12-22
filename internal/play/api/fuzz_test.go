@@ -3,7 +3,7 @@ package api_test
 import (
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/play/api"
+	"github.com/PollyGlot/google-play-cli/v2/internal/play/api"
 )
 
 func FuzzParseErrorEnvelope(f *testing.F) {

@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/auth/token"
+	"github.com/PollyGlot/google-play-cli/v2/internal/auth/token"
 )
 
 func scopeFromAssertion(t *testing.T, req *http.Request) string {

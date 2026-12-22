@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/PollyGlot/google-play-cli/internal/discovery"
+	"github.com/PollyGlot/google-play-cli/v2/internal/discovery"
 )
 
 func main() {

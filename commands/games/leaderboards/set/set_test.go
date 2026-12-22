@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/games/gamescmd"
-	"github.com/PollyGlot/google-play-cli/commands/games/gamescmd/gamescmdtest"
-	setcmd "github.com/PollyGlot/google-play-cli/commands/games/leaderboards/set"
+	"github.com/PollyGlot/google-play-cli/v2/commands/games/gamescmd"
+	"github.com/PollyGlot/google-play-cli/v2/commands/games/gamescmd/gamescmdtest"
+	setcmd "github.com/PollyGlot/google-play-cli/v2/commands/games/leaderboards/set"
 )
 
 func TestRun_happyPath_putsToResource(t *testing.T) {

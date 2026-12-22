@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/commands/games/gamescmd"
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/v2/commands/games/gamescmd"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
 )
 
 const achievementBody = `{"achievementType":"STANDARD","initialState":"REVEALED","draft":{"name":{"translations":[{"locale":"en-US","value":"First <Boss> & Beyond"}]},"pointValue":10}}`

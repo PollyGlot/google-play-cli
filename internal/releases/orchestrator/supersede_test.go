@@ -7,7 +7,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/releases/orchestrator"
+	"github.com/PollyGlot/google-play-cli/v2/internal/releases/orchestrator"
 )
 
 func releasesSent(t *testing.T, body []byte) []json.RawMessage {

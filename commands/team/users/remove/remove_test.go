@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
-	removecmd "github.com/PollyGlot/google-play-cli/commands/team/users/remove"
-	"github.com/PollyGlot/google-play-cli/internal/kernel"
-	"github.com/PollyGlot/google-play-cli/internal/teamtest"
+	removecmd "github.com/PollyGlot/google-play-cli/v2/commands/team/users/remove"
+	"github.com/PollyGlot/google-play-cli/v2/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/v2/internal/teamtest"
 )
 
 func exitCodeOf(t *testing.T, err error) int {

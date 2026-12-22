@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	applycmd "github.com/PollyGlot/google-play-cli/commands/subscriptions/apply"
-	pullcmd "github.com/PollyGlot/google-play-cli/commands/subscriptions/pull"
+	applycmd "github.com/PollyGlot/google-play-cli/v2/commands/subscriptions/apply"
+	pullcmd "github.com/PollyGlot/google-play-cli/v2/commands/subscriptions/pull"
 )
 
 const datedOffers = `{"subscriptionOffers":[

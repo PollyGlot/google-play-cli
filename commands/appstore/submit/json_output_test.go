@@ -3,7 +3,7 @@ package submit
 import (
 	"testing"
 
-	"github.com/PollyGlot/google-play-cli/internal/output/outputtest"
+	"github.com/PollyGlot/google-play-cli/v2/internal/output/outputtest"
 )
 
 var sampleSummary = summary{DeveloperName: "Example <Games> & Co", Locales: 2, ApkSets: 1, PolicyDeclarations: 3}
