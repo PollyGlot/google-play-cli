@@ -543,7 +543,8 @@ the Play Console) for an implicit Edit, `gplay edits status --live` for
 `gplay edits commit` (the pin stays; an Edit that is gone was most likely
 committed). A failure that proves the commit never left (a DNS or dial error, a
 refused token exchange) keeps its ordinary code. `--retry` never replays
-`edits.commit` in any case.
+`edits.commit` in any case. Every other write that is not safe to send twice
+follows the same rule under its own code, `WRITE_OUTCOME_UNKNOWN` (§9).
 
 ### Reads and the pinned Edit
 
@@ -995,8 +996,9 @@ seconds instead of stalling a CI job until the runner-level kill:
 
 A deadline-exceeded failure is a transport-level error and maps to **exit 50**
 (network), the retry-safe bucket, so the same CI wrapper that retries a DNS
-blip retries a timeout. The exception is a timeout on an Edit commit, whose
-outcome is then unknown (`COMMIT_OUTCOME_UNKNOWN`, §4 and §9).
+blip retries a timeout. The exception is a timeout on an Edit commit or another
+non-idempotent write, whose outcome is then unknown (`COMMIT_OUTCOME_UNKNOWN`,
+`WRITE_OUTCOME_UNKNOWN`, §4 and §9).
 
 How the bound is wired, since the OAuth2 library fights it in two places:
 
@@ -1115,8 +1117,9 @@ The table of codes, meanings and retry safety is generated from the catalog in
 [the exit-codes page](../website/src/content/docs/docs/concepts/exit-codes.md)
 by `make docs-update`, and `TestGeneratedDocs_areFresh` fails when it drifts.
 Two details the generated rows leave out: exit `10` also covers a token the
-API refuses with a `401`, and `40`/`50` are retry-safe except for an Edit commit
-(`COMMIT_OUTCOME_UNKNOWN`, §4).
+API refuses with a `401`, and `40`/`50` are retry-safe except for a
+non-idempotent write that may have been applied (`COMMIT_OUTCOME_UNKNOWN` for an
+Edit commit, §4, `WRITE_OUTCOME_UNKNOWN` for the others, below).
 
 **The envelope's `retryable` field is the authority, not the exit code.** The
 Retry-safe column describes a bucket, and one failure can be narrower than its
@@ -1125,7 +1128,21 @@ timeout, a reset, a `5xx`, an interrupt) may already be live, so it keeps exit
 `50` or `40` and is **not** safe to retry (`COMMIT_OUTCOME_UNKNOWN`, §4). Under
 `--output json`, the error envelope's `retryable` (§9.1) settles it for the
 failure at hand. A caller that reads only the exit code must treat a `50` or
-`40` from a commit as unknown and check the live state before re-running.
+`40` from a commit, or from another non-idempotent write, as unknown and check
+the live state before re-running.
+
+**A non-idempotent write that may have been applied is
+`WRITE_OUTCOME_UNKNOWN`, not retryable.** Sending `orders refund`,
+`customapps create` or a `games` create twice refunds or creates twice. When such
+a call fails after it left the machine (a timeout, a reset, a `5xx`), it keeps
+exit `50` or `40` and carries this code; the message names the command that shows
+whether it landed (`gplay orders view` after a refund), or says that gplay has
+none. Which calls are concerned is the idempotency flag of
+`internal/apiregistry`, the one `--retry` obeys. A failure that proves the call
+never left (a DNS or dial error, a token exchange that failed) and a `429` stay
+retryable. So does a write staged in an implicit Edit: gplay never committed that
+Edit, so nothing is live and a re-run opens another one
+([ADR-0074](./adr/0074-write-outcome-unknown.md)).
 
 **An already used versionCode exits 60, not 11.** Google refuses such an upload
 with the same `403` and `PERMISSION_DENIED` status as a missing permission.

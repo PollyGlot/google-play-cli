@@ -35,6 +35,12 @@ func (e *AuthError) Unwrap() error { return e.Cause }
 
 func (*AuthError) ExitCode() int { return 10 }
 
+type ExchangeError struct{ Cause error }
+
+func (e *ExchangeError) Error() string { return e.Cause.Error() }
+
+func (e *ExchangeError) Unwrap() error { return e.Cause }
+
 func Source(ctx context.Context, sa *serviceaccount.ServiceAccount, scopes ...string) (oauth2.TokenSource, error) {
 	if len(scopes) == 0 {
 		scopes = []string{AndroidPublisherScope}
@@ -71,7 +77,7 @@ func (w *wrappedSource) Token() (*oauth2.Token, error) {
 			}
 		}
 	}
-	return nil, err
+	return nil, &ExchangeError{Cause: err}
 }
 
 var credentialRefusals = map[string]bool{

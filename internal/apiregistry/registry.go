@@ -4,6 +4,7 @@ type Entry struct {
 	MethodID string
 	Commands []string
 	Note     string
+	Check    string
 }
 
 func Entries() []Entry {
@@ -21,6 +22,7 @@ var entries = []Entry{
 	{
 		MethodID: "androidpublisher.edits.commit",
 		Commands: []string{"edits commit"},
+		Check:    "edits status --live",
 		Note:     "also called implicitly at the end of every mutating Edit-scoped command",
 	},
 	{
@@ -38,11 +40,11 @@ var entries = []Entry{
 		Commands: []string{"edits validate"},
 	},
 
-	{MethodID: "androidpublisher.edits.apks.addexternallyhosted", Commands: []string{"releases upload"}, Note: "--externally-hosted registers an APK served from the organisation's own host, Managed Play private apps only (#546)"},
+	{MethodID: "androidpublisher.edits.apks.addexternallyhosted", Commands: []string{"releases upload"}, Check: "releases artifacts list", Note: "--externally-hosted registers an APK served from the organisation's own host, Managed Play private apps only (#546)"},
 	{MethodID: "androidpublisher.edits.apks.list", Commands: []string{"releases artifacts list", "releases version-code next"}, Note: "the apk kind; read inside a read-only Edit or the pinned explicit one"},
-	{MethodID: "androidpublisher.edits.apks.upload", Commands: []string{"releases upload"}, Note: "an .apk payload rides releases upload (ADR-0036)"},
+	{MethodID: "androidpublisher.edits.apks.upload", Commands: []string{"releases upload"}, Check: "releases artifacts list", Note: "an .apk payload rides releases upload (ADR-0036)"},
 	{MethodID: "androidpublisher.edits.bundles.list", Commands: []string{"releases artifacts list", "releases version-code next"}, Note: "the bundle kind; read inside a read-only Edit or the pinned explicit one"},
-	{MethodID: "androidpublisher.edits.bundles.upload", Commands: []string{"releases upload"}, Note: "the .aab path, resumable upload host"},
+	{MethodID: "androidpublisher.edits.bundles.upload", Commands: []string{"releases upload"}, Check: "releases artifacts list", Note: "the .aab path, resumable upload host"},
 	{MethodID: "androidpublisher.edits.countryavailability.get", Commands: []string{"tracks availability view"}},
 	{MethodID: "androidpublisher.edits.deobfuscationfiles.upload", Commands: []string{"releases mappings upload", "releases upload"}, Note: "releases upload calls it only with --mapping, in the same Edit"},
 	{MethodID: "androidpublisher.edits.details.get", Commands: []string{"apps details view", "apps view", "apps audit"}},
@@ -75,14 +77,14 @@ var entries = []Entry{
 	},
 
 	{MethodID: "androidpublisher.applications.dataSafety", Commands: []string{"compliance datasafety set"}},
-	{MethodID: "androidpublisher.applications.deviceTierConfigs.create", Commands: []string{"device-tiers create"}},
+	{MethodID: "androidpublisher.applications.deviceTierConfigs.create", Commands: []string{"device-tiers create"}, Check: "device-tiers list"},
 	{MethodID: "androidpublisher.applications.deviceTierConfigs.get", Commands: []string{"device-tiers view"}},
 	{MethodID: "androidpublisher.applications.deviceTierConfigs.list", Commands: []string{"device-tiers list"}},
 	{MethodID: "androidpublisher.applications.tracks.releases.list", Commands: []string{"releases lifecycle list"}, Note: "Edit-less release lifecycle states, including review and publication (#964)"},
-	{MethodID: "androidpublisher.apprecovery.addTargeting", Commands: []string{"recovery add-targeting"}},
-	{MethodID: "androidpublisher.apprecovery.cancel", Commands: []string{"recovery cancel"}},
-	{MethodID: "androidpublisher.apprecovery.create", Commands: []string{"recovery create"}},
-	{MethodID: "androidpublisher.apprecovery.deploy", Commands: []string{"recovery deploy"}},
+	{MethodID: "androidpublisher.apprecovery.addTargeting", Commands: []string{"recovery add-targeting"}, Check: "recovery list"},
+	{MethodID: "androidpublisher.apprecovery.cancel", Commands: []string{"recovery cancel"}, Check: "recovery list"},
+	{MethodID: "androidpublisher.apprecovery.create", Commands: []string{"recovery create"}, Check: "recovery list"},
+	{MethodID: "androidpublisher.apprecovery.deploy", Commands: []string{"recovery deploy"}, Check: "recovery list"},
 	{MethodID: "androidpublisher.apprecovery.list", Commands: []string{"recovery list"}},
 	{MethodID: "androidpublisher.appsigning.enrollApp", Commands: []string{"signing enroll"}, Note: "--confirm-gated (ADR-0043)"},
 	{MethodID: "androidpublisher.appsigning.rotateAppSigningKey", Commands: []string{"signing rotate"}, Note: "--confirm-gated (ADR-0043)"},
@@ -92,8 +94,8 @@ var entries = []Entry{
 	{MethodID: "androidpublisher.internalappsharingartifacts.uploadbundle", Commands: []string{"releases sharing upload"}},
 	{MethodID: "androidpublisher.reviews.get", Commands: []string{"reviews view"}},
 	{MethodID: "androidpublisher.reviews.list", Commands: []string{"reviews list"}},
-	{MethodID: "androidpublisher.reviews.reply", Commands: []string{"reviews reply"}},
-	{MethodID: "androidpublisher.systemapks.variants.create", Commands: []string{"releases system-apks create"}},
+	{MethodID: "androidpublisher.reviews.reply", Commands: []string{"reviews reply"}, Check: "reviews view"},
+	{MethodID: "androidpublisher.systemapks.variants.create", Commands: []string{"releases system-apks create"}, Check: "releases system-apks list"},
 	{MethodID: "androidpublisher.systemapks.variants.download", Commands: []string{"releases system-apks download"}, Note: "binary body written to a file (ADR-0034)"},
 	{MethodID: "androidpublisher.systemapks.variants.get", Commands: []string{"releases system-apks view"}},
 	{MethodID: "androidpublisher.systemapks.variants.list", Commands: []string{"releases system-apks list"}},
@@ -109,7 +111,7 @@ var entries = []Entry{
 
 	{MethodID: "androidpublisher.orders.batchget", Commands: []string{"orders view"}, Note: "the multi-id form of orders view"},
 	{MethodID: "androidpublisher.orders.get", Commands: []string{"orders view"}},
-	{MethodID: "androidpublisher.orders.refund", Commands: []string{"orders refund"}, Note: "--confirm-gated, money-moving (ADR-0031)"},
+	{MethodID: "androidpublisher.orders.refund", Commands: []string{"orders refund"}, Check: "orders view", Note: "--confirm-gated, money-moving (ADR-0031)"},
 	{MethodID: "androidpublisher.purchases.voidedpurchases.list", Commands: []string{"orders voided list"}, Note: "voided-purchases feed for refund/chargeback reconciliation (#346)"},
 	{
 		MethodID: "androidpublisher.inappproducts.list",
@@ -120,24 +122,24 @@ var entries = []Entry{
 	{MethodID: "androidpublisher.monetization.onetimeproducts.delete", Commands: []string{"iap apply"}},
 	{MethodID: "androidpublisher.monetization.onetimeproducts.list", Commands: []string{"iap pull"}},
 	{MethodID: "androidpublisher.monetization.onetimeproducts.patch", Commands: []string{"iap apply"}, Note: "allowMissing makes patch the create: the API has no insert"},
-	{MethodID: "androidpublisher.monetization.onetimeproducts.purchaseOptions.batchUpdateStates", Commands: []string{"iap apply"}, Note: "declarative `state:` on a purchase option; the only state write path of that sub-resource"},
-	{MethodID: "androidpublisher.monetization.onetimeproducts.purchaseOptions.offers.activate", Commands: []string{"iap apply"}, Note: "declarative `state:` on a one-time offer"},
-	{MethodID: "androidpublisher.monetization.onetimeproducts.purchaseOptions.offers.batchDelete", Commands: []string{"iap apply"}},
-	{MethodID: "androidpublisher.monetization.onetimeproducts.purchaseOptions.offers.batchUpdate", Commands: []string{"iap apply"}, Note: "the only offer write path on one-time products"},
-	{MethodID: "androidpublisher.monetization.onetimeproducts.purchaseOptions.offers.cancel", Commands: []string{"iap apply"}, Note: "--confirm-gated: cancelling a pre-order offer is irreversible"},
-	{MethodID: "androidpublisher.monetization.onetimeproducts.purchaseOptions.offers.deactivate", Commands: []string{"iap apply"}},
+	{MethodID: "androidpublisher.monetization.onetimeproducts.purchaseOptions.batchUpdateStates", Commands: []string{"iap apply"}, Check: "iap apply --dry-run", Note: "declarative `state:` on a purchase option; the only state write path of that sub-resource"},
+	{MethodID: "androidpublisher.monetization.onetimeproducts.purchaseOptions.offers.activate", Commands: []string{"iap apply"}, Check: "iap apply --dry-run", Note: "declarative `state:` on a one-time offer"},
+	{MethodID: "androidpublisher.monetization.onetimeproducts.purchaseOptions.offers.batchDelete", Commands: []string{"iap apply"}, Check: "iap apply --dry-run"},
+	{MethodID: "androidpublisher.monetization.onetimeproducts.purchaseOptions.offers.batchUpdate", Commands: []string{"iap apply"}, Check: "iap apply --dry-run", Note: "the only offer write path on one-time products"},
+	{MethodID: "androidpublisher.monetization.onetimeproducts.purchaseOptions.offers.cancel", Commands: []string{"iap apply"}, Check: "iap apply --dry-run", Note: "--confirm-gated: cancelling a pre-order offer is irreversible"},
+	{MethodID: "androidpublisher.monetization.onetimeproducts.purchaseOptions.offers.deactivate", Commands: []string{"iap apply"}, Check: "iap apply --dry-run"},
 	{MethodID: "androidpublisher.monetization.onetimeproducts.purchaseOptions.offers.list", Commands: []string{"iap pull"}},
-	{MethodID: "androidpublisher.monetization.subscriptions.basePlans.activate", Commands: []string{"subscriptions apply"}, Note: "declarative `state:` on a base plan"},
-	{MethodID: "androidpublisher.monetization.subscriptions.basePlans.deactivate", Commands: []string{"subscriptions apply"}},
+	{MethodID: "androidpublisher.monetization.subscriptions.basePlans.activate", Commands: []string{"subscriptions apply"}, Check: "subscriptions apply --dry-run", Note: "declarative `state:` on a base plan"},
+	{MethodID: "androidpublisher.monetization.subscriptions.basePlans.deactivate", Commands: []string{"subscriptions apply"}, Check: "subscriptions apply --dry-run"},
 	{MethodID: "androidpublisher.monetization.subscriptions.basePlans.delete", Commands: []string{"subscriptions apply"}, Note: "--confirm-gated; an ACTIVE base plan is refused while planning, the API decides for an INACTIVE one"},
 	{MethodID: "androidpublisher.monetization.subscriptions.basePlans.migratePrices", Commands: []string{"subscriptions prices migrate"}, Note: "--confirm-gated, reprices live subscribers"},
-	{MethodID: "androidpublisher.monetization.subscriptions.basePlans.offers.activate", Commands: []string{"subscriptions apply"}},
-	{MethodID: "androidpublisher.monetization.subscriptions.basePlans.offers.create", Commands: []string{"subscriptions apply"}},
-	{MethodID: "androidpublisher.monetization.subscriptions.basePlans.offers.deactivate", Commands: []string{"subscriptions apply"}},
+	{MethodID: "androidpublisher.monetization.subscriptions.basePlans.offers.activate", Commands: []string{"subscriptions apply"}, Check: "subscriptions apply --dry-run"},
+	{MethodID: "androidpublisher.monetization.subscriptions.basePlans.offers.create", Commands: []string{"subscriptions apply"}, Check: "subscriptions apply --dry-run"},
+	{MethodID: "androidpublisher.monetization.subscriptions.basePlans.offers.deactivate", Commands: []string{"subscriptions apply"}, Check: "subscriptions apply --dry-run"},
 	{MethodID: "androidpublisher.monetization.subscriptions.basePlans.offers.delete", Commands: []string{"subscriptions apply"}},
 	{MethodID: "androidpublisher.monetization.subscriptions.basePlans.offers.list", Commands: []string{"subscriptions pull"}},
 	{MethodID: "androidpublisher.monetization.subscriptions.basePlans.offers.patch", Commands: []string{"subscriptions apply"}},
-	{MethodID: "androidpublisher.monetization.subscriptions.create", Commands: []string{"subscriptions apply"}},
+	{MethodID: "androidpublisher.monetization.subscriptions.create", Commands: []string{"subscriptions apply"}, Check: "subscriptions apply --dry-run"},
 	{MethodID: "androidpublisher.monetization.subscriptions.delete", Commands: []string{"subscriptions apply"}},
 	{MethodID: "androidpublisher.monetization.subscriptions.list", Commands: []string{"subscriptions pull"}},
 	{
@@ -146,10 +148,10 @@ var entries = []Entry{
 		Note:     "also carries base-plan config and per-territory prices: the sub-resource has no create/patch",
 	},
 
-	{MethodID: "androidpublisher.grants.create", Commands: []string{"team grants set"}},
+	{MethodID: "androidpublisher.grants.create", Commands: []string{"team grants set"}, Check: "team grants list"},
 	{MethodID: "androidpublisher.grants.delete", Commands: []string{"team grants remove"}},
 	{MethodID: "androidpublisher.grants.patch", Commands: []string{"team grants set"}},
-	{MethodID: "androidpublisher.users.create", Commands: []string{"team users add"}},
+	{MethodID: "androidpublisher.users.create", Commands: []string{"team users add"}, Check: "team users view"},
 	{MethodID: "androidpublisher.users.delete", Commands: []string{"team users remove"}},
 	{
 		MethodID: "androidpublisher.users.list",
@@ -188,12 +190,12 @@ var entries = []Entry{
 
 	{MethodID: "gamesConfiguration.achievementConfigurations.delete", Commands: []string{"games achievements remove"}},
 	{MethodID: "gamesConfiguration.achievementConfigurations.get", Commands: []string{"games achievements view"}},
-	{MethodID: "gamesConfiguration.achievementConfigurations.insert", Commands: []string{"games achievements create"}},
+	{MethodID: "gamesConfiguration.achievementConfigurations.insert", Commands: []string{"games achievements create"}, Check: "games achievements list"},
 	{MethodID: "gamesConfiguration.achievementConfigurations.list", Commands: []string{"games achievements list"}},
 	{MethodID: "gamesConfiguration.achievementConfigurations.update", Commands: []string{"games achievements set"}},
 	{MethodID: "gamesConfiguration.leaderboardConfigurations.delete", Commands: []string{"games leaderboards remove"}},
 	{MethodID: "gamesConfiguration.leaderboardConfigurations.get", Commands: []string{"games leaderboards view"}},
-	{MethodID: "gamesConfiguration.leaderboardConfigurations.insert", Commands: []string{"games leaderboards create"}},
+	{MethodID: "gamesConfiguration.leaderboardConfigurations.insert", Commands: []string{"games leaderboards create"}, Check: "games leaderboards list"},
 	{MethodID: "gamesConfiguration.leaderboardConfigurations.list", Commands: []string{"games leaderboards list"}},
 	{MethodID: "gamesConfiguration.leaderboardConfigurations.update", Commands: []string{"games leaderboards set"}},
 }

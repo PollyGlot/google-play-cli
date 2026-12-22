@@ -6,9 +6,13 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/PollyGlot/google-play-cli/internal/apiregistry"
+	"github.com/PollyGlot/google-play-cli/internal/auth/token"
 )
 
 type Error struct {
@@ -19,6 +23,9 @@ type Error struct {
 	Message    string
 	Reasons    []string
 	Cause      error
+
+	Method      apiregistry.Method
+	Uncommitted bool
 }
 
 func (e *Error) Error() string {
@@ -111,12 +118,49 @@ func NeverSent(cause error) bool {
 	if errors.As(cause, &coder) {
 		return true
 	}
+	var exchange *token.ExchangeError
+	if errors.As(cause, &exchange) {
+		return true
+	}
 	var dnsErr *net.DNSError
 	if errors.As(cause, &dnsErr) {
 		return true
 	}
 	var opErr *net.OpError
 	return errors.As(cause, &opErr) && opErr.Op == "dial"
+}
+
+func (e *Error) OutcomeUnknown() bool {
+	if e == nil || e.Method.ID == "" || e.Method.Idempotent || e.Uncommitted {
+		return false
+	}
+	if e.StatusCode >= 500 || isBodyRead(e.Cause) {
+		return true
+	}
+	if e.StatusCode != 0 {
+		return false
+	}
+	var failed *url.Error
+	if errors.As(e.Cause, &failed) && !strings.EqualFold(failed.Op, e.Method.Verb) {
+		return e.ExitCode() == StatusToExitCode(0)
+	}
+	return !NeverSent(e.Cause)
+}
+
+func ForMethod(m apiregistry.Method, err error) error {
+	var e *Error
+	if errors.As(err, &e) {
+		e.Method = m
+	}
+	return err
+}
+
+func LeftUncommitted(err error) error {
+	var e *Error
+	if errors.As(err, &e) {
+		e.Uncommitted = true
+	}
+	return err
 }
 
 const errorInfoType = "/google.rpc.ErrorInfo"

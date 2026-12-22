@@ -6,6 +6,8 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/PollyGlot/google-play-cli/internal/apiregistry"
+	"github.com/PollyGlot/google-play-cli/internal/exit"
 	"github.com/PollyGlot/google-play-cli/internal/play/api"
 )
 
@@ -50,6 +52,32 @@ func (e *ServiceDisabledError) Unwrap() error { return e.Cause }
 func ServiceDisabled(err error) error {
 	if apiErr, ok := api.ServiceDisabled(err); ok {
 		return &ServiceDisabledError{API: apiErr, Cause: err}
+	}
+	return err
+}
+
+type WriteOutcomeUnknownError struct {
+	Method apiregistry.Method
+	Cause  error
+}
+
+func (e *WriteOutcomeUnknownError) Error() string {
+	check := "check in the Play Console first (gplay has no command that reads it back)"
+	switch {
+	case e.Method.Check != "":
+		check = "check with `gplay " + e.Method.Check + "` first"
+	case strings.HasPrefix(e.Method.ID, "androidpublisher.edits."):
+		check = "the open Edit may already hold it: nothing is live before `gplay edits commit`, and `gplay edits discard` drops the Edit so you can stage it again"
+	}
+	return fmt.Sprintf("the write may have been applied before the failure; do not re-run blindly, %s: %v", check, e.Cause)
+}
+
+func (e *WriteOutcomeUnknownError) Unwrap() error { return e.Cause }
+
+func WriteOutcomeUnknown(err error) error {
+	var apiErr *api.Error
+	if errors.As(err, &apiErr) && exit.Classify(err).Code == exit.CodeWriteOutcomeUnknown {
+		return &WriteOutcomeUnknownError{Method: apiErr.Method, Cause: err}
 	}
 	return err
 }

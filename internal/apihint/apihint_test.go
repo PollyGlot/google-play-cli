@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/PollyGlot/google-play-cli/internal/apihint"
+	"github.com/PollyGlot/google-play-cli/internal/apiregistry"
 	"github.com/PollyGlot/google-play-cli/internal/exit"
 	"github.com/PollyGlot/google-play-cli/internal/play/api"
 )
@@ -82,5 +83,29 @@ func TestServiceDisabled_keepsTheCommandContextAndDropsTheGrantHint(t *testing.T
 	}
 	if strings.Contains(got, "Setup → API access") {
 		t.Errorf("message %q still sends the user to Play Console", got)
+	}
+}
+
+func TestWriteOutcomeUnknown_namesTheWayToCheck(t *testing.T) {
+	cases := []struct {
+		method, want string
+	}{
+		{"androidpublisher.orders.refund", "`gplay orders view`"},
+		{"playcustomapp.accounts.customApps.create", "Play Console"},
+		{"androidpublisher.edits.images.upload", "`gplay edits discard`"},
+	}
+	for _, tc := range cases {
+		cause := fmt.Errorf("wrapped: %w", &api.Error{Operation: "op", Package: "com.x", StatusCode: 503, Message: "boom", Method: apiregistry.MustResolve(tc.method)})
+		err := apihint.WriteOutcomeUnknown(cause)
+		if !strings.Contains(err.Error(), tc.want) || !strings.Contains(err.Error(), "boom") {
+			t.Errorf("%s: message %q, want it to name %s and keep the cause", tc.method, err, tc.want)
+		}
+		if got := exit.For(err); got != 40 {
+			t.Errorf("%s: exit = %d, want 40", tc.method, got)
+		}
+	}
+	read := &api.Error{Operation: "op", Package: "com.x", StatusCode: 503, Message: "boom", Method: apiregistry.MustResolve("androidpublisher.orders.get")}
+	if err := apihint.WriteOutcomeUnknown(read); err != error(read) {
+		t.Errorf("a failed read was rewritten: %v", err)
 	}
 }

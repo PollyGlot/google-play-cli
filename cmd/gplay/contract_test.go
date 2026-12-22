@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -316,7 +317,14 @@ func TestAPIRegistry_commandsNameRealLeaves(t *testing.T) {
 		byKey[leafKey(c)] = c
 	}
 	for _, e := range apiregistry.Entries() {
-		for _, credited := range e.Commands {
+		named := e.Commands
+		if e.Check != "" {
+			named = append(slices.Clone(named), e.Check)
+			if leaf := byKey[strings.TrimSuffix(e.Check, " --dry-run")]; leaf != nil && kernel.IsMutating(leaf) && !strings.HasSuffix(e.Check, " --dry-run") {
+				t.Errorf("apiregistry: %s is checked with %q, which writes: name a read", e.MethodID, e.Check)
+			}
+		}
+		for _, credited := range named {
 			words := strings.Fields(credited)
 			var leaf *cobra.Command
 			n := len(words)

@@ -136,7 +136,10 @@ rules behind it in [DESIGN §9](DESIGN.md#9-exit-codes); the short version:
 - `40`, `50` → upstream/network blip, **safe to retry**, except when the
   `--output json` envelope says `COMMIT_OUTCOME_UNKNOWN` (`retryable: false`):
   the Edit commit failed after it was sent and may be live, so check first
-  (`gplay releases list`, or `gplay edits status --live` after `edits commit`)
+  (`gplay releases list`, or `gplay edits status --live` after `edits commit`).
+  `WRITE_OUTCOME_UNKNOWN` says the same of any other write that is not safe to
+  send twice (`orders refund`, `customapps create`, ...): the message names the
+  command to check with
 - `10`, `11`, `20`, `30`, `60` → won't get better by retrying; surface the
   error
 - `2` → CLI usage bug in your workflow

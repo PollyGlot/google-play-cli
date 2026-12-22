@@ -168,13 +168,7 @@ func (e *CommitOutcomeUnknownError) DiagnosticCode() exit.Code {
 
 func commitOutcomeUnknown(err error, pkg, editID string, explicit bool) error {
 	var apiErr *api.Error
-	if !errors.As(err, &apiErr) {
-		return err
-	}
-	switch {
-	case apiErr.StatusCode >= 500:
-	case apiErr.StatusCode == 0 && !api.NeverSent(apiErr.Cause):
-	default:
+	if !errors.As(err, &apiErr) || !apiErr.OutcomeUnknown() {
 		return err
 	}
 	return &CommitOutcomeUnknownError{Package: pkg, EditID: editID, Explicit: explicit, Err: err}
@@ -238,7 +232,7 @@ func WithEdit(ctx context.Context, hc *http.Client, pkg string, opts Options, fn
 			}
 			return nil
 		}
-		return handleFailure(fnErr)
+		return handleFailure(api.LeftUncommitted(fnErr))
 	}
 	if commitErr := commitEdit(ctx, hc, pkg, editID, opts.Commit); commitErr != nil {
 		return handleFailure(commitOutcomeUnknown(commitErr, pkg, editID, false))
