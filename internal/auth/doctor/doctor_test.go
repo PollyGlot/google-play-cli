@@ -462,8 +462,8 @@ func TestCheckPackageAccess_403_returnsExit11AndCanonicalHint(t *testing.T) {
 	if r.ExitCode != 11 {
 		t.Errorf("ExitCode = %d, want 11", r.ExitCode)
 	}
-	if !strings.Contains(r.Hint, "Play Console") || !strings.Contains(r.Hint, "API access") {
-		t.Errorf("Hint = %q, want to mention 'Play Console → Setup → API access'", r.Hint)
+	if !strings.Contains(r.Hint, "Play Console") || !strings.Contains(r.Hint, "Users and permissions") {
+		t.Errorf("Hint = %q, want to mention 'Play Console → Users and permissions'", r.Hint)
 	}
 	if !strings.Contains(r.Hint, "com.example.app") {
 		t.Errorf("Hint = %q, want to contain the package name", r.Hint)
@@ -496,7 +496,7 @@ func TestCheckPackageAccess_disabledAPI403_namesTheEnablementStep(t *testing.T) 
 			t.Errorf("Hint = %q, want it to contain %q", r.Hint, want)
 		}
 	}
-	if strings.Contains(r.Hint, "Setup → API access") {
+	if strings.Contains(r.Hint, "Users and permissions") {
 		t.Errorf("Hint = %q, sends the user to Play Console for an access they already have", r.Hint)
 	}
 }

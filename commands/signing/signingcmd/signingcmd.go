@@ -88,7 +88,7 @@ type forbiddenError struct {
 }
 
 func (e *forbiddenError) Error() string {
-	return fmt.Sprintf("service account is not allowed to manage app signing for %q: it needs app access in the Play Console (Setup → API access) AND the Cloud KMS key must grant Google Play the Decrypt and Sign permissions: %v", e.pkg, e.cause)
+	return fmt.Sprintf("service account is not allowed to manage app signing for %q: it needs app access in the Play Console (Users and permissions) AND the Cloud KMS key must grant Google Play the Decrypt and Sign permissions: %v", e.pkg, e.cause)
 }
 func (e *forbiddenError) Unwrap() error { return e.cause }
 

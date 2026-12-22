@@ -178,8 +178,8 @@ func TestRun_get403_exit11_apiAccessHint(t *testing.T) {
 	if code := exitCodeOf(t, err); code != 11 {
 		t.Errorf("ExitCode() = %d, want 11", code)
 	}
-	if !strings.Contains(err.Error(), "API access") {
-		t.Errorf("403 error message = %q, want it to mention 'API access'", err.Error())
+	if !strings.Contains(err.Error(), "Users and permissions") {
+		t.Errorf("403 error message = %q, want it to mention 'Users and permissions'", err.Error())
 	}
 }
 

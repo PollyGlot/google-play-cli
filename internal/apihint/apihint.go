@@ -15,7 +15,7 @@ type ForbiddenError struct {
 }
 
 func (e *ForbiddenError) Error() string {
-	return fmt.Sprintf("service account is not granted access to %q: in the Play Console, open Setup → API access and grant this service account permission on the app: %v", e.Package, e.Cause)
+	return fmt.Sprintf("service account is not granted access to %q: in the Play Console, open Users and permissions, invite the service account by its email and grant it permission on the app: %v", e.Package, e.Cause)
 }
 
 func (e *ForbiddenError) Unwrap() error { return e.Cause }

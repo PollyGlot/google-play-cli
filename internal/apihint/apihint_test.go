@@ -35,7 +35,7 @@ func TestForPackage(t *testing.T) {
 		if !errors.As(err, &fe) || fe.Package != "com.x" {
 			t.Fatalf("error = %T %v, want *ForbiddenError for com.x", err, err)
 		}
-		if !strings.Contains(err.Error(), "Setup → API access") {
+		if !strings.Contains(err.Error(), "Users and permissions") {
 			t.Errorf("hint missing from %q", err)
 		}
 		if got, want := exit.For(err), exit.For(apiErr(403)); got != want {
@@ -80,7 +80,7 @@ func TestServiceDisabled_keepsTheCommandContextAndDropsTheGrantHint(t *testing.T
 			t.Errorf("message %q, want it to contain %q", got, want)
 		}
 	}
-	if strings.Contains(got, "Setup → API access") {
+	if strings.Contains(got, "Users and permissions") {
 		t.Errorf("message %q still sends the user to Play Console", got)
 	}
 }
