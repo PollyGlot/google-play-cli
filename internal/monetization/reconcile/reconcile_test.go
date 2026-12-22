@@ -151,6 +151,32 @@ func TestBasePlanDeletes_unaddressablePlan_refuses(t *testing.T) {
 	}
 }
 
+func TestPurchaseOptionDeletes_removedOptionsOnly(t *testing.T) {
+	local := map[string]json.RawMessage{
+		"coins": raw(`{"productId":"coins","purchaseOptions":[{"purchaseOptionId":"buy"},{"purchaseOptionId":"new"}]}`),
+		"fresh": raw(`{"productId":"fresh","purchaseOptions":[{"purchaseOptionId":"buy"}]}`),
+	}
+	live := map[string]json.RawMessage{
+		"coins": raw(`{"productId":"coins","purchaseOptions":[{"purchaseOptionId":"rent"},{"purchaseOptionId":"buy"},{"purchaseOptionId":"gift"}]}`),
+		"gone":  raw(`{"productId":"gone","purchaseOptions":[{"purchaseOptionId":"buy"}]}`),
+	}
+	got, err := reconcile.PurchaseOptionDeletes(local, live, api.Source{})
+	if err != nil {
+		t.Fatalf("PurchaseOptionDeletes: %v", err)
+	}
+	if len(got) != 2 || got[0].Key() != "coins/gift" || got[1].Key() != "coins/rent" {
+		t.Errorf("PurchaseOptionDeletes = %+v, want [coins/gift coins/rent]", got)
+	}
+	plan := reconcile.Plan{PurchaseOptionDeletes: got}
+	if !plan.HasDeletes() || !plan.HasChanges() {
+		t.Errorf("a plan with purchase option deletes is destructive and non-empty; got HasDeletes=%v HasChanges=%v", plan.HasDeletes(), plan.HasChanges())
+	}
+	live["coins"] = raw(`{"productId":"coins","purchaseOptions":[{"state":"DRAFT"}]}`)
+	if _, err := reconcile.PurchaseOptionDeletes(local, live, api.Source{}); err == nil {
+		t.Error("want an error on a purchase option without purchaseOptionId")
+	}
+}
+
 func TestComputeChildren_typedAndInDisplayOrder(t *testing.T) {
 	offer := raw(`{"offerTags":[]}`)
 	local := map[reconcile.Key]json.RawMessage{

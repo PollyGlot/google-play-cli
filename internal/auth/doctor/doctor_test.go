@@ -59,13 +59,13 @@ func ctxWithRT(t *testing.T, fn testkit.RoundTripFunc) context.Context {
 	return context.WithValue(context.Background(), oauth2.HTTPClient, &http.Client{Transport: fn})
 }
 
-const validSAJSON = `{
+var validSAJSON = testkit.WithPrivateKey(`{
   "type": "service_account",
   "project_id": "test-proj",
-  "private_key": "-----BEGIN PRIVATE KEY-----\nXX\n-----END PRIVATE KEY-----\n",
+  "private_key": "@PRIVATE_KEY@",
   "client_email": "ci@test-proj.iam.gserviceaccount.com",
   "token_uri": "https://oauth2.googleapis.com/token"
-}`
+}`)
 
 func mustParseSA(t *testing.T, body string) *serviceaccount.ServiceAccount {
 	t.Helper()
@@ -237,7 +237,9 @@ func TestCheckOAuth2Mint_unparsableKey_isNotNetwork(t *testing.T) {
 		return nil, errors.New("unreachable")
 	})
 
-	r := doctor.Run(ctx, mustParseSA(t, validSAJSON), nil, doctor.CheckOAuth2Mint())[0]
+	sa := mustParseSA(t, validSAJSON)
+	sa.PrivateKey = "not a key"
+	r := doctor.Run(ctx, sa, nil, doctor.CheckOAuth2Mint())[0]
 	if r.Passed || strings.Contains(r.Hint, "network") {
 		t.Errorf("result = %+v, want a failure that does not blame the network", r)
 	}

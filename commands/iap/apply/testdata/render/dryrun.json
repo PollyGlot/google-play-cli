@@ -87,6 +87,12 @@
     },
     {
       "op": "delete",
+      "kind": "purchaseOption",
+      "productId": "sword",
+      "purchaseOptionId": "gift"
+    },
+    {
+      "op": "delete",
       "productId": "old"
     }
   ],
@@ -98,6 +104,7 @@
     "offerDelete": 1,
     "offerPatch": 1,
     "patch": 1,
+    "purchaseOptionDelete": 1,
     "state": 5,
     "unchanged": 1
   },

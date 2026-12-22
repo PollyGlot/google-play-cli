@@ -8,20 +8,21 @@ import (
 	"testing"
 
 	"github.com/PollyGlot/google-play-cli/internal/auth/serviceaccount"
+	"github.com/PollyGlot/google-play-cli/internal/testkit"
 )
 
-const validSAJSON = `{
+var validSAJSON = testkit.WithPrivateKey(`{
   "type": "service_account",
   "project_id": "test-proj",
   "private_key_id": "abc123",
-  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIBCG\n-----END PRIVATE KEY-----\n",
+  "private_key": "@PRIVATE_KEY@",
   "client_email": "ci@test-proj.iam.gserviceaccount.com",
   "client_id": "0123456789",
   "auth_uri": "https://accounts.google.com/o/oauth2/auth",
   "token_uri": "https://oauth2.googleapis.com/token",
   "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
   "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/ci%40test-proj.iam.gserviceaccount.com"
-}`
+}`)
 
 func writeTempJSON(t *testing.T, body string) string {
 	t.Helper()
@@ -99,7 +100,7 @@ func TestLoad_missingRequiredField_returnsTypedFieldError(t *testing.T) {
 		want      string
 	}{
 		{"client_email", `"ci@test-proj.iam.gserviceaccount.com"`, "client_email"},
-		{"private_key", `"-----BEGIN PRIVATE KEY-----\nMIIBCG\n-----END PRIVATE KEY-----\n"`, "private_key"},
+		{"private_key", testkit.WithPrivateKey(`"@PRIVATE_KEY@"`), "private_key"},
 		{"token_uri", `"https://oauth2.googleapis.com/token"`, "token_uri"},
 		{"project_id", `"test-proj"`, "project_id"},
 	}

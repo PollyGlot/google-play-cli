@@ -56,9 +56,14 @@ The two failure modes are deliberately kept apart:
   status` reports "No active account" and exits `0`, and `apps list` (local
   registry) still works.
 - **Invalid**: a credential *was* provided but its bytes are unusable
-  (malformed JSON, missing required field, unreadable file). Always an
-  error: exit `10` with the underlying cause, on every command, including
-  `auth status`, which never masks a corrupt credential as "no account".
+  (malformed JSON, missing required field, damaged private key, unreadable
+  file). Always an error: exit `10` with the underlying cause, on every
+  command, including `auth status`, which never masks a corrupt credential as
+  "no account".
+
+A private key cut short by a bad paste into a CI secret is caught here, before
+any request to Google. The error never shows the key: copy the whole JSON file
+again. `auth login` refuses such a file too.
 
 ## `gplay auth doctor`
 
