@@ -133,6 +133,7 @@ func TestDamagedKey_isRefusedBeforeAnyRequest(t *testing.T) {
 	command := []string{"tracks", "list", "--package", "com.example.app", "--output", "json"}
 	sources := map[string]func(t *testing.T, boot kernel.Boot, saJSON string) []string{
 		"flag file": func(t *testing.T, _ kernel.Boot, saJSON string) []string {
+			t.Helper()
 			path := filepath.Join(t.TempDir(), "sa.json")
 			if err := os.WriteFile(path, []byte(saJSON), 0o600); err != nil {
 				t.Fatal(err)
@@ -143,10 +144,12 @@ func TestDamagedKey_isRefusedBeforeAnyRequest(t *testing.T) {
 			return []string{"--service-account", saJSON}
 		},
 		"environment": func(t *testing.T, _ kernel.Boot, saJSON string) []string {
+			t.Helper()
 			t.Setenv(resolver.EnvServiceAccount, saJSON)
 			return nil
 		},
 		"stored Account": func(t *testing.T, boot kernel.Boot, saJSON string) []string {
+			t.Helper()
 			seedStoredAccount(t, boot, saJSON)
 			return nil
 		},

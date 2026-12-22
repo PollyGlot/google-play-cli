@@ -15,7 +15,7 @@ type MissingFieldError struct {
 }
 
 func (e *MissingFieldError) Error() string {
-	return fmt.Sprintf("service account JSON: missing or empty required field %q", e.Field)
+	return fmt.Sprintf("service account JSON: missing or empty required field %q: the file is damaged or incomplete; %s", e.Field, copyAgainHint)
 }
 
 func (*MissingFieldError) ExitCode() int { return 10 }
@@ -64,6 +64,9 @@ func Parse(data []byte) (*ServiceAccount, error) {
 		if f.value == "" {
 			return nil, &MissingFieldError{Field: f.name}
 		}
+	}
+	if err := checkPrivateKey(raw.PrivateKey); err != nil {
+		return nil, err
 	}
 	return &ServiceAccount{
 		ClientEmail:  raw.ClientEmail,
