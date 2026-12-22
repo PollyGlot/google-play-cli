@@ -12,7 +12,10 @@ const (
 	OpReorder       Op = "reorder"
 	OpUnchanged     Op = "unchanged"
 	OpUntouchedSlot Op = "untouchedSlot"
+	OpOutOfOrder    Op = "outOfOrder"
 )
+
+const OutOfOrderReason = "the order on Play differs from the local one, and reordering would delete the images that exist only on Play; pass --prune to delete them and reorder"
 
 type Kind int
 
@@ -29,13 +32,15 @@ type SlotChange struct {
 	Op        Op     `json:"op"`
 	Sha256    string `json:"sha256,omitempty"`
 	Position  int    `json:"position"`
+	Reason    string `json:"reason,omitempty"`
 }
 
 type Summary struct {
-	Upload    int `json:"upload"`
-	Delete    int `json:"delete"`
-	Reorder   int `json:"reorder"`
-	Unchanged int `json:"unchanged"`
+	Upload     int `json:"upload"`
+	Delete     int `json:"delete"`
+	Reorder    int `json:"reorder"`
+	Unchanged  int `json:"unchanged"`
+	OutOfOrder int `json:"outOfOrder,omitempty"`
 }
 
 type Result struct {
@@ -86,6 +91,8 @@ func Aggregate(pkg string, plans []Plan) Result {
 				res.Summary.Reorder++
 			case OpUnchanged:
 				res.Summary.Unchanged++
+			case OpOutOfOrder:
+				res.Summary.OutOfOrder++
 			case OpUntouchedSlot:
 			}
 		}
@@ -145,15 +152,21 @@ func reconcile(in SlotInput, prune bool) Plan {
 		return prunePlan(in, localShas, liveShas, liveSet, onlineOnly)
 	}
 
+	resulting := keepInSet(liveShas, toSet(localShas))
 	for i, s := range localShas {
 		if !liveSet[s] {
+			p.Kind = KindAppend
 			p.Uploads = append(p.Uploads, i)
 			p.Changes = append(p.Changes, uploadChange(in, s, i))
+			resulting = append(resulting, s)
 		}
 	}
-	if len(p.Uploads) > 0 {
-		p.Kind = KindAppend
-	} else {
+	if !equalStrings(firstOccurrences(resulting), firstOccurrences(localShas)) {
+		outOfOrder := slotLevel(in, OpOutOfOrder)
+		outOfOrder.Reason = OutOfOrderReason
+		p.Changes = append([]SlotChange{outOfOrder}, p.Changes...)
+	}
+	if len(p.Changes) == 0 {
 		p.Changes = []SlotChange{slotLevel(in, OpUnchanged)}
 	}
 	return p
@@ -200,6 +213,18 @@ func keepInSet(ss []string, set map[string]bool) []string {
 	var out []string
 	for _, s := range ss {
 		if set[s] {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+func firstOccurrences(ss []string) []string {
+	seen := make(map[string]bool, len(ss))
+	var out []string
+	for _, s := range ss {
+		if !seen[s] {
+			seen[s] = true
 			out = append(out, s)
 		}
 	}
