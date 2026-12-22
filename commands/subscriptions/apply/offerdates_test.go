@@ -51,9 +51,12 @@ func TestRun_offerDates(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			rt := &subsRT{offersBody: datedOffers}
-			rc, _ := newRC(t, rt)
+			rc, stderr := newRC(t, rt)
 			if _, err := applycmd.Run(rc, applycmd.Input{Package: "com.example.app", Dir: offersCatalog(t, offer(tc.dates))}); err != nil {
 				t.Fatalf("Run: %v", err)
+			}
+			if got, want := strings.Contains(stderr.String(), "removes it"), tc.name == "end dropped"; got != want {
+				t.Errorf("warned of a removed date = %v, want %v; stderr: %s", got, want, stderr)
 			}
 			masks := offerPatchMasks(t, rt)
 			if tc.wantMask == "" {
@@ -98,5 +101,20 @@ func TestPullThenApply_datedOffer_isNoOp(t *testing.T) {
 	}
 	if !strings.Contains(out.String(), "no changes to apply") {
 		t.Errorf("table %q should say no changes", out.String())
+	}
+}
+
+func TestRun_droppedOfferDate_dryRunWarnsAndWritesNothing(t *testing.T) {
+	rt := &subsRT{offersBody: datedOffers}
+	rc, stderr := newRC(t, rt)
+	dir := offersCatalog(t, `{"offerId":"intro","state":"ACTIVE","phases":[{"duration":"P1W"}],"startTime":"2026-11-20T00:00:00Z"}`)
+	if _, err := applycmd.Run(rc, applycmd.Input{Package: "com.example.app", Dir: dir, DryRun: true}); err != nil {
+		t.Fatalf("Run: %v", err)
+	}
+	if m := rt.mutations(); len(m) != 0 {
+		t.Errorf("mutations = %v, want none", m)
+	}
+	if want := "offer premium/monthly/intro: the live endTime"; !strings.Contains(stderr.String(), want) {
+		t.Errorf("stderr %q misses %q", stderr, want)
 	}
 }

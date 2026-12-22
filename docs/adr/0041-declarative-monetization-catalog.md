@@ -246,9 +246,10 @@ Three realities shape the design:
   need no such list: they are compared whole and never written.
 - **An offer's `startTime` and `endTime` follow the mirror stance.** A date
   the file omits is removed from the live offer, like any other managed field
-  and unlike `state`, where missing means unmanaged. Dates are compared as
-  instants, so the same moment written with another offset or precision is no
-  change; the file's own spelling is what a patch sends.
+  and unlike `state`, where missing means unmanaged. The plan warns about it on
+  stderr, because an offer that loses its end runs on unnoticed. Dates are
+  compared as instants, so the same moment written with another offset or
+  precision is no change; the file's own spelling is what a patch sends.
 - **An offer whose base plan is missing from its subscription is an
   integrity error** when `pull` nests offers, never a silent drop.
 - **Children of a deleted parent are not planned.** Deleting a subscription
