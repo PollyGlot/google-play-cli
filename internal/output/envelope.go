@@ -38,7 +38,7 @@ type Resource struct {
 	ID   string `json:"id"`
 }
 
-func WriteErrorEnvelope(w io.Writer, err error) error {
+func DetailError(err error) ErrorDetail {
 	diag := exit.Classify(err)
 	d := ErrorDetail{
 		Code:      string(diag.Code),
@@ -61,5 +61,9 @@ func WriteErrorEnvelope(w io.Writer, err error) error {
 		r := usage.Replacement
 		d.Replacement = &Replacement{Kind: r.Kind, Removed: r.Removed, Use: r.Use, RemovedIn: r.RemovedIn, Note: r.Note}
 	}
-	return WriteJSON(w, ErrorEnvelope{Error: d})
+	return d
+}
+
+func WriteErrorEnvelope(w io.Writer, err error) error {
+	return WriteJSON(w, ErrorEnvelope{Error: DetailError(err)})
 }
