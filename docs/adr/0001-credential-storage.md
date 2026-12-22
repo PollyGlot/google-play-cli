@@ -32,6 +32,14 @@ amended (2026-11-20): implementation decisions moved from code comments
   that belongs at selection time. The probe can raise the macOS
   keychain-unlock dialog, so it runs only when a command needs a credential
   ([ADR-0020](./0020-resolution-error-surfacing.md)).
+- **Each process probes its own entry**, `__gplay_probe_<pid mod 128>__`: with
+  one shared entry, two processes started together delete each other's, and the
+  loser takes the file backend and reports that no Account is stored. Because
+  `go-keyring` cannot enumerate, a process killed between the Set and the
+  Delete leaves an entry nobody can find again; the fixed set of names caps
+  those at 128, and the next process to land on the name removes it. Two live
+  processes can still share a name, so an entry already gone at Delete counts
+  as success. Any other Delete error still selects the file backend.
 - **The backend labels (`keyring`, `file`) are output**: `gplay auth status`
   emits them in its JSON and `-v` logs `keystore: using <label> backend`, so
   they are frozen like any Public field

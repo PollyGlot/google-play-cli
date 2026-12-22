@@ -60,24 +60,27 @@ type GrantRow struct {
 	Email       string
 	Package     string
 	Permissions []string
+	Partial     bool
 }
 
-func project(users []playteam.User, pkgFilter, userFilter string) []GrantRow {
+func project(users []playteam.User, pkgFilter, userFilter string) (rows []GrantRow, partialUsers []string) {
 	pkgFilter = strings.TrimSpace(pkgFilter)
 	userFilter = strings.ToLower(strings.TrimSpace(userFilter))
-	var rows []GrantRow
 	for _, u := range users {
 		if userFilter != "" && strings.ToLower(u.Email) != userFilter {
 			continue
+		}
+		if u.Partial {
+			partialUsers = append(partialUsers, u.Email)
 		}
 		for _, g := range u.Grants {
 			if pkgFilter != "" && g.PackageName != pkgFilter {
 				continue
 			}
-			rows = append(rows, GrantRow{Email: u.Email, Package: g.PackageName, Permissions: g.AppLevelPermissions})
+			rows = append(rows, GrantRow{Email: u.Email, Package: g.PackageName, Permissions: g.AppLevelPermissions, Partial: u.Partial})
 		}
 	}
-	return rows
+	return rows, partialUsers
 }
 
 var columns = output.NewColumnSet(
@@ -94,11 +97,13 @@ type grantJSON struct {
 	Email               string   `json:"email"`
 	PackageName         string   `json:"packageName"`
 	AppLevelPermissions []string `json:"appLevelPermissions"`
+	Partial             bool     `json:"partial,omitempty"`
 }
 
 type Payload struct {
-	Rows    []GrantRow
-	Columns []output.Column[GrantRow]
+	Rows         []GrantRow
+	PartialUsers []string
+	Columns      []output.Column[GrantRow]
 }
 
 func (p Payload) Renderers() output.Renderers {
@@ -112,11 +117,12 @@ func (p Payload) Renderers() output.Renderers {
 func (p Payload) renderJSON(w io.Writer) error {
 	grants := make([]grantJSON, 0, len(p.Rows))
 	for _, r := range p.Rows {
-		grants = append(grants, grantJSON{Email: r.Email, PackageName: r.Package, AppLevelPermissions: teamcmd.NonNil(r.Permissions)})
+		grants = append(grants, grantJSON{Email: r.Email, PackageName: r.Package, AppLevelPermissions: teamcmd.NonNil(r.Permissions), Partial: r.Partial})
 	}
 	return output.WriteJSON(w, struct {
-		Grants []grantJSON `json:"grants"`
-	}{Grants: grants})
+		Grants       []grantJSON `json:"grants"`
+		PartialUsers []string    `json:"partialUsers,omitempty"`
+	}{Grants: grants, PartialUsers: p.PartialUsers})
 }
 
 func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
@@ -136,7 +142,11 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 	if err != nil {
 		return nil, classifyError(developerID, err)
 	}
-	return Payload{Rows: project(users, in.Package, in.User), Columns: cols}, nil
+	rows, partialUsers := project(users, in.Package, in.User)
+	if len(partialUsers) > 0 {
+		rc.Notef("this list may be incomplete: Google did not return every permission of %s (the account owner, or a user with access to apps this service account cannot manage); check them in the Play Console under Users & permissions.", strings.Join(partialUsers, ", "))
+	}
+	return Payload{Rows: rows, PartialUsers: partialUsers, Columns: cols}, nil
 }
 
 func NewCommand(boot kernel.Boot) *cobra.Command {
@@ -156,7 +166,13 @@ projects the grants. Filter with --package <pkg> ("who can touch this app") or
 --user <email> ("what apps this person touches"); neither lists all grants.
 
 Default table columns: user, package, permissions. --output json is a faithful
-{"grants":[…]} projection.`,
+{"grants":[…]} projection.
+
+Google returns only part of the permissions of some users: the account owner,
+or a user with access to apps the service account cannot manage. A NOTE on
+stderr names them, even when none of their grants are visible. In JSON their
+grants carry "partial": true and a top-level partialUsers array lists their
+emails; both are absent when Google returned everything.`,
 		Example: `  # Who can touch this app?
   gplay team grants list --package com.example.app
 
