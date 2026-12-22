@@ -492,9 +492,9 @@ func NewCommand(boot kernel.Boot) *cobra.Command {
 default ` + iapcmd.DefaultDir + `) and the app's live one-time products, then
 execute it: writing the v2 model (monetization.onetimeproducts) only. The
 directory is the complete declared catalog: a live v2 product, purchase option
-or offer with no declaration is a delete in the plan (mirror semantics). A
-purchase option has no delete call of its own: dropping it from its product
-file removes it through the product patch, so the plan lists both.
+or offer with no declaration is a delete in the plan (mirror semantics). gplay
+removes a purchase option dropped from its product file through the product
+patch, so the plan lists both.
 
 Legacy inappproducts (files with a "sku" field) are inert: gplay never
 creates, edits or deletes the legacy surface. To change a legacy product,
