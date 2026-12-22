@@ -12,6 +12,7 @@ import (
 	"github.com/PollyGlot/google-play-cli/commands/subscriptions/subscriptionscmd"
 	"github.com/PollyGlot/google-play-cli/internal/exit"
 	"github.com/PollyGlot/google-play-cli/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/internal/money"
 	"github.com/PollyGlot/google-play-cli/internal/output"
 	"github.com/PollyGlot/google-play-cli/internal/play/api"
 	"github.com/PollyGlot/google-play-cli/internal/play/subscriptions"
@@ -24,9 +25,8 @@ type Input struct {
 }
 
 type regionPrice struct {
-	Region   string
-	Amount   string
-	Currency string
+	Region string
+	Price  *money.Money
 }
 
 type Payload struct {
@@ -45,7 +45,7 @@ func (p Payload) Renderers() output.Renderers {
 
 func (p Payload) renderTable(w io.Writer) error {
 	for _, r := range p.Rows {
-		if _, err := fmt.Fprintf(w, "%s\t%s %s\n", r.Region, r.Amount, r.Currency); err != nil {
+		if _, err := fmt.Fprintf(w, "%s\t%s\n", r.Region, money.Format(r.Price)); err != nil {
 			return err
 		}
 	}
@@ -55,7 +55,11 @@ func (p Payload) renderTable(w io.Writer) error {
 func (p Payload) renderMarkdown(w io.Writer) error {
 	rows := make([][]string, 0, len(p.Rows))
 	for _, r := range p.Rows {
-		rows = append(rows, []string{r.Region, r.Amount, r.Currency})
+		var amount, currency string
+		if r.Price != nil {
+			amount, currency = r.Price.Amount(), r.Price.CurrencyCode
+		}
+		rows = append(rows, []string{r.Region, amount, currency})
 	}
 	if _, err := fmt.Fprintf(w, "## subscriptions prices convert: %s\n\n", p.Package); err != nil {
 		return err
@@ -85,17 +89,12 @@ func ParseMoney(amount, currency string) (subscriptions.Money, error) {
 
 type convertedView struct {
 	ConvertedRegionPrices map[string]struct {
-		RegionCode string `json:"regionCode"`
-		Price      struct {
-			CurrencyCode string `json:"currencyCode"`
-			Units        string `json:"units"`
-			Nanos        int32  `json:"nanos"`
-		} `json:"price"`
+		Price *money.Money `json:"price"`
 	} `json:"convertedRegionPrices"`
 }
 
 func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
-	money, err := ParseMoney(in.Price, in.Currency)
+	base, err := ParseMoney(in.Price, in.Currency)
 	if err != nil {
 		return nil, err
 	}
@@ -107,7 +106,7 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 	if err != nil {
 		return nil, err
 	}
-	raw, err := subscriptions.ConvertRegionPrices(rc.Ctx, httpClient, pkg, money)
+	raw, err := subscriptions.ConvertRegionPrices(rc.Ctx, httpClient, pkg, base)
 	if err != nil {
 		return nil, subscriptionscmd.Classify(pkg, err)
 	}
@@ -117,11 +116,7 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 	}
 	rows := make([]regionPrice, 0, len(view.ConvertedRegionPrices))
 	for region, rp := range view.ConvertedRegionPrices {
-		rows = append(rows, regionPrice{
-			Region:   region,
-			Amount:   fmt.Sprintf("%s.%02d", rp.Price.Units, rp.Price.Nanos/10000000),
-			Currency: rp.Price.CurrencyCode,
-		})
+		rows = append(rows, regionPrice{Region: region, Price: rp.Price})
 	}
 	sort.Slice(rows, func(i, j int) bool { return rows[i].Region < rows[j].Region })
 	return Payload{Package: pkg, Rows: rows, Raw: raw}, nil

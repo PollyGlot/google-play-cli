@@ -34,6 +34,15 @@ gplay metadata validate
 gplay metadata apply --dry-run
 ```
 
+`validate` checks locale codes against
+[Google's list](https://support.google.com/googleplay/android-developer/answer/9844778).
+An unknown code fails unless you pass `--allow-locale`. Eight codes that are
+off the list, such as `he-IL` (listed as `iw-IL`), pass with a warning.
+
+A directory without any locale also passes, with a warning on stderr that
+nothing was checked: look for it when `--dir` points one level too high. The
+same goes for `gplay metadata images validate`.
+
 ## Apply
 
 ```sh

@@ -15,7 +15,7 @@ import (
 func ForceTerminal(t *testing.T, v bool) {
 	t.Helper()
 	prev := output.IsTerminalFunc()
-	output.SetIsTerminalFunc(func(_ io.Writer) bool { return v })
+	output.SetIsTerminalFunc(func(any) bool { return v })
 	t.Cleanup(func() { output.SetIsTerminalFunc(prev) })
 }
 

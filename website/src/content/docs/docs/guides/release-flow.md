@@ -114,6 +114,9 @@ step before the real run. One exception: `releases gate --dry-run` reads the
 track and the vitals, since it has nothing to decide on otherwise, and still
 writes nothing.
 
+`releases upload --dry-run` reads the versionCode from the artifact's manifest,
+and prints `0` only when it cannot be read.
+
 ## Related
 
 - [CI/CD guide](/docs/guides/ci-cd/): this flow in GitHub Actions

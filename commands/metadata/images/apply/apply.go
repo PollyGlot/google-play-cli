@@ -21,6 +21,7 @@ import (
 	"github.com/PollyGlot/google-play-cli/internal/metadata/imagediff"
 	"github.com/PollyGlot/google-play-cli/internal/metadata/imageorchestrator"
 	"github.com/PollyGlot/google-play-cli/internal/metadata/imagetree"
+	"github.com/PollyGlot/google-play-cli/internal/metadata/locale"
 	"github.com/PollyGlot/google-play-cli/internal/output"
 	"github.com/PollyGlot/google-play-cli/internal/play/images"
 )
@@ -182,6 +183,13 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 		if _, ok := local[loc]; !ok {
 			return nil, exit.Usagef("unknown --locale %q (no managed images under %s; on disk: %s)", loc, dir, strings.Join(managedLocales(local), ", "))
 		}
+	}
+	scope := in.Locales
+	if len(scope) == 0 {
+		scope = managedLocales(local)
+	}
+	for _, w := range locale.UnlistedWarnings(scope, nil) {
+		rc.Warnf("%s", w)
 	}
 
 	httpClient, err := rc.UploadClient()
