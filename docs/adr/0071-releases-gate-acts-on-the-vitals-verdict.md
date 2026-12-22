@@ -2,7 +2,8 @@
 
 ## Status
 
-accepted (2026-12-06)
+accepted (2026-12-06), amended 2026-12-22 (a failed halt reports its verdict,
+[#1041](https://github.com/PollyGlot/google-play-cli/issues/1041))
 
 ## Context
 
@@ -85,6 +86,7 @@ does not do, and it changes the verdict the PRD asked to reuse.
 | degraded: halted (or would halt, under `--dry-run`) | `70` | `FINDINGS_PRESENT` |
 | insufficient data: held, nothing written | `71` | `INSUFFICIENT_DATA` |
 | no release in progress, including one the gate halted or completed | `30` | |
+| degraded, but the halt failed | that of the failure (`40` for a 5xx) | that of the failure |
 | two releases in progress, a pinned Edit (under `--dry-run` too), or the release changed before the write | `60` | |
 | production without `--confirm` | `3` | `SAFETY_FLAG_REQUIRED` |
 
@@ -106,6 +108,29 @@ does not do, and it changes the verdict the PRD asked to reuse.
   `30` as "nothing to gate": a wrong `--package` or `--track` gets a 404 from
   Play, which also exits `30`, so a job reading `30` as success would go green
   without ever reading the track. Exit `0` was rejected for the same reason.
+
+### A halt that fails
+
+A degraded release whose halt fails is the worst outcome the gate can meet,
+and a bare `40 UPSTREAM_UNAVAILABLE` hides it. The exit code stays the
+failure's: `70` says the halt went through, and a caller that retries on `40`
+must still see `40`. The verdict travels beside it instead:
+
+- **stdout carries the gate document**, not the bare error envelope: `health`
+  and `decision` as usual, `haltState`, and `error`, the envelope's object
+  ([ADR-0023](./0023-json-error-envelope.md)) under the same key, so a consumer
+  reading `.error.code` or `.error.retryable` finds it where it was.
+- **`haltState`** is present whenever a live run decided to halt: `applied`,
+  `not_applied` (the failure proves the halt is not live: no Edit, a failed
+  `tracks.update`, a rejected commit, a release that moved), or `unknown`. A
+  commit that failed after it was sent (`COMMIT_OUTCOME_UNKNOWN`,
+  [ADR-0058](./0058-api-failure-classification.md)) is `unknown`: calling it
+  not applied would send someone to halt a release that may be halted already.
+- **stderr names the release, the rate over its threshold and the failure**,
+  and says the release is still served, except when it changed since the
+  verdict: the gate no longer knows its state then.
+- A failed advance or completion keeps the plain envelope: the release is
+  healthy and stays where it was.
 
 ### Write safety
 
@@ -145,7 +170,8 @@ Play Console between the two is never undone.
 calls ([ADR-0003](./0003-json-passthrough.md) has no single body to mirror):
 `dryRun`, `steps` (as fractions), `decision` (`action`, `fromUserFraction`,
 `toUserFraction`, `reason`), `health` (the `vitals health` report verbatim),
-`plan` under `--dry-run` or `result` after a write, and `requires`. The table
+`plan` under `--dry-run` or `result` after a write, `requires`, and, for a live
+halt, `haltState`, with `error` when it failed. The table
 prints the `vitals health` report, a `decision:` line, then the transition
 the way `releases rollout` prints it.
 
