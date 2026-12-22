@@ -283,8 +283,8 @@ func TestRun_forbidden_exit11WithHint(t *testing.T) {
 	if code := exitCodeOf(t, err); code != 11 {
 		t.Errorf("ExitCode() = %d, want 11", code)
 	}
-	if !strings.Contains(err.Error(), "API access") {
-		t.Errorf("error %q, want a grant-access hint mentioning Play Console → Setup → API access", err.Error())
+	if !strings.Contains(err.Error(), "Users and permissions") {
+		t.Errorf("error %q, want a grant-access hint mentioning Play Console → Users and permissions", err.Error())
 	}
 }
 
