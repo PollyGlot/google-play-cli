@@ -74,6 +74,11 @@ exists because the most common failure is *"service account created but
 never invited on the app in Play Console"*, and that only surfaces on a
 real API call.
 
+A refused credential exits `10`. A network failure or a timeout exits `50` and
+a Google server error exits `40`: the key is not in question, so retry.
+`--timeout` bounds each request (60s by default) and `--retry` replays the
+transient failures.
+
 ## Related
 
 - [Service account setup](/docs/getting-started/service-account/)

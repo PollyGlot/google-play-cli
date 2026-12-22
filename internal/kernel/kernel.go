@@ -15,6 +15,7 @@ import (
 	"golang.org/x/oauth2"
 
 	"github.com/PollyGlot/google-play-cli/internal/apihint"
+	"github.com/PollyGlot/google-play-cli/internal/apiregistry"
 	"github.com/PollyGlot/google-play-cli/internal/auth/keystore"
 	"github.com/PollyGlot/google-play-cli/internal/auth/resolver"
 	"github.com/PollyGlot/google-play-cli/internal/auth/serviceaccount"
@@ -254,6 +255,10 @@ func Run(boot Boot, in Inputs, fn func(*RunContext) (output.Renderable, error)) 
 		return nil
 	}
 	return output.Render(rc.Stdout, rc.Format, payload.Renderers())
+}
+
+func (rc *RunContext) StdinIsTerminal() bool {
+	return output.IsTerminalFunc()(rc.Stdin)
 }
 
 func (rc *RunContext) Confirmf(format string, args ...any) {
@@ -507,10 +512,20 @@ func (rc *RunContext) defaultTimeout() time.Duration {
 }
 
 func (rc *RunContext) PublicClient() *http.Client {
+	return rc.boundedClient(transport.HTTPSOnly(baseHTTPClient(rc.Ctx).Transport), nil)
+}
+
+func (rc *RunContext) DiagnosticClient() *http.Client {
+	return rc.boundedClient(baseHTTPClient(rc.Ctx).Transport, func(req *http.Request) bool {
+		tokenExchange := rc.Account != nil && req.URL.String() == rc.Account.TokenURI
+		return tokenExchange || apiregistry.IdempotentRequest(req)
+	})
+}
+
+func (rc *RunContext) boundedClient(rt http.RoundTripper, replayable func(*http.Request) bool) *http.Client {
 	timeout := rc.controlPlaneTimeout()
-	rt := transport.HTTPSOnly(baseHTTPClient(rc.Ctx).Transport)
 	if rc.Retry > 0 {
-		rt = transport.WithRetry(rt, transport.RetryOptions{MaxRetries: rc.Retry, Timeout: timeout})
+		rt = transport.WithRetry(rt, transport.RetryOptions{MaxRetries: rc.Retry, Timeout: timeout, Replayable: replayable})
 		timeout = 0
 	}
 	return transport.NewClient(rt, timeout)

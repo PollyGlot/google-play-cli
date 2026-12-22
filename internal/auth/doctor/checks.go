@@ -76,19 +76,56 @@ func missingFieldHint(field string) string {
 		"\"; re-download the JSON from Google Cloud Console and run `gplay auth login`"
 }
 
-func tokenSource(ctx context.Context, sa *serviceaccount.ServiceAccount, hc *http.Client) (context.Context, oauth2.TokenSource, *CheckResult) {
-	if hc != nil {
-		ctx = context.WithValue(ctx, oauth2.HTTPClient, hc)
-	}
-	ts, err := token.Source(ctx, sa)
+func mint(ctx context.Context, sa *serviceaccount.ServiceAccount, hc *http.Client, scopes ...string) (*http.Client, *CheckResult) {
+	probe := &transportProbe{}
+	clientCtx := context.WithValue(ctx, oauth2.HTTPClient, probe.wrap(ctx, hc))
+	ts, err := token.Source(clientCtx, sa, scopes...)
 	if err != nil {
-		return ctx, nil, &CheckResult{
-			Passed:   false,
+		return nil, &CheckResult{
 			ExitCode: exitAuth,
 			Hint:     "could not build token source: " + err.Error(),
 		}
 	}
-	return ctx, ts, nil
+	minted := make(chan error, 1)
+	go func() {
+		_, err := ts.Token()
+		minted <- err
+	}()
+	select {
+	case <-ctx.Done():
+		return nil, &CheckResult{
+			ExitCode: exitNetwork,
+			Hint:     "the token exchange was interrupted: " + context.Cause(ctx).Error(),
+		}
+	case err := <-minted:
+		if err != nil {
+			return nil, mintFailure(err, probe.err != nil)
+		}
+	}
+	return oauth2.NewClient(clientCtx, ts), nil
+}
+
+func mintFailure(err error, unanswered bool) *CheckResult {
+	if unanswered {
+		return &CheckResult{
+			ExitCode: exitNetwork,
+			Hint:     "could not reach the token endpoint (" + err.Error() + "); this is a network failure, not a key problem: check the connection, DNS, proxy and TLS settings, then retry",
+		}
+	}
+	var re *oauth2.RetrieveError
+	if errors.As(err, &re) {
+		status := re.Response.StatusCode
+		if status == http.StatusTooManyRequests || status >= 500 {
+			return &CheckResult{
+				ExitCode: api.StatusToExitCode(status),
+				Hint:     fmt.Sprintf("the token endpoint answered HTTP %d: a temporary failure on Google's side, not a key problem: safe to retry", status),
+			}
+		}
+	}
+	return &CheckResult{
+		ExitCode: exitAuth,
+		Hint:     "token endpoint refused the JWT exchange (" + err.Error() + "); verify the service account is enabled in Google Cloud Console and the private key has not been revoked",
+	}
 }
 
 func CheckOAuth2Mint() Check {
@@ -96,24 +133,8 @@ func CheckOAuth2Mint() Check {
 		Name:     "OAuth2 access token can be minted",
 		ExitCode: exitAuth,
 		Run: func(ctx context.Context, sa *serviceaccount.ServiceAccount, hc *http.Client) CheckResult {
-			probe := &transportProbe{}
-			_, ts, fail := tokenSource(ctx, sa, probe.wrap(ctx, hc))
-			if fail != nil {
+			if _, fail := mint(ctx, sa, hc); fail != nil {
 				return *fail
-			}
-			if _, err := ts.Token(); err != nil {
-				if probe.err != nil {
-					return CheckResult{
-						Passed:   false,
-						ExitCode: exitAuth,
-						Hint:     "could not reach the token endpoint (" + err.Error() + "); this is a network failure, not a key problem: check the connection, DNS, proxy and TLS settings, then retry",
-					}
-				}
-				return CheckResult{
-					Passed:   false,
-					ExitCode: exitAuth,
-					Hint:     "token endpoint refused the JWT exchange (" + err.Error() + "); verify the service account is enabled in Google Cloud Console and the private key has not been revoked",
-				}
 			}
 			return CheckResult{Passed: true}
 		},
@@ -180,16 +201,8 @@ func CheckScope(obs *transport.ScopeObserver, requiredScope ...string) Check {
 					Hint:     "scope check requires a ScopeObserver; this indicates a bug in gplay's auth wiring",
 				}
 			}
-			_, ts, fail := tokenSource(ctx, sa, hc)
-			if fail != nil {
+			if _, fail := mint(ctx, sa, hc); fail != nil {
 				return *fail
-			}
-			if _, err := ts.Token(); err != nil {
-				return CheckResult{
-					Passed:   false,
-					ExitCode: exitAuth,
-					Hint:     "token exchange failed before scope could be verified: " + err.Error(),
-				}
 			}
 
 			scopes := obs.Scopes()
@@ -223,24 +236,10 @@ func CheckReportingScope(obs *transport.ScopeObserver, requiredScope ...string) 
 					Hint:     "scope check requires a ScopeObserver; this indicates a bug in gplay's auth wiring",
 				}
 			}
-			if hc != nil {
-				ctx = context.WithValue(ctx, oauth2.HTTPClient, hc)
+			if _, fail := mint(ctx, sa, hc, token.ReportingScope); fail != nil {
+				return *fail
 			}
-			ts, err := token.Source(ctx, sa, token.ReportingScope)
-			if err != nil {
-				return CheckResult{
-					Passed:   false,
-					ExitCode: exitAuth,
-					Hint:     "could not build reporting token source: " + err.Error(),
-				}
-			}
-			if _, err := ts.Token(); err != nil {
-				return CheckResult{
-					Passed:   false,
-					ExitCode: exitAuth,
-					Hint:     "token endpoint refused the reporting-scope JWT exchange (" + err.Error() + "); verify the service account key is valid",
-				}
-			}
+
 			scopes := obs.Scopes()
 			for _, s := range scopes {
 				if s == required {
@@ -276,11 +275,10 @@ func CheckPackageAccess(packageName string) Check {
 		Name:     "Service account can edit " + packageName,
 		ExitCode: exitAuthz,
 		Run: func(ctx context.Context, sa *serviceaccount.ServiceAccount, hc *http.Client) CheckResult {
-			ctx, ts, fail := tokenSource(ctx, sa, hc)
+			httpClient, fail := mint(ctx, sa, hc)
 			if fail != nil {
 				return *fail
 			}
-			httpClient := oauth2.NewClient(ctx, ts)
 
 			editID, insertResult, done := insertEdit(ctx, httpClient, sa, packageName)
 			if done {
@@ -302,22 +300,6 @@ func insertEdit(ctx context.Context, httpClient *http.Client, sa *serviceaccount
 		Body:   []byte{},
 	})
 	if err != nil {
-		status, msg := failure(err)
-		var ae *api.Error
-		if status == 0 && errors.As(err, &ae) && ae.ExitCode() != exitNetwork {
-			return "", CheckResult{
-				Passed:   false,
-				ExitCode: ae.ExitCode(),
-				Hint:     "edits.insert for " + packageName + " was never sent (" + msg + ")",
-			}, true
-		}
-		if status == 0 {
-			return "", CheckResult{
-				Passed:   false,
-				ExitCode: exitNetwork,
-				Hint:     "network failure on edits.insert for " + packageName + ": safe to retry (" + msg + ")",
-			}, true
-		}
 		return "", insertFailureResult(err, sa, packageName), true
 	}
 	var parsed struct {
@@ -333,19 +315,30 @@ func insertEdit(ctx context.Context, httpClient *http.Client, sa *serviceaccount
 	return parsed.ID, CheckResult{}, false
 }
 
-func failure(err error) (int, string) {
+func failure(err error) (status, exit int, msg string) {
 	var ae *api.Error
 	if errors.As(err, &ae) {
-		return ae.StatusCode, ae.Message
+		return ae.StatusCode, ae.ExitCode(), ae.Message
 	}
-	return 0, err.Error()
+	return 0, exitNetwork, err.Error()
 }
 
 func insertFailureResult(err error, sa *serviceaccount.ServiceAccount, packageName string) CheckResult {
-	status, msg := failure(err)
-	exit := api.StatusToExitCode(status)
+	status, exit, msg := failure(err)
 	_, disabled := api.ServiceDisabled(err)
 	switch {
+	case exit == exitNetwork:
+		return CheckResult{
+			Passed:   false,
+			ExitCode: exit,
+			Hint:     "network failure on edits.insert for " + packageName + ": safe to retry (" + msg + ")",
+		}
+	case status == 0:
+		return CheckResult{
+			Passed:   false,
+			ExitCode: exit,
+			Hint:     "edits.insert for " + packageName + " was never sent (" + msg + ")",
+		}
 	case disabled:
 		return CheckResult{
 			Passed:   false,
@@ -389,15 +382,14 @@ func deleteEdit(ctx context.Context, httpClient *http.Client, packageName, editI
 	if err == nil {
 		return CheckResult{}, false
 	}
-	status, msg := failure(err)
-	if status == 0 {
+	status, exit, msg := failure(err)
+	if exit == exitNetwork {
 		return CheckResult{
 			Passed:   false,
-			ExitCode: exitNetwork,
-			Hint:     "edits.insert on " + packageName + " succeeded but cleanup failed: safe to retry (" + msg + ")",
+			ExitCode: exit,
+			Hint:     "edits.insert on " + packageName + " succeeded but cleanup failed: network failure, safe to retry (" + msg + ")",
 		}, true
 	}
-	exit := api.StatusToExitCode(status)
 	if status >= 500 {
 		return CheckResult{
 			Passed:   false,

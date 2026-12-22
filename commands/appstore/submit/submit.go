@@ -163,6 +163,9 @@ func readBody(rc *kernel.RunContext, file string) ([]byte, error) {
 		if rc == nil || rc.Stdin == nil {
 			return nil, exit.Usagef("no --file and no stdin to read the hosted app submission from: pass --file <path> or pipe the JSON body on stdin")
 		}
+		if file == "" && rc.StdinIsTerminal() {
+			return nil, exit.Usagef("no --file, and stdin is a terminal: pass --file <path> or pipe the JSON body on stdin (--file - reads the terminal)")
+		}
 		b, err := io.ReadAll(rc.Stdin)
 		if err != nil {
 			return nil, exit.Usagef("cannot read the hosted app submission from stdin: %v", err)
@@ -178,8 +181,12 @@ func readBody(rc *kernel.RunContext, file string) ([]byte, error) {
 
 func parseBody(body []byte) (appstore.UpdateHostedAppRequest, error) {
 	var req appstore.UpdateHostedAppRequest
-	if len(bytes.TrimSpace(body)) == 0 {
+	trimmed := bytes.TrimSpace(body)
+	if len(trimmed) == 0 {
 		return req, exit.Usagef("the hosted app submission body is empty: pass --file <path> or pipe the JSON body on stdin")
+	}
+	if json.Valid(body) && trimmed[0] != '{' {
+		return req, exit.Usagef("the hosted app submission body must be a JSON object ({...}), not an array, string, number, boolean or null")
 	}
 	if err := json.Unmarshal(body, &req); err != nil {
 		return req, exit.Usagef("the hosted app submission body is not a valid UpdateAppStoreHostedAppRequest: %v", err)
@@ -266,7 +273,8 @@ mandatory (missing → exit 3); CI=true never auto-confirms. Rehearse first with
 the counts with ZERO HTTP calls.
 
 The whole request is a JSON file (--file <path>, or "-" / omitted to read
-stdin) shaped like UpdateAppStoreHostedAppRequest. There is no flag set for it:
+stdin) shaped like UpdateAppStoreHostedAppRequest. Without --file, a terminal
+on stdin is refused (exit 2) instead of waited on. There is no flag set for it:
 the policy declarations are a growing oneof and are not expressible as flags,
 and one versionable file is what a CI job wants anyway. Every id in the body
 comes from a prior upload: ` + "`gplay appstore apk upload`" + ` returns the apk ids,

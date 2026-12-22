@@ -141,7 +141,9 @@ the comment purge (the `scripts/lint/comments.py` ratchet) gathers them here.
   with `%v` before returning it, so the error chain alone cannot draw that
   line. `RoundTrip` returns once the headers are in, so the body read is
   watched too: a read that dies after a 200 (a timeout, a reset) is the same
-  "never answered".
+  "never answered". That case exits 50, and a token endpoint that answers 5xx
+  or 429 exits 40 or 60 like any API answer; only a refusal of the credential
+  exits 10 (#1043).
 - **A local file that is not a regular file is exit 20** (`LocalIOError`),
   never a transport 50 ([ADR-0056](./0056-media-upload-protocol.md)).
 - **A Store image file that cannot be read after the scan is a `--dir`
