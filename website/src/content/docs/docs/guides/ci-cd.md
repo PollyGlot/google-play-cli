@@ -304,7 +304,8 @@ exit 1
 
 A versionCode derived from a build number or a timestamp can collide with one
 Play already holds, and the upload then fails with "Version code X has already
-been used". `gplay releases version-code next` prints the highest versionCode
+been used" (exit `60`, `VERSION_CODE_ALREADY_USED`).
+`gplay releases version-code next` prints the highest versionCode
 of every uploaded artifact and every release on every track (halted releases
 and closed tracks included), plus one:
 

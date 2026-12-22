@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
 	"slices"
 	"sort"
 
@@ -20,7 +21,11 @@ const (
 
 const reservedIndexUser = "__gplay_index__"
 
-const probeUser = "__gplay_probe__"
+const probeSlots = 128
+
+func probeUser(pid int) string {
+	return fmt.Sprintf("__gplay_probe_%d__", pid%probeSlots)
+}
 
 type KeyringAPI interface {
 	Set(service, user, password string) error
@@ -153,13 +158,12 @@ func probeKeyring(api KeyringAPI) bool {
 	if api == nil {
 		return false
 	}
-	if err := api.Set(KeyringService, probeUser, "ok"); err != nil {
+	user := probeUser(os.Getpid())
+	if err := api.Set(KeyringService, user, "ok"); err != nil {
 		return false
 	}
-	if err := api.Delete(KeyringService, probeUser); err != nil {
-		return false
-	}
-	return true
+	err := api.Delete(KeyringService, user)
+	return err == nil || errors.Is(err, keyring.ErrNotFound)
 }
 
 func LogBackend(w io.Writer, label string) {
