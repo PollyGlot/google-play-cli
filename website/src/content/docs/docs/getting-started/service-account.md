@@ -60,8 +60,8 @@ account exists but was never invited on the app in the Play Console**. The
 doctor output names the failing step and what to do about it.
 
 If the Google Play Android Developer API is disabled, `auth doctor` says so and
-points at **APIs & Services → Library** (step 1). Releases up to 2.9.0 report
-that case as missing Play Console access.
+points at **APIs & Services → Library** (step 1). Releases before 2.8.0
+report that case as missing Play Console access.
 
 ## How gplay talks to Google
 

@@ -19,7 +19,8 @@ auto-detection isn't what you want (e.g. behind `tee`).
 
 One command prints a single value meant for a shell assignment, so its
 default is the bare value everywhere: `gplay releases version-code next`
-prints the integer unless `--output` is given, in CI and in a pipe too.
+prints the integer unless `--output` is given, in CI, in a pipe and whatever
+`GPLAY_DEFAULT_OUTPUT` says.
 
 ## `json` is API pass-through
 
@@ -29,11 +30,13 @@ envelope (`{"reviews": [...]}`, `{"tracks": [...]}`). gplay adds no custom
 envelope: the official Google API documentation *is* the schema
 documentation for gplay's JSON output.
 
-Where no single API response exists to mirror, the JSON shape is gplay's own:
+Where no single API response exists to mirror, the JSON shape is gplay's own.
+The main cases:
 
 - **No API call**: `apps list` (a local registry; there is no `apps.list`
-  endpoint), `auth list`, `status` and `doctor`, and the offline reference
-  commands (`team permissions`, `schema`).
+  endpoint), `auth list` and `auth status`, and the offline reference commands
+  (`team permissions`, `schema`).
+- **A report on several calls**: `auth doctor`.
 - **CSV exports**: `reviews history` and the `reports` commands.
 - **Several API responses in one answer**: `apps audit`, `vitals health`,
   `releases gate`, `releases version-code next`, and the diffs of
