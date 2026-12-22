@@ -70,6 +70,12 @@
     },
     {
       "op": "delete",
+      "kind": "purchaseOption",
+      "productId": "coins_500",
+      "purchaseOptionId": "rent"
+    },
+    {
+      "op": "delete",
       "productId": "coins_legacy"
     }
   ],
@@ -81,6 +87,7 @@
     "offerDelete": 1,
     "offerPatch": 1,
     "patch": 1,
+    "purchaseOptionDelete": 1,
     "state": 3,
     "unchanged": 1
   },

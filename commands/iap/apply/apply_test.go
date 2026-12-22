@@ -228,6 +228,93 @@ func TestRun_deletes_gated(t *testing.T) {
 	}
 }
 
+const liveV2TwoOptions = `{"oneTimeProducts":[
+  {"productId":"coins100","packageName":"com.example.app","listings":[{"languageCode":"en-US","title":"Coins"}],"purchaseOptions":[{"purchaseOptionId":"buy","state":"ACTIVE"},{"purchaseOptionId":"rent","state":"INACTIVE"}]}
+]}`
+
+func optionCatalog(t *testing.T, options string) string {
+	t.Helper()
+	return writeCatalog(t, map[string]string{
+		"coins100.json": `{"productId":"coins100","listings":[{"languageCode":"en-US","title":"Coins"}],"purchaseOptions":[` + options + `]}`,
+		"old_gems.json": `{"sku":"old_gems","purchaseType":"managedUser","status":"active"}`,
+	})
+}
+
+const (
+	buyOption  = `{"purchaseOptionId":"buy","offers":[{"productId":"coins100","purchaseOptionId":"buy","offerId":"promo","regionalPricingAndAvailabilityConfigs":[{"regionCode":"US"}]}]}`
+	rentOption = `{"purchaseOptionId":"rent"}`
+)
+
+func TestRun_purchaseOptionRemoval_gated(t *testing.T) {
+	for name, tc := range map[string]struct {
+		options, offers, wantCount string
+	}{
+		"dropped":     {options: buyOption, wantCount: "1 purchase option(s)"},
+		"renamed":     {options: buyOption + `,{"purchaseOptionId":"rent-48h"}`, wantCount: "1 purchase option(s)"},
+		"all dropped": {offers: `{}`, wantCount: "2 purchase option(s)"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := optionCatalog(t, tc.options)
+			rt := &iapRT{v2Body: liveV2TwoOptions, offersBody: tc.offers}
+			_, err := applycmd.Run(newRC(t, rt), applycmd.Input{Package: "com.example.app", Dir: dir})
+			assertExit(t, err, 3)
+			if !strings.Contains(err.Error(), "--confirm") || !strings.Contains(err.Error(), tc.wantCount) {
+				t.Errorf("refusal %q should name --confirm and %q", err.Error(), tc.wantCount)
+			}
+			if m := rt.mutations(); len(m) != 0 {
+				t.Errorf("refusal must not mutate; got %v", m)
+			}
+
+			rt2 := &iapRT{v2Body: liveV2TwoOptions, offersBody: tc.offers}
+			if _, err := applycmd.Run(newRC(t, rt2), applycmd.Input{Package: "com.example.app", Dir: dir, Confirm: true}); err != nil {
+				t.Fatalf("Run --confirm: %v", err)
+			}
+			if m := rt2.mutations(); len(m) != 1 || !strings.HasPrefix(m[0], "PATCH ") || !strings.HasSuffix(m[0], "/onetimeproducts/coins100") {
+				t.Errorf("mutations = %v, want exactly the product PATCH", m)
+			}
+		})
+	}
+}
+
+func TestRun_purchaseOptionRemoval_dryRunListsIt(t *testing.T) {
+	rt := &iapRT{v2Body: liveV2TwoOptions}
+	r, err := applycmd.Run(newRC(t, rt), applycmd.Input{Package: "com.example.app", Dir: optionCatalog(t, buyOption), DryRun: true})
+	if err != nil {
+		t.Fatalf("Run --dry-run: %v", err)
+	}
+	if m := rt.mutations(); len(m) != 0 {
+		t.Errorf("dry-run must not mutate; got %v", m)
+	}
+	var table bytes.Buffer
+	if err := r.Renderers().Table(&table); err != nil {
+		t.Fatalf("Table: %v", err)
+	}
+	testkit.Golden(t, "render/option_removal.table.txt", table.Bytes())
+	var js bytes.Buffer
+	if err := r.Renderers().JSON(&js); err != nil {
+		t.Fatalf("JSON: %v", err)
+	}
+	testkit.Golden(t, "render/option_removal.json", js.Bytes())
+}
+
+func TestRun_purchaseOptionAddOrChange_needsNoFlag(t *testing.T) {
+	for name, options := range map[string]string{
+		"added":     buyOption + "," + rentOption + `,{"purchaseOptionId":"gift"}`,
+		"changed":   buyOption + `,{"purchaseOptionId":"rent","offerTags":[{"tag":"summer"}]}`,
+		"reordered": rentOption + "," + buyOption,
+	} {
+		t.Run(name, func(t *testing.T) {
+			rt := &iapRT{v2Body: liveV2TwoOptions}
+			if _, err := applycmd.Run(newRC(t, rt), applycmd.Input{Package: "com.example.app", Dir: optionCatalog(t, options)}); err != nil {
+				t.Fatalf("Run without --confirm: %v", err)
+			}
+			if m := rt.mutations(); len(m) != 1 || !strings.HasPrefix(m[0], "PATCH ") {
+				t.Errorf("mutations = %v, want exactly the product PATCH", m)
+			}
+		})
+	}
+}
+
 func TestRun_legacyEdit_refuses(t *testing.T) {
 	dir := writeCatalog(t, map[string]string{
 		"coins100.json": `{"productId":"coins100","listings":[{"languageCode":"en-US","title":"Coins"}],"purchaseOptions":[{"purchaseOptionId":"buy","offers":[{"productId":"coins100","purchaseOptionId":"buy","offerId":"promo","regionalPricingAndAvailabilityConfigs":[{"regionCode":"US"}]}]}]}`,

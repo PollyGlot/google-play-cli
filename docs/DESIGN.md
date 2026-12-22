@@ -192,18 +192,29 @@ keeps them apart ([ADR-0020](adr/0020-resolution-error-surfacing.md)):
   but `gplay auth status` reports "No active account" and exits `0`, and
   read-only `apps list` still works off the local registry.
 - **Invalid** — a credential *was* provided but its bytes are unusable
-  (malformed JSON, a missing required field, an unreadable file, a keystore
-  read error). This is always an error: exit `10` with the underlying cause
-  in the message (`could not read credential: <cause>`), on **every** command
-  — including `auth status`, which no longer masks a corrupt active credential
-  as "No active account".
+  (malformed JSON, a missing required field, a damaged private key, an
+  unreadable file, a keystore read error). This is always an error: exit `10`
+  with the underlying cause in the message (`could not read credential:
+  <cause>`), on **every** command, including `auth status`, which no longer
+  masks a corrupt active credential as "No active account".
+
+**Damaged private key.** `serviceaccount.Parse` decodes `private_key` as soon as
+the credential is read, whatever its source: one complete PEM block, labelled
+`PRIVATE KEY` or `RSA PRIVATE KEY`, holding an RSA key. Anything else (a
+truncated paste, a public key or certificate, a blank value) is an **invalid**
+credential, exit `10` `AUTH_FAILED`, before any request. Left to the first token
+signature, it would surface as a retryable `NETWORK_ERROR` (#1042). The message
+names what is wrong and asks for the JSON file to be copied again; it never
+wraps the decoder's error, which can describe the key's bytes. `auth login`
+refuses the same file and stores nothing. `auth list` and `auth logout` do not
+read the key, so an Account stored with a damaged one can still be removed.
 
 ### `gplay auth doctor`
 
 Runs these checks in order, stopping on the first hard failure:
 
 1. Service account JSON present, readable, well-formed (required fields:
-   `client_email`, `private_key`, `token_uri`).
+   `client_email`, `private_key`, `token_uri`), private key decodable.
 2. OAuth2 access token can be minted (RSA-signed JWT exchange succeeds).
 3. Token bears the `androidpublisher` scope.
 4. A token can be minted for the `playdeveloperreporting` scope, the distinct
