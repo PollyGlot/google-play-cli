@@ -107,6 +107,7 @@ gplay auth doctor --package com.example.myapp
 gplay init --package com.example.myapp
 ```
 
+Commit `.gplay/config.json`, which `init` writes: CI reads the package from it.
 In CI, skip `auth login`. Put the JSON, or the path to its file, in
 `GPLAY_SERVICE_ACCOUNT`:
 
@@ -136,8 +137,10 @@ gplay releases promote --from internal --to production --staged 0.10 --confirm
 gplay releases rollout --track production --staged 0.50 --confirm
 gplay releases complete --track production --confirm
 
-# Keep the store listing as files, like supply's metadata folder.
+# Once: start a metadata tree, like supply's folder, from the live listing.
 gplay metadata pull
+
+# After each edit of the tree: review the delta, then publish it.
 gplay metadata apply --dry-run
 gplay metadata apply --confirm
 ```
