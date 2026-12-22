@@ -59,7 +59,7 @@ func uploadFailure(t *testing.T, fake *testkit.Fake, file string) (code string, 
 	if jerr := json.Unmarshal(buf.Bytes(), &env); jerr != nil {
 		t.Fatalf("decode envelope %s: %v", buf.Bytes(), jerr)
 	}
-	return string(env.Error.Code), env.Error.ExitCode, env.Error.Retryable, env.Error.Message
+	return env.Error.Code, env.Error.ExitCode, env.Error.Retryable, env.Error.Message
 }
 
 func TestRun_versionCodeAlreadyUsed_ownCodeExit60(t *testing.T) {
