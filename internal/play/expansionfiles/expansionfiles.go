@@ -70,7 +70,7 @@ func Upload(ctx context.Context, hc *http.Client, pkg, editID string, versionCod
 
 	body, _, err := api.ResumableUpload(ctx, hc, opUpload, pkg, u, "application/octet-stream", f, info.Size())
 	if err != nil {
-		return nil, err
+		return nil, api.ForMethod(methodUpload, err)
 	}
 	return json.RawMessage(body), nil
 }

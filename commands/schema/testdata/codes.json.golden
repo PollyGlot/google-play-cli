@@ -109,6 +109,12 @@
       "meaning": "An Edit commit failed after it was sent (timeout, reset or 5xx, exit 50 or 40) and may be live; check the live state before re-running"
     },
     {
+      "code": "WRITE_OUTCOME_UNKNOWN",
+      "exitCode": 50,
+      "retryable": false,
+      "meaning": "A write that is not safe to send twice (a create, a refund, an upload) failed after it was sent (timeout, reset, 5xx, or an upload never confirmed after its last byte; exit 50, 40, 60 or 30) and may have been applied; check as the message says before re-running"
+    },
+    {
       "code": "STATE_CONFLICT",
       "exitCode": 60,
       "retryable": false,

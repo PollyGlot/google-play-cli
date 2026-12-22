@@ -6,6 +6,9 @@ accepted
 
 amended (2026-11-20): implementation decisions moved from code comments
 
+amended (2026-12-22): a non-idempotent write that may have been applied is
+`WRITE_OUTCOME_UNKNOWN` ([ADR-0074](./0074-write-outcome-unknown.md), #1037)
+
 ## Context
 
 [ADR-0023](./0023-json-error-envelope.md) gave failures a machine-readable
@@ -87,7 +90,10 @@ one command to ask what the binary can tell them about itself.
   compatible, renaming one is a major bump.
 - The retryable bit is a property of the code, not of the call site. It is a
   coarse "can replaying this unchanged plausibly work", not a promise of
-  idempotency: `STATE_CONFLICT` is marked not retryable even though the exit-60
+  idempotency for a code that is retryable. The reverse is ruled out: a failed
+  call that a replay could apply twice gets a code of its own, not retryable
+  (`COMMIT_OUTCOME_UNKNOWN`, `WRITE_OUTCOME_UNKNOWN`), before Google's reason or
+  the status is looked at. `STATE_CONFLICT` is marked not retryable even though the exit-60
   bucket is documented as "sometimes", because the caller must act (commit or
   discard the Edit) rather than simply retry.
 - `internal/exit` now imports `internal/play/api`, since the classifier needs

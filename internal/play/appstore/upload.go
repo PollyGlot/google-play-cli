@@ -98,10 +98,10 @@ func uploadMedia(ctx context.Context, hc *http.Client, m apiregistry.Method, op,
 			ctx, hc, op, api.PackageResource(pkg), u, contentType, f, info.Size(),
 			initiate, jsonUTF8, nil,
 		)
-		return raw, err
+		return raw, api.ForMethod(m, err)
 	}
 	raw, _, err := api.ResumableUpload(ctx, hc, op, pkg, u, contentType, f, info.Size())
-	return raw, err
+	return raw, api.ForMethod(m, err)
 }
 
 func sniffContentType(f *os.File, size int64) (string, error) {

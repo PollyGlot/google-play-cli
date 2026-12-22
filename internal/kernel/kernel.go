@@ -247,7 +247,7 @@ func Run(boot Boot, in Inputs, fn func(*RunContext) (output.Renderable, error)) 
 	}
 	payload, runErr := fn(rc)
 	if runErr != nil {
-		runErr = apihint.ServiceDisabled(runErr)
+		runErr = apihint.WriteOutcomeUnknown(apihint.ServiceDisabled(runErr))
 		rc.maybeWriteErrorEnvelope(runErr)
 		return runErr
 	}

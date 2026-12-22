@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/PollyGlot/google-play-cli/internal/apihint"
+	"github.com/PollyGlot/google-play-cli/internal/apiregistry"
 	"github.com/PollyGlot/google-play-cli/internal/exit"
 	"github.com/PollyGlot/google-play-cli/internal/play/api"
 )
@@ -35,7 +36,7 @@ func TestForPackage(t *testing.T) {
 		if !errors.As(err, &fe) || fe.Package != "com.x" {
 			t.Fatalf("error = %T %v, want *ForbiddenError for com.x", err, err)
 		}
-		if !strings.Contains(err.Error(), "Setup → API access") {
+		if !strings.Contains(err.Error(), "Users and permissions") {
 			t.Errorf("hint missing from %q", err)
 		}
 		if got, want := exit.For(err), exit.For(apiErr(403)); got != want {
@@ -80,7 +81,32 @@ func TestServiceDisabled_keepsTheCommandContextAndDropsTheGrantHint(t *testing.T
 			t.Errorf("message %q, want it to contain %q", got, want)
 		}
 	}
-	if strings.Contains(got, "Setup → API access") {
+	if strings.Contains(got, "Users and permissions") {
 		t.Errorf("message %q still sends the user to Play Console", got)
+	}
+}
+
+func TestWriteOutcomeUnknown_namesTheWayToCheck(t *testing.T) {
+	cases := []struct {
+		method, want string
+	}{
+		{"androidpublisher.orders.refund", "`gplay orders view`"},
+		{"playcustomapp.accounts.customApps.create", "Play Console"},
+		{"androidpublisher.edits.images.upload", "`gplay edits discard`"},
+	}
+	for _, tc := range cases {
+		cause := fmt.Errorf("wrapped: %w", &api.Error{Operation: "op", Package: "com.x", StatusCode: 503, Message: "boom", Method: apiregistry.MustResolve(tc.method)})
+		err := apihint.WriteOutcomeUnknown(cause)
+		if !strings.Contains(err.Error(), tc.want) || !strings.Contains(err.Error(), "boom") {
+			t.Errorf("%s: message %q, want it to name %s and keep the cause", tc.method, err, tc.want)
+		}
+		if got := exit.For(err); got != 40 {
+			t.Errorf("%s: exit = %d, want 40", tc.method, got)
+		}
+	}
+	read := &api.Error{Operation: "op", Package: "com.x", StatusCode: 503, Message: "boom", Method: apiregistry.MustResolve("androidpublisher.orders.get")}
+	var rewritten *apihint.WriteOutcomeUnknownError
+	if err := apihint.WriteOutcomeUnknown(read); errors.As(err, &rewritten) {
+		t.Errorf("a failed read was rewritten: %v", err)
 	}
 }

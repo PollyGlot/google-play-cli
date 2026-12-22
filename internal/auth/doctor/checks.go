@@ -351,8 +351,8 @@ func insertFailureResult(err error, sa *serviceaccount.ServiceAccount, packageNa
 			Passed:   false,
 			ExitCode: exit,
 			Hint: "Service account is not granted access to " + packageName +
-				". In Play Console → Setup → API access, grant the appropriate permission to " +
-				sa.ClientEmail + ".",
+				". In Play Console → Users and permissions, invite " + sa.ClientEmail +
+				" (or open it if it is already there) and grant it permission on the app.",
 		}
 	case status == http.StatusNotFound:
 		return CheckResult{

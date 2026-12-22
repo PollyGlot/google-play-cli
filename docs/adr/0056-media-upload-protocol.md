@@ -86,7 +86,9 @@ The rules both paths follow lived in code comments; the comment purge (the
 - **A `404` on the session URI is an expired session, not a missing
   resource.** Google forgets a session after a while, and its bytes with it, so
   no probe can recover it. It ends the upload as `UPLOAD_SESSION_EXPIRED`, exit
-  60, retryable: a new run opens a new session. The error carries no HTTP
+  60, retryable: a new run opens a new session. After the last chunk of a
+  non-idempotent write was sent, the same `404` is `WRITE_OUTCOME_UNKNOWN`, not
+  retryable ([ADR-0074](./0074-write-outcome-unknown.md)). The error carries no HTTP
   status field (the message names the `404`), because the layers above read a
   `404` as a malformed artifact or an unknown package. A `404` on the
   *initiate* request is still exactly that: no session exists yet.

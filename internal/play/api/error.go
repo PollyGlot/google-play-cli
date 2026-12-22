@@ -9,6 +9,9 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/PollyGlot/google-play-cli/internal/apiregistry"
+	"github.com/PollyGlot/google-play-cli/internal/auth/token"
 )
 
 type Error struct {
@@ -20,8 +23,20 @@ type Error struct {
 	Reasons    []string
 	Cause      error
 
+	Method      apiregistry.Method
+	Uncommitted bool
+
 	retryAfter string
+	session    sessionState
 }
+
+type sessionState int
+
+const (
+	noSession sessionState = iota
+	sessionIncomplete
+	sessionMayBeComplete
+)
 
 func (e *Error) Error() string {
 	if e == nil {
@@ -30,6 +45,9 @@ func (e *Error) Error() string {
 	suffix := ""
 	if len(e.Reasons) > 0 {
 		suffix = " [reason: " + strings.Join(e.Reasons, ",") + "]"
+	}
+	if e.UploadSessionExpired() && !e.OutcomeUnknown() {
+		suffix += "; run the upload again, it restarts from the first byte"
 	}
 	on := e.Target().ID
 	if e.StatusCode == 0 {
@@ -113,12 +131,45 @@ func NeverSent(cause error) bool {
 	if errors.As(cause, &coder) {
 		return true
 	}
+	var exchange *token.ExchangeError
+	if errors.As(cause, &exchange) {
+		return true
+	}
 	var dnsErr *net.DNSError
 	if errors.As(cause, &dnsErr) {
 		return true
 	}
 	var opErr *net.OpError
 	return errors.As(cause, &opErr) && opErr.Op == "dial"
+}
+
+func (e *Error) OutcomeUnknown() bool {
+	if e == nil || e.Method.ID == "" || e.Method.Idempotent || e.Uncommitted {
+		return false
+	}
+	if e.session != noSession {
+		return e.session == sessionMayBeComplete
+	}
+	if e.StatusCode >= 500 || isBodyRead(e.Cause) {
+		return true
+	}
+	return e.StatusCode == 0 && !NeverSent(e.Cause)
+}
+
+func ForMethod(m apiregistry.Method, err error) error {
+	var e *Error
+	if errors.As(err, &e) {
+		e.Method = m
+	}
+	return err
+}
+
+func LeftUncommitted(err error) error {
+	var e *Error
+	if errors.As(err, &e) {
+		e.Uncommitted = true
+	}
+	return err
 }
 
 const errorInfoType = "/google.rpc.ErrorInfo"

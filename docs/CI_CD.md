@@ -135,7 +135,10 @@ rules behind it in [DESIGN §9](DESIGN.md#9-exit-codes); the short version:
 - `40`, `50` → upstream/network blip, **safe to retry**, except when the
   `--output json` envelope says `COMMIT_OUTCOME_UNKNOWN` (`retryable: false`):
   the Edit commit failed after it was sent and may be live, so check first
-  (`gplay releases list`, or `gplay edits status --live` after `edits commit`)
+  (`gplay releases list`, or `gplay edits status --live` after `edits commit`).
+  `WRITE_OUTCOME_UNKNOWN` says the same of any other write that is not safe to
+  send twice (`orders refund`, `customapps create`, ...): the message names the
+  command to check with
 - `10`, `11`, `20`, `30`, `60` → won't get better by retrying; surface the
   error. Two `60`s are the exception, and their envelope says
   `retryable: true`: `RATE_LIMIT_EXCEEDED` (after a pause) and
@@ -180,7 +183,9 @@ Artifact uploads recover on their own, with or without `--retry`: after a
 network error, a 5xx, a 408 or a 429 in the middle of the transfer, gplay asks
 Google how many bytes it holds and continues from there, for up to eight
 attempts without progress. If Google drops the upload session in the meantime,
-the command exits 60 with `UPLOAD_SESSION_EXPIRED`: run it again.
+the command exits 60 with `UPLOAD_SESSION_EXPIRED`: run it again. (When
+`customapps create` had already sent its last byte, it says
+`WRITE_OUTCOME_UNKNOWN` instead: check before running it again.)
 
 If you still want shell-level control (e.g. to retry across *separate* commands,
 or to add alerting), branch on the exit code yourself:

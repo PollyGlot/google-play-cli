@@ -1,6 +1,7 @@
 package apiregistry_test
 
 import (
+	"maps"
 	"net/http"
 	"testing"
 
@@ -89,5 +90,45 @@ func TestIdempotentRequest(t *testing.T) {
 		if got := apiregistry.IdempotentRequest(req); got != tc.want {
 			t.Errorf("IdempotentRequest(%s %s) = %v, want %v", tc.verb, tc.url, got, tc.want)
 		}
+	}
+}
+
+var noReadBack = map[string]bool{
+	"androidpublisher.edits.deobfuscationfiles.upload":                           true,
+	"androidpublisher.edits.expansionfiles.upload":                               true,
+	"androidpublisher.edits.images.upload":                                       true,
+	"androidpublisher.edits.tracks.create":                                       true,
+	"androidpublisher.applications.dataSafety":                                   true,
+	"androidpublisher.appsigning.enrollApp":                                      true,
+	"androidpublisher.appsigning.rotateAppSigningKey":                            true,
+	"androidpublisher.internalappsharingartifacts.uploadapk":                     true,
+	"androidpublisher.internalappsharingartifacts.uploadbundle":                  true,
+	"androidpublisher.appstoreappsreview.createappstorehostedapp":                true,
+	"androidpublisher.appstoreappsreview.updateappstorehostedapp":                true,
+	"androidpublisher.appstoreappsreview.updateappstorehostedapppublishstatus":   true,
+	"androidpublisher.appstoreappsreview.uploadapk":                              true,
+	"androidpublisher.appstoreappsreview.uploadappstoreapppolicydeclarationfile": true,
+	"androidpublisher.appstoreappsreview.uploadimage":                            true,
+	"androidpublisher.monetization.subscriptions.basePlans.migratePrices":        true,
+	"playcustomapp.accounts.customApps.create":                                   true,
+}
+
+func TestEveryNonIdempotentMethodSaysHowToCheckIt(t *testing.T) {
+	unregistered := maps.Clone(noReadBack)
+	for _, e := range apiregistry.Entries() {
+		m, err := apiregistry.Resolve(e.MethodID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		switch {
+		case m.Idempotent && (e.Check != "" || noReadBack[e.MethodID]):
+			t.Errorf("%s is idempotent: a failed call is simply re-run, drop its Check", e.MethodID)
+		case !m.Idempotent && (e.Check == "") != noReadBack[e.MethodID]:
+			t.Errorf("%s is not idempotent: set Check to the command that shows whether the write landed, or list it in noReadBack when gplay has none (Check = %q)", e.MethodID, e.Check)
+		}
+		delete(unregistered, e.MethodID)
+	}
+	for id := range unregistered {
+		t.Errorf("noReadBack: %s is not registered, delete it", id)
 	}
 }

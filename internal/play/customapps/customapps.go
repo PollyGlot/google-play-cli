@@ -79,7 +79,7 @@ func Create(ctx context.Context, hc *http.Client, account, artifactPath string, 
 		metaJSON, "application/json; charset=UTF-8", nil,
 	)
 	if err != nil {
-		return CustomApp{}, nil, err
+		return CustomApp{}, nil, api.ForMethod(method, err)
 	}
 
 	var parsed CustomApp

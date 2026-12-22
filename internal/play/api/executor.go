@@ -41,7 +41,7 @@ func do(ctx context.Context, hc *http.Client, c Call) (json.RawMessage, int, err
 	op := c.op()
 	resp, err := send(ctx, hc, c, op)
 	if err != nil {
-		return nil, 0, err
+		return nil, 0, ForMethod(c.Method, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, MaxAPISuccessBodyRead+1))
@@ -50,6 +50,7 @@ func do(ctx context.Context, hc *http.Client, c Call) (json.RawMessage, int, err
 			Operation: op, Package: c.Target, Resource: c.Resource, StatusCode: resp.StatusCode,
 			Message: "read response body: " + err.Error(),
 			Cause:   &bodyReadError{err: err},
+			Method:  c.Method,
 		}
 	}
 	if len(raw) > MaxAPISuccessBodyRead {
