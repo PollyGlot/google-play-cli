@@ -10,12 +10,13 @@ import (
 
 func TestRenderJSON_dryRunDestructive_golden(t *testing.T) {
 	plan := reconcile.Plan{
-		Creates:      []reconcile.Change{{ProductID: "coins_100"}, {ProductID: "remove_ads"}},
-		Patches:      []reconcile.Change{{ProductID: "coins_500", Fields: []string{"listings", "purchaseOptions"}}},
-		OfferCreates: []reconcile.Change{{ProductID: "coins_500", ParentID: "buy", OfferID: "launch-discount"}},
-		OfferPatches: []reconcile.Change{{ProductID: "coins_500", ParentID: "buy", OfferID: "weekend-sale", Fields: []string{"regionalPricingAndAvailabilityConfigs"}}},
-		OfferDeletes: []reconcile.Change{{ProductID: "coins_500", ParentID: "buy", OfferID: "expired-promo"}},
-		Deletes:      []reconcile.Change{{ProductID: "coins_legacy"}},
+		Creates:               []reconcile.Change{{ProductID: "coins_100"}, {ProductID: "remove_ads"}},
+		Patches:               []reconcile.Change{{ProductID: "coins_500", Fields: []string{"listings", "purchaseOptions"}}},
+		OfferCreates:          []reconcile.Change{{ProductID: "coins_500", ParentID: "buy", OfferID: "launch-discount"}},
+		OfferPatches:          []reconcile.Change{{ProductID: "coins_500", ParentID: "buy", OfferID: "weekend-sale", Fields: []string{"regionalPricingAndAvailabilityConfigs"}}},
+		OfferDeletes:          []reconcile.Change{{ProductID: "coins_500", ParentID: "buy", OfferID: "expired-promo"}},
+		PurchaseOptionDeletes: []reconcile.Change{{ProductID: "coins_500", ParentID: "rent"}},
+		Deletes:               []reconcile.Change{{ProductID: "coins_legacy"}},
 		StateChanges: []reconcile.StateChange{
 			{Kind: "purchaseOption", ProductID: "coins_100", PurchaseOptionID: "buy", From: "DRAFT", To: "ACTIVE"},
 			{Kind: "offer", ProductID: "coins_500", PurchaseOptionID: "buy", OfferID: "weekend-sale", From: "ACTIVE", To: "INACTIVE"},
