@@ -2,7 +2,10 @@
 
 ## Status
 
-accepted; amended (2026-11-20): implementation decisions moved from code comments
+accepted; amended (2026-11-20): implementation decisions moved from code
+comments; amended (2026-12-22): how a change picks its version, and milestones
+named after a release line (the "No GitHub milestones" decision below is
+withdrawn)
 
 [ADR-0008](0008-release-pipeline.md) owns the *mechanics* of versioning —
 release-please decides the bump from Conventional Commits, GoReleaser ships the
@@ -142,3 +145,37 @@ the README hardcodes a version").
 - **The PR title and body reach the gate through the environment**, never
   interpolated into a workflow `run:` block: they are attacker-controlled
   text, and the gate only ever matches them with `grep`.
+
+## Amendment (2026-12-22): how a change picks its version
+
+release-please turns PR titles into a version, but nothing said which title a
+change deserves, nor when a third major is justified.
+
+1. **The PR title follows the effect on a user's script**, by the table in
+   [CONTRIBUTING.md](../../CONTRIBUTING.md#commit-messages). A frozen command
+   that starts refusing an input it accepted is a break, even when the refusal
+   is an improvement. It warns in 2.x and refuses in the next major. The
+   exception is an input whose accepted result was corrupt or unsafe, such as
+   release notes published with broken characters: that is a bug.
+2. **Minors have no ceiling.** 2.10.0 follows 2.9.x. A minor is never promoted
+   to a major for its size or for an announcement.
+3. **3.0.0 has a trigger, not a date**: a break of the Public contract that
+   cannot be avoided. The other pending breaks ship with it. Each one is
+   announced by a warning in a published 2.x release at least 90 days before,
+   and the release carries its migration guide. This replaces, for majors after
+   2.0.0, the "no deprecation alias" rule of
+   [ADR-0048](0048-v2-release-train.md). A major also changes the Go module
+   path, hence the `go install` command.
+4. **Fixes go out before features.** There is one line, `main`, and no
+   maintenance branch: a single merged `feat` turns the pending release into a
+   minor. Fixes meant for a patch are released before the first `feat` merges.
+5. **Milestones name a release line** (`2.9.x`, `2.10`, `3.0`) and order the
+   work. release-please still decides the number. When the two disagree, rename
+   the milestone; close it once its line has shipped, which is what the stale
+   milestones of 0.x lacked.
+6. **The maintainer can override the bot.** Merging the release PR decides when
+   a version ships. A `Release-As: X.Y.Z` footer at the end of a PR body forces
+   the number, since a squash commit takes the PR body. A
+   `BEGIN_COMMIT_OVERRIDE` / `END_COMMIT_OVERRIDE` block added to the body of a
+   merged PR corrects its type or changelog line. For the same reason, never
+   start a line of a PR body with `BREAKING CHANGE:` unless it is one.
