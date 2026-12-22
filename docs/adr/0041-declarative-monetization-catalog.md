@@ -6,6 +6,9 @@ accepted
 
 amended (2026-11-20): implementation decisions moved from code comments
 
+amended (2026-12-22): offer dates are managed, and every catalog is pinned to
+Discovery (#1040)
+
 ## Context
 
 [ADR-0026](./0026-maximal-admin-api-coverage.md) puts the whole Play
@@ -231,12 +234,22 @@ Three realities shape the design:
   state change never doubles as a phantom patch. An option live but absent
   from the file leaves through that same patch, so the plan also lists it as
   its own purchase option delete, which puts it behind `--confirm` (#1039).
-- **The one-time offer's managed fields are pinned to Discovery** by a test
-  against the embedded Schema index. A declarable field missing from the list
-  would be invisible to both the diff and the `updateMask`, a silent no-op on
-  patch, so a field Google adds fails the test until it is managed or listed
-  with its reason. Identity, the server-stamped `regionsVersion` and `state`
-  are never managed.
+- **The managed fields of both catalogs are pinned to Discovery** by tests
+  against the embedded Schema index: subscriptions with their base plans,
+  subscription offers, one-time products with their purchase options, and
+  one-time offers. The tests change each field of the resource in turn, nested
+  schemas included, and require the plan to see it. A declarable field the
+  plan ignores is a silent no-op that exits 0 (offer `startTime` and `endTime`
+  were, #1040), so a field Google adds fails the tests until it is managed or
+  excluded with its reason. Identity, the server-stamped `regionsVersion`,
+  `archived` and `state` are never managed. The legacy `inappproducts` rows
+  need no such list: they are compared whole and never written.
+- **An offer's `startTime` and `endTime` follow the mirror stance.** A date
+  the file omits is removed from the live offer, like any other managed field
+  and unlike `state`, where missing means unmanaged. The plan warns about it on
+  stderr, because an offer that loses its end runs on unnoticed. Dates are
+  compared as instants, so the same moment written with another offset or
+  precision is no change; the file's own spelling is what a patch sends.
 - **An offer whose base plan is missing from its subscription is an
   integrity error** when `pull` nests offers, never a silent drop.
 - **Children of a deleted parent are not planned.** Deleting a subscription

@@ -205,8 +205,8 @@ func TestCheckOAuth2Mint_transportError_pointsToNetwork(t *testing.T) {
 			ctx := ctxWithRT(t, func(*http.Request) (*http.Response, error) { return nil, cause })
 
 			r := doctor.Run(ctx, makeSignedSA(t), nil, doctor.CheckOAuth2Mint())[0]
-			if r.Passed || r.ExitCode != 10 {
-				t.Errorf("result = %+v, want a failure with exit 10", r)
+			if r.Passed || r.ExitCode != 50 {
+				t.Errorf("result = %+v, want a failure with exit 50", r)
 			}
 			if !strings.Contains(r.Hint, "network") || strings.Contains(r.Hint, "revoked") {
 				t.Errorf("Hint = %q, want network advice without the key advice", r.Hint)
@@ -223,8 +223,8 @@ func TestCheckOAuth2Mint_bodyReadError_pointsToNetwork(t *testing.T) {
 	})
 
 	r := doctor.Run(ctx, makeSignedSA(t), nil, doctor.CheckOAuth2Mint())[0]
-	if r.Passed || r.ExitCode != 10 {
-		t.Errorf("result = %+v, want a failure with exit 10", r)
+	if r.Passed || r.ExitCode != 50 {
+		t.Errorf("result = %+v, want a failure with exit 50", r)
 	}
 	if !strings.Contains(r.Hint, "network") || strings.Contains(r.Hint, "revoked") {
 		t.Errorf("Hint = %q, want network advice without the key advice", r.Hint)
