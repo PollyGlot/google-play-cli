@@ -3,6 +3,8 @@ package imagesvalidate
 import (
 	"fmt"
 	"io"
+	"maps"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -12,6 +14,7 @@ import (
 	"github.com/PollyGlot/google-play-cli/internal/kernel"
 	"github.com/PollyGlot/google-play-cli/internal/metadata/imagetree"
 	"github.com/PollyGlot/google-play-cli/internal/metadata/imagevalidate"
+	"github.com/PollyGlot/google-play-cli/internal/metadata/locale"
 	"github.com/PollyGlot/google-play-cli/internal/output"
 	"github.com/PollyGlot/google-play-cli/internal/play/images"
 )
@@ -104,6 +107,10 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 		rc.Warnf("%s", imagetree.RetiredMessage(p))
 	}
 
+	for _, w := range locale.UnlistedWarnings(slices.Sorted(maps.Keys(tr)), nil) {
+		rc.Warnf("%s", w)
+	}
+
 	problems, err := imagevalidate.Validate(tr)
 	if err != nil {
 		return nil, &dirError{dir: dir, cause: err}
@@ -155,7 +162,8 @@ is the job of ` + "`gplay metadata images apply --dry-run`" + `.
 
 The rules are a versioned in-code table (Play's commit is the ultimate
 authority); ` + "`images apply --skip-preflight`" + ` bypasses this check.
-Any violation exits 20.`,
+Any violation exits 20. A locale directory gplay knows but Google does not
+list, such as he-IL, passes with a warning.`,
 		Example: `  # Check dimensions, format and counts offline, e.g. in CI
   gplay metadata images validate
 

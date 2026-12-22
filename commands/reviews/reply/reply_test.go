@@ -344,15 +344,16 @@ func TestRun_batch_dryRun_noNetwork(t *testing.T) {
 	rt := &replyRT{t: t}
 	rc, _, stderr := newRC(t, testkit.RoundTripFunc(rt.serve), output.FormatTable, nil)
 
-	path := writeTSV(t, "r1\ta\nr2\tb\n")
+	path := writeTSV(t, "r1\tHe said \"hi\"\nr2\t\"line one\nline two\"\n")
 	if err := Run(rc, Input{Package: "com.example.app", BatchSet: true, Batch: path, DryRun: true}); err != nil {
 		t.Fatalf("dry-run batch should exit 0; got %v", err)
 	}
 	if rt.tokenHits != 0 || len(rt.posted) != 0 {
 		t.Errorf("--dry-run must not touch the network; posted=%v tokenHits=%d", rt.posted, rt.tokenHits)
 	}
-	if !strings.Contains(stderr.String(), "DRY-RUN") {
-		t.Errorf("dry-run should preview the planned actions; got %q", stderr.String())
+	want := "DRY-RUN would reply on r1:\n    He said \"hi\"\nDRY-RUN would reply on r2:\n    line one\n    line two\n"
+	if stderr.String() != want {
+		t.Errorf("dry-run should preview each reply text;\n got %q\nwant %q", stderr.String(), want)
 	}
 }
 
@@ -402,6 +403,30 @@ func TestRun_overLongReply_warnsAndStillSends(t *testing.T) {
 			}
 			if longOut != limitOut {
 				t.Errorf("stdout changed with the warning:\n got %q\nwant %q", longOut, limitOut)
+			}
+		})
+	}
+}
+
+func TestRun_batch_incompleteQuotedReply_postsNothing(t *testing.T) {
+	for _, dryRun := range []bool{false, true} {
+		t.Run(fmt.Sprintf("dryRun=%v", dryRun), func(t *testing.T) {
+			rt := &replyRT{t: t}
+			rc, stdout, _ := newRC(t, testkit.RoundTripFunc(rt.serve), output.FormatJSON, nil)
+
+			path := writeTSV(t, "r1\tThanks\nr2\t\"Settings\" crash fixed\nr3\tSorry\n")
+			err := Run(rc, Input{Package: "com.example.app", BatchSet: true, Batch: path, DryRun: dryRun})
+			if code := exitCodeOf(t, err); code != 2 {
+				t.Errorf("exit = %d, want 2", code)
+			}
+			if len(rt.posted) != 0 {
+				t.Errorf("no reply may post, valid records included; posted=%v", rt.posted)
+			}
+			if err == nil || !strings.Contains(err.Error(), "line 2:") {
+				t.Errorf("error should name line 2; got %v", err)
+			}
+			if stdout.Len() != 0 {
+				t.Errorf("stdout must stay empty; got %q", stdout.String())
 			}
 		})
 	}

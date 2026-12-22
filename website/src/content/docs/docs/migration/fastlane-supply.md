@@ -83,7 +83,8 @@ back to `<locale>/changelogs/default.txt`
 ([changelogs docs][fl-changelogs]). gplay does not read that tree: it takes
 `--release-notes "<text>"` (the app's default language) or
 `--release-notes-dir <dir>`, a flat directory of `<locale>.txt` files with an
-optional `default.txt`. The [changelog lane](#release-notes-per-version-code)
+optional `default.txt`. Pointed at a supply tree, `releases upload` warns and
+publishes without release notes. The [changelog lane](#release-notes-per-version-code)
 below converts one into the other.
 
 ### Store front (metadata and images)
