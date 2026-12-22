@@ -75,6 +75,9 @@ func readBody(rc *kernel.RunContext, file string) ([]byte, error) {
 		if rc.Stdin == nil {
 			return nil, &validationError{msg: "no --file and no stdin to read the DeviceTierConfig from"}
 		}
+		if file == "" && rc.StdinIsTerminal() {
+			return nil, exit.Usagef("no --file, and stdin is a terminal: pass --file <path> or pipe the JSON DeviceTierConfig on stdin (--file - reads the terminal)")
+		}
 		b, err := io.ReadAll(rc.Stdin)
 		if err != nil {
 			return nil, &validationError{msg: "cannot read DeviceTierConfig from stdin: " + err.Error()}
@@ -150,7 +153,8 @@ func NewCommand(boot kernel.Boot) *cobra.Command {
 		Use:   "create",
 		Short: "Create a device tier config from a JSON body",
 		Long: `Create a new device tier config on Google Play from a JSON DeviceTierConfig
-body read from --file (or stdin when --file is omitted or "-"). The server
+body read from --file (or stdin when --file is omitted or "-"). Without --file,
+a terminal on stdin is refused (exit 2) instead of waited on. The server
 assigns the deviceTierConfigId; do not include it in the body.
 
 Device tier configs are immutable: the API has create/get/list only, no

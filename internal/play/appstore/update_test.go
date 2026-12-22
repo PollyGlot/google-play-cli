@@ -112,16 +112,20 @@ func TestUpdateHostedApp_forwardsUnmodelledFields(t *testing.T) {
 }
 
 func TestUpdateHostedApp_invalidBody_errors(t *testing.T) {
-	var called bool
-	rt := testkit.RoundTripFunc(func(*http.Request) (*http.Response, error) {
-		called = true
-		return resp(200, `{}`), nil
-	})
-	if _, err := appstore.UpdateHostedApp(context.Background(), &http.Client{Transport: rt}, "s", "p", json.RawMessage(`["not","an","object"]`)); err == nil {
-		t.Fatal("want an error for a non-object body, got nil")
-	}
-	if called {
-		t.Error("a malformed body must not reach the API")
+	for _, body := range []string{`["not","an","object"]`, `null`, `"app"`, `42`} {
+		t.Run(body, func(t *testing.T) {
+			var called bool
+			rt := testkit.RoundTripFunc(func(*http.Request) (*http.Response, error) {
+				called = true
+				return resp(200, `{}`), nil
+			})
+			if _, err := appstore.UpdateHostedApp(context.Background(), &http.Client{Transport: rt}, "s", "p", json.RawMessage(body)); err == nil {
+				t.Fatal("want an error for a non-object body, got nil")
+			}
+			if called {
+				t.Error("a malformed body must not reach the API")
+			}
+		})
 	}
 }
 
