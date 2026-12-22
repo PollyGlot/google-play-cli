@@ -1,6 +1,7 @@
 package apiregistry_test
 
 import (
+	"maps"
 	"net/http"
 	"testing"
 
@@ -113,6 +114,7 @@ var noReadBack = map[string]bool{
 }
 
 func TestEveryNonIdempotentMethodSaysHowToCheckIt(t *testing.T) {
+	unregistered := maps.Clone(noReadBack)
 	for _, e := range apiregistry.Entries() {
 		m, err := apiregistry.Resolve(e.MethodID)
 		if err != nil {
@@ -124,9 +126,9 @@ func TestEveryNonIdempotentMethodSaysHowToCheckIt(t *testing.T) {
 		case !m.Idempotent && (e.Check == "") != noReadBack[e.MethodID]:
 			t.Errorf("%s is not idempotent: set Check to the command that shows whether the write landed, or list it in noReadBack when gplay has none (Check = %q)", e.MethodID, e.Check)
 		}
-		delete(noReadBack, e.MethodID)
+		delete(unregistered, e.MethodID)
 	}
-	for id := range noReadBack {
+	for id := range unregistered {
 		t.Errorf("noReadBack: %s is not registered, delete it", id)
 	}
 }

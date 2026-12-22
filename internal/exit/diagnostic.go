@@ -69,7 +69,7 @@ var codeCatalog = []CodeDoc{
 	{CodeUpstreamUnavailable, 40, true, "The API is temporarily unhealthy (5xx); retry"},
 	{CodeNetworkError, 50, true, "Network failure with no HTTP response: timeout, DNS, refused"},
 	{CodeCommitOutcomeUnknown, 50, false, "An Edit commit failed after it was sent (timeout, reset or 5xx, exit 50 or 40) and may be live; check the live state before re-running"},
-	{CodeWriteOutcomeUnknown, 50, false, "A write that is not safe to send twice (a create, a refund, an upload) failed after it was sent (timeout, reset, 5xx, or an upload session lost after its last byte; exit 50, 40 or 60) and may have been applied; check as the message says before re-running"},
+	{CodeWriteOutcomeUnknown, 50, false, "A write that is not safe to send twice (a create, a refund, an upload) failed after it was sent (timeout, reset, 5xx, or an upload never confirmed after its last byte; exit 50, 40, 60 or 30) and may have been applied; check as the message says before re-running"},
 	{CodeStateConflict, 60, false, "Remote state conflicts with the request (409)"},
 	{CodeEditAlreadyExists, 60, false, "An Edit is already open on this package; commit or delete it first"},
 	{CodeEditExpired, 60, false, "The pinned Edit expired; clear its pin with `gplay edits discard`, then begin a new Edit and replay the mutation"},

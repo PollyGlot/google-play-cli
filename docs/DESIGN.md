@@ -1209,9 +1209,11 @@ exit `50` or `40` and carries this code; the message names the command that show
 whether it landed (`gplay orders view` after a refund), or says that gplay has
 none. Which calls are concerned is the idempotency flag of
 `internal/apiregistry`, the one `--retry` obeys. A failure that proves the call
-never left (a DNS or dial error, a token exchange that failed) and a `429` stay
-retryable. So does a write staged in an implicit Edit: gplay never committed that
-Edit, so nothing is live and a re-run opens another one
+never left (a DNS or dial error, a token exchange that failed) keeps its own
+code, and so does a `429`: they are retryable, except a refused credential.
+A `429` that comes after the last byte of an upload proves nothing about it, so
+that one is unknown. Also retryable is a write staged in an implicit Edit: gplay
+never committed that Edit, so nothing is live and a re-run opens another one
 ([ADR-0074](./adr/0074-write-outcome-unknown.md)).
 
 **An already used versionCode exits 60, not 11.** Google refuses such an upload

@@ -65,7 +65,7 @@ message (see [Output formats](/docs/concepts/output-formats/)).
 | `UPSTREAM_UNAVAILABLE` | `40` | **Yes** | The API is temporarily unhealthy (5xx); retry |
 | `NETWORK_ERROR` | `50` | **Yes** | Network failure with no HTTP response: timeout, DNS, refused |
 | `COMMIT_OUTCOME_UNKNOWN` | `50` | No | An Edit commit failed after it was sent (timeout, reset or 5xx, exit 50 or 40) and may be live; check the live state before re-running |
-| `WRITE_OUTCOME_UNKNOWN` | `50` | No | A write that is not safe to send twice (a create, a refund, an upload) failed after it was sent (timeout, reset, 5xx, or an upload session lost after its last byte; exit 50, 40 or 60) and may have been applied; check as the message says before re-running |
+| `WRITE_OUTCOME_UNKNOWN` | `50` | No | A write that is not safe to send twice (a create, a refund, an upload) failed after it was sent (timeout, reset, 5xx, or an upload never confirmed after its last byte; exit 50, 40, 60 or 30) and may have been applied; check as the message says before re-running |
 | `STATE_CONFLICT` | `60` | No | Remote state conflicts with the request (409) |
 | `EDIT_ALREADY_EXISTS` | `60` | No | An Edit is already open on this package; commit or delete it first |
 | `EDIT_EXPIRED` | `60` | No | The pinned Edit expired; clear its pin with `gplay edits discard`, then begin a new Edit and replay the mutation |
@@ -183,9 +183,11 @@ Where gplay has no command that reads the result back (`customapps create`, for
 example), the message sends you to the Play Console. These failures stay
 retryable:
 
-- a DNS failure, a refused connection or a failed token exchange, because the
-  write never left the machine;
-- a `429`, because Google refused it;
+- a DNS failure, a refused connection or a token exchange that failed for a
+  passing reason, because the write never left the machine (a refused credential
+  exits `10`: fix the key first);
+- a `429`, because Google refused it (after the last byte of an upload it proves
+  nothing, and gplay then reports `WRITE_OUTCOME_UNKNOWN`);
 - a write inside an Edit that gplay opened for the command itself (an upload in
   `releases upload`), because that Edit was never committed: nothing is live.
   With an Edit you opened with `gplay edits begin`, the write may be staged

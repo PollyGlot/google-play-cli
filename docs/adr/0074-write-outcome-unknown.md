@@ -21,7 +21,8 @@ authority on retrying, so an agent that obeyed it could refund or create twice
 
 - **A new code, `WRITE_OUTCOME_UNKNOWN`, not retryable, covers every other
   non-idempotent write that may have been applied.** Exit codes do not move:
-  `40`, `50`, or `60` for an upload session that expired. `COMMIT_OUTCOME_UNKNOWN` keeps its meaning, since codes are frozen.
+  `40` or `50`, and for an upload never confirmed after its last byte, `60` or
+  `30`. `COMMIT_OUTCOME_UNKNOWN` keeps its meaning, since codes are frozen.
 - **The idempotency flag of `internal/apiregistry` decides, for `--retry` and
   for `retryable` alike.** A failed `api.Error` carries the method it called. A
   test walks the whole registry and compares `retryable` with what `--retry`

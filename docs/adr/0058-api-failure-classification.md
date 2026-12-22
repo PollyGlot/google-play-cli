@@ -164,7 +164,8 @@ the comment purge (the `scripts/lint/comments.py` ratchet) gathers them here.
 ### Could the write have landed?
 
 - **Only two outcomes prove a failed write was not applied**: a 4xx (429
-  included: the request was refused before the write path), or a request that
+  included: the request was refused before the write path; one that answers a
+  probe after an upload's last byte says nothing about that byte), or a request that
   never left the machine. `api.NeverSent` draws the second line: a request
   that failed to build or whose body could not be opened, a failed token
   exchange, a DNS failure or a dial failure. Any other transport failure
