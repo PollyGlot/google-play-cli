@@ -296,6 +296,10 @@ updates it if present. Express permissions in friendly form: --role <bundle>
 XOR --permissions <alias,…>: resolved in app scope. Run
 ` + "`gplay team permissions --scope app`" + ` to list them.
 
+The permissions you pass replace the member's whole set for that app; they are
+not merged, so one you leave out is removed. Their grants on other apps are
+untouched.
+
 Use --dry-run to rehearse: it reads the current state (an idempotent read, no
 write) and, with --output json, reports the resolved verb (create/update), the
 permission diff (current → desired, with add/remove), and the ` + "`requires`" + ` array.

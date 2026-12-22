@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"io"
 	"strings"
 	"testing"
 
@@ -219,5 +220,37 @@ func TestNewCommand_flags(t *testing.T) {
 	}
 	if cmd.Use != "list" {
 		t.Errorf("cmd.Use = %q, want list", cmd.Use)
+	}
+}
+
+func TestUsersList_showsPartialUsers(t *testing.T) {
+	const body = `{"users":[{"email":"alice@example.com"},{"email":"bob@example.com","partial":true}]}`
+	for name, render := range map[string]func(output.Renderers) func(io.Writer) error{
+		"table":    func(r output.Renderers) func(io.Writer) error { return r.Table },
+		"markdown": func(r output.Renderers) func(io.Writer) error { return r.Markdown },
+	} {
+		t.Run(name, func(t *testing.T) {
+			rc := teamtest.NewRC(t, teamtest.New(teamtest.UsersList(body)))
+			r, err := listcmd.Run(rc, listcmd.Input{})
+			if err != nil {
+				t.Fatalf("users list: %v", err)
+			}
+			var b bytes.Buffer
+			if err := render(r.Renderers())(&b); err != nil {
+				t.Fatalf("render: %v", err)
+			}
+			out := b.String()
+			if !strings.Contains(out, "PARTIAL") {
+				t.Errorf("missing PARTIAL column\n%s", out)
+			}
+			for _, line := range strings.Split(out, "\n") {
+				if strings.Contains(line, "alice@example.com") && strings.Contains(line, "yes") {
+					t.Errorf("complete user marked partial: %q", line)
+				}
+				if strings.Contains(line, "bob@example.com") && !strings.Contains(line, "yes") {
+					t.Errorf("partial user not marked: %q", line)
+				}
+			}
+		})
 	}
 }
