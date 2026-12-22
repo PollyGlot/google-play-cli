@@ -25,6 +25,10 @@ exit 60, not 11 ([ADR-0073](./0073-used-version-code-is-a-state-conflict.md),
 amended (2026-12-22): a 404 inside a resumable upload session is an expired
 session, exit 60, not 20 ([ADR-0056](./0056-media-upload-protocol.md), #1047)
 
+amended (2026-12-22): a non-idempotent write that may have landed has its own
+code, and a failed token exchange proves that it did not
+([ADR-0074](./0074-write-outcome-unknown.md), #1037)
+
 ## Context
 
 Every upstream failure reaches the user as an exit code and, under
@@ -160,17 +164,21 @@ the comment purge (the `scripts/lint/comments.py` ratchet) gathers them here.
 ### Could the write have landed?
 
 - **Only two outcomes prove a failed write was not applied**: a 4xx (429
-  included: the request was refused before the write path), or a request that
+  included: the request was refused before the write path; one that answers a
+  probe after an upload's last byte says nothing about that byte), or a request that
   never left the machine. `api.NeverSent` draws the second line: a request
-  that failed to build or whose body could not be opened, a refused token
+  that failed to build or whose body could not be opened, a failed token
   exchange, a DNS failure or a dial failure. Any other transport failure
   may have reached Google's write path, and a 5xx or a broken 2xx body may
   have been applied.
 - **The same line serves every caller that must answer the question**: the
   `--retry` transport before replaying a non-idempotent write, `edits.commit`
   before reporting `COMMIT_OUTCOME_UNKNOWN`
-  ([ADR-0059](./0059-edit-lifecycle-implementation.md)), and the split
-  monetization batches.
+  ([ADR-0059](./0059-edit-lifecycle-implementation.md)), every other
+  non-idempotent write before reporting `WRITE_OUTCOME_UNKNOWN`
+  ([ADR-0074](./0074-write-outcome-unknown.md)), and the split monetization
+  batches. `--retry` is narrower on one point: it does not replay a write whose
+  token exchange failed on the network.
 - **A batch split into several calls reports three sets** when one call
   fails: the items of the calls Play accepted, of the failing call, and of the
   calls never sent, plus whether the failing call may have been applied all

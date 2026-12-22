@@ -66,7 +66,7 @@ func Upload(ctx context.Context, hc *http.Client, pkg, editID string, versionCod
 
 	body, status, err := api.ResumableUpload(ctx, hc, op, pkg, u, "application/octet-stream", f, info.Size())
 	if err != nil {
-		return nil, err
+		return nil, api.ForMethod(method, err)
 	}
 	var parsed struct {
 		DeobfuscationFile struct {

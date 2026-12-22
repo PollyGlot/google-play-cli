@@ -33,7 +33,8 @@ disagree.
 
 Two details the one-line catalog entries leave out: exit `10` also covers a
 token refused by the API itself (an HTTP `401`), and exits `40` and `50` are
-retryable except for an Edit commit whose outcome is unknown (below).
+retryable except for an Edit commit, or another write that is not safe to send
+twice, whose outcome is unknown (below).
 
 ## Diagnostic codes
 
@@ -64,6 +65,7 @@ message (see [Output formats](/docs/concepts/output-formats/)).
 | `UPSTREAM_UNAVAILABLE` | `40` | **Yes** | The API is temporarily unhealthy (5xx); retry |
 | `NETWORK_ERROR` | `50` | **Yes** | Network failure with no HTTP response: timeout, DNS, refused |
 | `COMMIT_OUTCOME_UNKNOWN` | `50` | No | An Edit commit failed after it was sent (timeout, reset or 5xx, exit 50 or 40) and may be live; check the live state before re-running |
+| `WRITE_OUTCOME_UNKNOWN` | `50` | No | A write that is not safe to send twice (a create, a refund, an upload) failed after it was sent (timeout, reset, 5xx, or an upload never confirmed after its last byte; exit 50, 40, 60 or 30) and may have been applied; check as the message says before re-running |
 | `STATE_CONFLICT` | `60` | No | Remote state conflicts with the request (409) |
 | `EDIT_ALREADY_EXISTS` | `60` | No | An Edit is already open on this package; commit or delete it first |
 | `EDIT_EXPIRED` | `60` | No | The pinned Edit expired; clear its pin with `gplay edits discard`, then begin a new Edit and replay the mutation |
@@ -101,7 +103,8 @@ leave on. `Retry-After` is honoured up to the 30s maximum backoff. `--timeout` d
 control-plane calls and is unbounded for uploads; with `--retry` it becomes
 a per-attempt bound. A deadline-exceeded failure maps to exit `50`, so the
 same wrapper that retries a network blip retries a timeout, except a timeout
-on an Edit commit, whose outcome is unknown (below).
+on an Edit commit or on another write that is not safe to send twice, whose
+outcome is unknown (below).
 
 ## Hand-rolled retry across commands
 
@@ -138,7 +141,7 @@ failed release.
 So the exit code alone is not the authority on retrying: under
 `--output json`, the envelope's `retryable` field is, for the failure at
 hand. A script that reads only the exit code must treat a `50` or `40` from a
-commit as unknown.
+commit, or from one of the writes of the next section, as unknown.
 
 The same holds for an interrupted command. `SIGINT` or `SIGTERM` makes gplay
 discard its implicit Edit and exit `50`, and the last stderr line names the
@@ -152,6 +155,46 @@ committed, so re-running is safe. A signal while the commit is in flight gives
 live state before re-running. Under `--output table`, stdout stays empty and
 the stderr line above the interrupt line says the commit "may have been
 applied".
+
+## A write that may have been applied
+
+Some other writes are not safe to send twice either: a second `orders refund`,
+`customapps create` or `games achievements create` could refund or create twice.
+When one of them fails after the request was sent (a timeout, a reset, a 5xx),
+gplay keeps the exit code (`50` or `40`) and reports `WRITE_OUTCOME_UNKNOWN`
+with `"retryable": false`. The message names the command that shows whether the
+write landed:
+
+```json
+{
+  "error": {
+    "code": "WRITE_OUTCOME_UNKNOWN",
+    "exitCode": 40,
+    "retryable": false,
+    "operation": "orders.refund",
+    "resource": { "kind": "package", "id": "com.example.app" },
+    "package": "com.example.app",
+    "message": "the write may have been applied before the failure; do not re-run blindly, check with `gplay orders view` first: orders.refund on com.example.app: The service is currently unavailable. (HTTP 503)"
+  }
+}
+```
+
+Where gplay has no command that reads the result back (`customapps create`, for
+example), the message sends you to the Play Console. These failures stay
+retryable:
+
+- a DNS failure, a refused connection or a token exchange that failed for a
+  passing reason, because the write never left the machine (a refused credential
+  exits `10`: fix the key first);
+- a `429`, because Google refused it (after the last byte of an upload it proves
+  nothing, and gplay then reports `WRITE_OUTCOME_UNKNOWN`);
+- a write inside an Edit that gplay opened for the command itself (an upload in
+  `releases upload`), because that Edit was never committed: nothing is live.
+  With an Edit you opened with `gplay edits begin`, the write may be staged
+  there, so it is reported as unknown.
+
+gplay up to 2.9.0 reported these cases as `UPSTREAM_UNAVAILABLE` or
+`NETWORK_ERROR` with `"retryable": true`.
 
 ## A versionCode that is already used
 
@@ -176,7 +219,9 @@ without progress: a rate limit then exits `60` with `RATE_LIMIT_EXCEEDED`.
 
 Google can also drop the upload session before the last byte. gplay then exits
 `60` with `"code": "UPLOAD_SESSION_EXPIRED"` and `"retryable": true`: run the
-upload again, it restarts from the first byte. gplay up to 2.9.0 reported this
+upload again, it restarts from the first byte. If `customapps create` had already
+sent its last byte, the app may exist: the code is then `WRITE_OUTCOME_UNKNOWN`,
+exit `60`, not retryable ([above](#a-write-that-may-have-been-applied)). gplay up to 2.9.0 reported this
 case as an invalid artifact (exit `20`) on `releases upload`.
 
 ## Exit 3: machine-resolvable refusals

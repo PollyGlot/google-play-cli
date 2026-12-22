@@ -17,6 +17,7 @@ type Method struct {
 	UploadTemplate string
 	Idempotent     bool
 	Paginated      bool
+	Check          string
 }
 
 func (m Method) URL(params map[string]string) (string, error) {
@@ -35,7 +36,8 @@ func Resolve(id string) (Method, error) {
 	if err != nil {
 		return Method{}, err
 	}
-	if !registered()[id] {
+	entry, ok := registered()[id]
+	if !ok {
 		return Method{}, fmt.Errorf("api method %s: not in the registry, add it to internal/apiregistry", id)
 	}
 	m, ok := idx.Methods[id]
@@ -52,6 +54,7 @@ func Resolve(id string) (Method, error) {
 		URLTemplate: svc.RootURL + svc.BasePath + m.Path,
 		Idempotent:  idempotent(id, m.HTTPMethod),
 		Paginated:   paginated(idx, m),
+		Check:       entry.Check,
 	}
 	if m.UploadPath != "" {
 		out.UploadTemplate = svc.RootURL + m.UploadPath
@@ -114,10 +117,10 @@ func expand(id, tmpl string, params map[string]string) (string, error) {
 
 var loadIndex = sync.OnceValues(schemaindex.Embedded)
 
-var registered = sync.OnceValue(func() map[string]bool {
-	out := make(map[string]bool, len(entries))
+var registered = sync.OnceValue(func() map[string]Entry {
+	out := make(map[string]Entry, len(entries))
 	for _, e := range entries {
-		out[e.MethodID] = true
+		out[e.MethodID] = e
 	}
 	return out
 })

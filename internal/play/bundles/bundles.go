@@ -63,7 +63,7 @@ func UploadWith(ctx context.Context, hc *http.Client, pkg, editID, aabPath strin
 
 	body, status, err := api.ResumableUploadWithInitiateBody(ctx, hc, op, api.PackageResource(pkg), u, "application/octet-stream", f, info.Size(), nil, "", q)
 	if err != nil {
-		return 0, err
+		return 0, api.ForMethod(method, err)
 	}
 
 	var parsed struct {

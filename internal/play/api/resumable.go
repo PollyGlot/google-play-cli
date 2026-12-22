@@ -90,6 +90,17 @@ func resumableUpload(
 		q[k] = v
 	}
 	q.Set("uploadType", "resumable")
+	finalSent := false
+	defer func() {
+		var e *Error
+		if errors.As(err, &e) {
+			e.session = sessionIncomplete
+			if finalSent {
+				e.session = sessionMayBeComplete
+			}
+		}
+	}()
+
 	sessionURI, err := resumableInitiate(ctx, hc, op, target, initiateURL+"?"+q.Encode(), contentType, size, initiateBody, initiateContentType)
 	if err != nil {
 		return nil, 0, err
@@ -109,6 +120,7 @@ func resumableUpload(
 			}
 		} else {
 			resp, putErr := resumablePutChunk(noRetryCtx, hc, sessionURI, contentType, r, offset, size, op, pace.chunkTimeout)
+			finalSent = offset+ResumableChunkSize >= size && mayCompleteUpload(resp, putErr)
 
 			switch {
 			case putErr != nil:
@@ -127,6 +139,7 @@ func resumableUpload(
 				if verr := validOffset(newOffset, size, op, target); verr != nil {
 					return nil, 0, verr
 				}
+				finalSent = newOffset == size
 				if newOffset <= offset {
 					if stalls++; stalls >= maxResumeStalls {
 						return nil, 0, &Error{Operation: op, Resource: target, StatusCode: 308, Message: "resumable upload stalled: server acknowledged no progress after " + strconv.Itoa(maxResumeStalls) + " chunks"}
@@ -186,6 +199,7 @@ func resumableUpload(
 		if verr := validOffset(newOffset, size, op, target); verr != nil {
 			return nil, 0, verr
 		}
+		finalSent = newOffset == size
 		if newOffset <= offset {
 			if stalls++; stalls >= maxResumeStalls {
 				return nil, 0, stalled
@@ -332,6 +346,18 @@ func validOffset(offset, size int64, op string, target Resource) *Error {
 	return nil
 }
 
+func mayCompleteUpload(resp *http.Response, err error) bool {
+	if err != nil {
+		var e *Error
+		return errors.As(err, &e) && !NeverSent(e.Cause)
+	}
+	switch resp.StatusCode {
+	case http.StatusNotFound, http.StatusRequestTimeout:
+		return true
+	}
+	return resp.StatusCode < 400 || resp.StatusCode >= 500
+}
+
 func throttled(status int) bool {
 	return status == http.StatusRequestTimeout || status == http.StatusTooManyRequests
 }
@@ -350,7 +376,7 @@ func sessionError(resp *http.Response, op string, target Resource) *Error {
 		return &Error{
 			Operation: op,
 			Resource:  target,
-			Message:   "the resumable upload session expired before the upload finished; run the upload again, it restarts from the first byte: " + e.Message + " (HTTP 404)",
+			Message:   "the resumable upload session expired before Google confirmed the upload: " + e.Message + " (HTTP 404)",
 			Reasons:   e.Reasons,
 			Cause:     errUploadSessionExpired,
 		}

@@ -165,7 +165,11 @@ at a time.
 Refunding requires the service account to hold the CAN_MANAGE_ORDERS permission
 (never part of a Role bundle); a 403 names it. Google does not allow refunding
 orders older than 3 years: that surfaces as a specific refusal, not a generic
-error.`,
+error.
+
+A refund that times out, loses its connection or gets a 5xx may still have gone
+through: it keeps its exit code (50 or 40) but is reported as not retryable
+(WRITE_OUTCOME_UNKNOWN); run ` + "`gplay orders view`" + ` before refunding again.`,
 		Example: `  # Preview the refund, no HTTP call
   gplay orders refund GPA.1234-5678-9012-34567 --dry-run
 

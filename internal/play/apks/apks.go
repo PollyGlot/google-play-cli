@@ -50,7 +50,7 @@ func Upload(ctx context.Context, hc *http.Client, pkg, editID, apkPath string) (
 
 	body, status, err := api.ResumableUpload(ctx, hc, op, pkg, u, "application/octet-stream", f, info.Size())
 	if err != nil {
-		return 0, err
+		return 0, api.ForMethod(method, err)
 	}
 	var parsed struct {
 		VersionCode int `json:"versionCode"`
