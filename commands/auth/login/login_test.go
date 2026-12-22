@@ -19,6 +19,7 @@ import (
 	"github.com/PollyGlot/google-play-cli/internal/config"
 	"github.com/PollyGlot/google-play-cli/internal/exit"
 	"github.com/PollyGlot/google-play-cli/internal/kernel"
+	"github.com/PollyGlot/google-play-cli/internal/testkit"
 )
 
 func TestRun_pureBusiness(t *testing.T) {
@@ -110,13 +111,13 @@ func (f *fakeKeyring) Delete(service, user string) error {
 	return nil
 }
 
-const validSAJSON = `{
+var validSAJSON = testkit.WithPrivateKey(`{
   "type": "service_account",
   "project_id": "test-proj",
-  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIBCG\n-----END PRIVATE KEY-----\n",
+  "private_key": "@PRIVATE_KEY@",
   "client_email": "playci@test-proj.iam.gserviceaccount.com",
   "token_uri": "https://oauth2.googleapis.com/token"
-}`
+}`)
 
 func writeSA(t *testing.T, body string) string {
 	t.Helper()
@@ -203,8 +204,8 @@ func TestLogin_malformedSA_returnsTypedErrorWithFieldHint(t *testing.T) {
 }
 
 func TestLogin_reloginSameName_overwritesCleanly(t *testing.T) {
-	v1 := strings.Replace(validSAJSON, `"-----BEGIN PRIVATE KEY-----\nMIIBCG\n-----END PRIVATE KEY-----\n"`, `"v1KEY"`, 1)
-	v2 := strings.Replace(validSAJSON, `"-----BEGIN PRIVATE KEY-----\nMIIBCG\n-----END PRIVATE KEY-----\n"`, `"v2KEY"`, 1)
+	v1 := strings.Replace(validSAJSON, `"project_id"`, `"private_key_id": "v1KEY", "project_id"`, 1)
+	v2 := strings.Replace(validSAJSON, `"project_id"`, `"private_key_id": "v2KEY", "project_id"`, 1)
 
 	stdout, stderr, boot := newCmd(t)
 

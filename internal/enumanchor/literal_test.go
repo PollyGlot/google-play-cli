@@ -21,6 +21,7 @@ var coincidental = map[string]string{
 	"CRASH":                      "vitals error-type label; unknown types pass through verbatim",
 	"NON_FATAL":                  "vitals error-type label; unknown types pass through verbatim",
 	"APPLICATION_NOT_RESPONDING": "vitals error-type label; unknown types pass through verbatim",
+	"subscription":               "a noun in the catalog plan's decode errors, never sent to the API",
 }
 
 func TestEnumLiteralsAreAnchored(t *testing.T) {
