@@ -25,6 +25,7 @@ type RetryOptions struct {
 	Timeout    time.Duration
 	BaseDelay  time.Duration
 	MaxDelay   time.Duration
+	Replayable func(*http.Request) bool
 }
 
 func WithRetry(inner http.RoundTripper, opts RetryOptions) http.RoundTripper {
@@ -40,6 +41,7 @@ func WithRetry(inner http.RoundTripper, opts RetryOptions) http.RoundTripper {
 		timeout:    opts.Timeout,
 		baseDelay:  opts.BaseDelay,
 		maxDelay:   opts.MaxDelay,
+		replayable: opts.Replayable,
 		jitter:     equalJitter,
 		sleep:      ctxSleep,
 	}
@@ -48,6 +50,9 @@ func WithRetry(inner http.RoundTripper, opts RetryOptions) http.RoundTripper {
 	}
 	if rt.maxDelay <= 0 {
 		rt.maxDelay = defaultRetryMaxDelay
+	}
+	if rt.replayable == nil {
+		rt.replayable = apiregistry.IdempotentRequest
 	}
 	return rt
 }
@@ -58,6 +63,7 @@ type retryTransport struct {
 	timeout    time.Duration
 	baseDelay  time.Duration
 	maxDelay   time.Duration
+	replayable func(*http.Request) bool
 	jitter     func(time.Duration) time.Duration
 	sleep      func(ctx context.Context, d time.Duration) bool
 }
@@ -79,7 +85,7 @@ func (rt *retryTransport) RoundTrip(req *http.Request) (*http.Response, error) {
 		if excluded || attempt >= rt.maxRetries || !retryable(resp, err) {
 			return resp, err
 		}
-		if !apiregistry.IdempotentRequest(req) && !neverApplied(resp, err) {
+		if !rt.replayable(req) && !neverApplied(resp, err) {
 			return resp, err
 		}
 		if resp != nil {
