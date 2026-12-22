@@ -90,13 +90,6 @@ func resumableUpload(
 		q[k] = v
 	}
 	q.Set("uploadType", "resumable")
-	sessionURI, err := resumableInitiate(ctx, hc, op, target, initiateURL+"?"+q.Encode(), contentType, size, initiateBody, initiateContentType)
-	if err != nil {
-		return nil, 0, err
-	}
-
-	noRetryCtx := transport.WithoutRetry(ctx)
-
 	finalSent := false
 	defer func() {
 		var e *Error
@@ -107,6 +100,13 @@ func resumableUpload(
 			}
 		}
 	}()
+
+	sessionURI, err := resumableInitiate(ctx, hc, op, target, initiateURL+"?"+q.Encode(), contentType, size, initiateBody, initiateContentType)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	noRetryCtx := transport.WithoutRetry(ctx)
 
 	offset := int64(0)
 	stalls := 0
@@ -139,7 +139,7 @@ func resumableUpload(
 				if verr := validOffset(newOffset, size, op, target); verr != nil {
 					return nil, 0, verr
 				}
-				finalSent = finalSent && newOffset == size
+				finalSent = newOffset == size
 				if newOffset <= offset {
 					if stalls++; stalls >= maxResumeStalls {
 						return nil, 0, &Error{Operation: op, Resource: target, StatusCode: 308, Message: "resumable upload stalled: server acknowledged no progress after " + strconv.Itoa(maxResumeStalls) + " chunks"}
@@ -199,7 +199,7 @@ func resumableUpload(
 		if verr := validOffset(newOffset, size, op, target); verr != nil {
 			return nil, 0, verr
 		}
-		finalSent = finalSent && newOffset == size
+		finalSent = newOffset == size
 		if newOffset <= offset {
 			if stalls++; stalls >= maxResumeStalls {
 				return nil, 0, stalled

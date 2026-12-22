@@ -44,7 +44,8 @@ authority on retrying, so an agent that obeyed it could refund or create twice
   would claim that the refund may have gone through.
 - **In a resumable session, the last chunk decides, not the failure.** Google
   creates the resource when it holds every byte. Before the last chunk leaves,
-  nothing can have been created, so a failure keeps its own code. Once the last
+  nothing can have been created, so a failure keeps its own code, the request
+  that opens the session included. Once the last
   chunk may have arrived and its answer is missing, every later failure of the
   session is unknown: a `5xx`, a dial error, a `429`, or a `404`
   (`UPLOAD_SESSION_EXPIRED` otherwise,

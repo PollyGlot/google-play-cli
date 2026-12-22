@@ -212,17 +212,52 @@ func TestEveryMediaWrite_failureClassification(t *testing.T) {
 			if f.name == "success cut mid-body" {
 				continue
 			}
+			resumable := false
 			sent := 0
-			err := send(context.Background(), client(f.reply, &sent), path)
+			err := send(context.Background(), client(func(req *http.Request) (*http.Response, error) {
+				resumable = req.URL.Query().Get("uploadType") == "resumable"
+				return f.reply(req)
+			}, &sent), path)
 			want := f.plain
-			if f.landed {
+			if f.landed && !resumable {
 				want = writeOutcomeUnknown
 			}
 			if d := exit.Classify(err); d.Code != want || d.Retryable != (want == f.plain) || d.ExitCode != f.exitCode {
-				t.Errorf("%s, %s: %s retryable=%v exit=%d, want %s exit=%d (err = %v)",
-					m.ID, f.name, d.Code, d.Retryable, d.ExitCode, want, f.exitCode, err)
+				t.Errorf("%s, %s on the first request (opens a session = %v): %s retryable=%v exit=%d, want %s exit=%d (err = %v)",
+					m.ID, f.name, resumable, d.Code, d.Retryable, d.ExitCode, want, f.exitCode, err)
 			}
 		}
+	}
+}
+
+func TestEveryResumableWrite_sessionGoneAfterTheLastByte_isUnknown(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "artifact.bin")
+	if err := os.WriteFile(path, bytes.Repeat([]byte("x"), 64), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	sessions := 0
+	for id, send := range mediaWrites {
+		opened := false
+		sent := 0
+		err := send(context.Background(), client(func(req *http.Request) (*http.Response, error) {
+			if req.URL.Query().Get("uploadType") != "resumable" {
+				return testkit.Response(404, `{"error":{"code":404,"message":"not found"}}`), nil
+			}
+			opened = true
+			resp := testkit.Response(200, "")
+			resp.Header.Set("Location", "https://androidpublisher.googleapis.com/session/1")
+			return resp, nil
+		}, &sent), path)
+		if !opened {
+			continue
+		}
+		sessions++
+		if d := exit.Classify(err); d.Code != writeOutcomeUnknown || d.Retryable || d.ExitCode != 60 {
+			t.Errorf("%s: %s retryable=%v exit=%d, want %s exit 60 (err = %v)", id, d.Code, d.Retryable, d.ExitCode, writeOutcomeUnknown, err)
+		}
+	}
+	if sessions < 7 {
+		t.Errorf("only %d upload methods opened a session", sessions)
 	}
 }
 
@@ -247,6 +282,7 @@ func TestResumableWrite_sessionFailure(t *testing.T) {
 		{"expired once the server said bytes were missing", twoChunks, []step{{status: 308, rng: "bytes=0-8388607"}, lost, {status: 308}, gone}, exit.CodeUploadSessionExpired, 60},
 		{"5xx before the last chunk", twoChunks, repeat(9, lost), exit.CodeUpstreamUnavailable, 40},
 		{"last chunk refused by a rate limit", 64, repeat(9, step{status: 429}), exit.CodeRateLimitExceeded, 60},
+		{"every byte acknowledged after a rate limit", 64, append([]step{{status: 429}}, repeat(9, step{status: 308, rng: "bytes=0-63"})...), writeOutcomeUnknown, 30},
 		{"last chunk refused", 64, []step{{status: 403}}, exit.CodePermissionDenied, 11},
 	}
 	create := apiregistry.MustResolve("playcustomapp.accounts.customApps.create")
