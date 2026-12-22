@@ -148,6 +148,12 @@ rules behind it in [DESIGN §9](DESIGN.md#9-exit-codes); the short version:
 > case — a stale Edit left open by a hard-killed run. Don't blind-retry it; see
 > [§7 Troubleshooting: orphaned Edits](#7-troubleshooting-orphaned-edits-editalreadyexists).
 
+> An exit 60 carrying the code `VERSION_CODE_ALREADY_USED` means Google Play
+> already holds the artifact's versionCode. Re-sending the same file never
+> works: check whether an earlier run published it (`gplay releases list`), or
+> rebuild with the versionCode `gplay releases version-code next` prints. gplay
+> up to 2.9.0 reported this case as exit 11, `PERMISSION_DENIED`.
+
 ### Prefer `--retry` over a hand-rolled loop
 
 The transient classes above (transport errors, 5xx, 429) are exactly what the
@@ -187,8 +193,8 @@ exit 1
 
 A loop keyed on the exit code alone also re-runs a commit whose outcome is
 unknown (same `40`/`50`, but `COMMIT_OUTCOME_UNKNOWN` in the error). If the
-first attempt did publish, the re-run fails on the already-used version code:
-check the live state before reading that failure as a failed release.
+first attempt did publish, the re-run fails on the already-used version code
+(exit `60`, `VERSION_CODE_ALREADY_USED`): check the live state before reading that failure as a failed release.
 
 ## 5. Verify a release before trusting it
 
@@ -345,7 +351,7 @@ other workflow reports, but never blocks a merge.
 | `deploy-site.yml` | CI passing on a push to `main` (`workflow_run`, on the tested `head_sha`), when that commit touches `website/**`, `deploy/gplay.sh/**` or the workflow itself (the release commit does, through release-please's `extra-files`) + manual | builds the site and deploys the Cloudflare Worker serving gplay.sh and `/install` with `cf build` then `cf deploy --prebuilt` (ADR-0025, ADR-0072). | `CLOUDFLARE_API_TOKEN`, variable `CLOUDFLARE_ACCOUNT_ID` |
 | `discovery-watch.yml` | weekly + manual | refreshes the Discovery snapshots on a rolling PR, auto-merges a revision-only bump, hands a schema or surface change to the triage routine (PRD #501). | variable `GPLAY_APP_CLIENT_ID`, `GPLAY_APP_PRIVATE_KEY`, `DISCOVERY_TRIAGE_WEBHOOK_URL`, `DISCOVERY_TRIAGE_API_TOKEN` (routine runtime) or `T3_DISCOVERY_TRIAGE_WEBHOOK_URL`, `T3_DISCOVERY_TRIAGE_WEBHOOK_SECRET` (t3code runtime), variables `DISCOVERY_TRIAGE_ENABLED`, `AGENT_RUNTIME` |
 | `discovery-verdict.yml` | label on the rolling Discovery PR | acts on the routine's verdict label: merges on `discovery:verdict-merge`, only reports on `discovery:needs-decision`. | variable `GPLAY_APP_CLIENT_ID`, `GPLAY_APP_PRIVATE_KEY` |
-| `dependabot-merge.yml` | every 30 min on Mondays (07:00-18:30 UTC) + daily 07:00 UTC + manual | squash-merges one Dependabot PR per run through `scripts/merge-pr.sh` (head up to date, required checks green) and brings the other ones up to date; a major bump, a PR announcing no version or a red check stays open, with the reason in the job summary (`.github/scripts/dependabot-merge.sh`). | variable `GPLAY_APP_CLIENT_ID`, `GPLAY_APP_PRIVATE_KEY` |
+| `dependabot-merge.yml` | every 30 min on the 1st and 15th (05:00-18:30 UTC) + daily 07:00 UTC + manual | squash-merges one Dependabot PR per run through `scripts/merge-pr.sh` (head up to date, every check green or skipped, required or not) and brings the other ones up to date; a major bump, a PR announcing no version, or a red or pending check stays open, with the reason in the job summary (`.github/scripts/dependabot-merge.sh`). | variable `GPLAY_APP_CLIENT_ID`, `GPLAY_APP_PRIVATE_KEY` |
 
 ### Workflow hardening
 
