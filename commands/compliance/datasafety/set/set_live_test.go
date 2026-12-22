@@ -224,7 +224,7 @@ func TestConfirm_apiErrors(t *testing.T) {
 		wantExit int
 		wantHint string
 	}{
-		{"forbidden", 403, 11, "API access"},
+		{"forbidden", 403, 11, "Users and permissions"},
 		{"notFound", 404, 30, "gplay apps list"},
 		{"serverError", 500, 40, ""},
 	} {

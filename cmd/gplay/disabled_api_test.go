@@ -61,7 +61,7 @@ func TestDisabledAPI_403_toldToEnableTheAPI(t *testing.T) {
 		if !strings.Contains(msg, "APIs & Services → Library") || !strings.Contains(msg, "has not been used in project 123456789") {
 			t.Errorf("message = %q, want the enablement step and Google's message", msg)
 		}
-		if strings.Contains(msg, "Setup → API access") {
+		if strings.Contains(msg, "Users and permissions") {
 			t.Errorf("message = %q, sends the user to Play Console for an access they already have", msg)
 		}
 	}
@@ -76,7 +76,7 @@ func TestNotInvited_403_keepsTheGrantAccessHint(t *testing.T) {
 	if d.Code != string(exit.CodePermissionDenied) {
 		t.Errorf("envelope code = %s, want %s", d.Code, exit.CodePermissionDenied)
 	}
-	if !strings.Contains(stderr, "Setup → API access") || strings.Contains(stderr, "APIs & Services") {
+	if !strings.Contains(stderr, "Users and permissions") || strings.Contains(stderr, "APIs & Services") {
 		t.Errorf("stderr = %q, want only the Play Console grant hint", stderr)
 	}
 }
