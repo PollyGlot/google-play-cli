@@ -3,6 +3,7 @@ package keystore_test
 import (
 	"bytes"
 	"errors"
+	"os"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -154,6 +155,39 @@ func TestSelect_concurrentProbes_allSelectKeyringAndLeaveNoEntry(t *testing.T) {
 	}
 	if len(kr.store) != 0 {
 		t.Errorf("probe entries left behind: %v", kr.store)
+	}
+}
+
+func TestSelect_entryLeftByKilledProcess_isReusedAndRemoved(t *testing.T) {
+	fk := newFakeKeyring()
+	fk.store[fk.key(keystore.KeyringService, keystore.ProbeUser(os.Getpid()))] = "ok"
+
+	_, label, err := keystore.Select(keystore.SelectOptions{Keyring: fk, FileRoot: t.TempDir()})
+	if err != nil {
+		t.Fatalf("Select: %v", err)
+	}
+	if label != "keyring" {
+		t.Errorf("label = %q, want %q", label, "keyring")
+	}
+	if len(fk.store) != 0 {
+		t.Errorf("entry of the killed process still there: %v", fk.store)
+	}
+}
+
+func TestProbeUser_differsBetweenNeighbouringProcessesAndStaysBounded(t *testing.T) {
+	const neighbours, limit = 100, 128
+	near, all := map[string]bool{}, map[string]bool{}
+	for pid := 1; pid <= 99_999; pid++ {
+		all[keystore.ProbeUser(pid)] = true
+		if pid <= neighbours {
+			near[keystore.ProbeUser(pid)] = true
+		}
+	}
+	if len(near) != neighbours {
+		t.Errorf("%d neighbouring processes share %d probe entries", neighbours, len(near))
+	}
+	if len(all) > limit {
+		t.Errorf("killed processes could leave %d entries, want at most %d", len(all), limit)
 	}
 }
 
