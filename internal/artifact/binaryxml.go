@@ -60,7 +60,7 @@ walk:
 		csize := int(binary.LittleEndian.Uint32(b[off+4 : off+8]))
 		if csize < 8 || off+csize > total {
 			if m.pkg != "" {
-				return manifest{pkg: m.pkg}, nil
+				return m.headOnly(), nil
 			}
 			return manifest{}, errShortChunk
 		}
@@ -88,6 +88,7 @@ walk:
 					return manifest{}, err
 				}
 				m.pkg = pkg
+				m.versionCode = versionCodeOf(resolveAttrs(pool, attrs))
 				depth = 1
 			}
 			continue
@@ -113,7 +114,7 @@ walk:
 	if m.pkg == "" {
 		return manifest{}, errors.New("no <manifest> start element found")
 	}
-	return manifest{pkg: m.pkg}, nil
+	return m.headOnly(), nil
 }
 
 func manifestPackage(pool []string, attrs []xmlAttr) (string, error) {
