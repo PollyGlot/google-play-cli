@@ -68,7 +68,8 @@ func TestExamples_writeCommandsRunAgainstTheConstraints(t *testing.T) {
 }
 
 var examplePlaceholders = map[string]string{
-	"NEW_KMS_KEY": "projects/example/locations/global/keyRings/play/cryptoKeys/app-signing/cryptoKeyVersions/2",
+	"BITRISE_AAB_PATH": "app-release.aab",
+	"NEW_KMS_KEY":      "projects/example/locations/global/keyRings/play/cryptoKeys/app-signing/cryptoKeyVersions/2",
 }
 
 func runExample(t *testing.T, leaf string, r exampleRun) string {
@@ -88,10 +89,46 @@ func runExample(t *testing.T, leaf string, r exampleRun) string {
 	if !ok {
 		world = defaultWorld
 	}
+	home := exampleSandbox(t, world.pin)
+	for k, v := range r.env {
+		t.Setenv(k, v)
+	}
+
+	var stdin io.Reader = strings.NewReader("")
+	if r.stdin != "" {
+		f, err := os.Open(r.stdin)
+		if err != nil {
+			return fmt.Sprintf("no fixture for the redirected file: %v", err)
+		}
+		defer func() { _ = f.Close() }()
+		stdin = f
+	}
+	fake := exampleFake(world).CollectRefusals()
+	var stdout, stderr bytes.Buffer
+	root := newRootCmd(exampleBoot(home, &stdout, &stderr, stdin))
+	root.SetOut(&stdout)
+	root.SetErr(&stderr)
+	root.SetArgs(args)
+	ctx := context.WithValue(context.Background(), oauth2.HTTPClient, &http.Client{Transport: fake})
+	code := execute(ctx, root, &stderr, nil)
+	if refused := fake.Refusals(); len(refused) > 0 {
+		return refused[0]
+	}
+	if code != 0 {
+		return fmt.Sprintf("exit %d against the example fake; stderr:\n%s", code, stderr.String())
+	}
+	if !slices.Contains(args, "--dry-run") && !slices.Contains(args, "--plan") && !changedPlay(leaf, fake.Calls()) {
+		return "exited 0 but sent no write: the constraints table judged nothing"
+	}
+	return ""
+}
+
+func exampleSandbox(t *testing.T, pinned bool) string {
+	t.Helper()
 	dir := t.TempDir()
 	copyFixtures(t, dir)
 	buildFixtures(t, dir)
-	if world.pin {
+	if pinned {
 		pin := fmt.Sprintf(`{"editId":"example-edit","package":%q}`, examplePackage)
 		if err := os.WriteFile(filepath.Join(dir, ".gplay", "edit-"+examplePackage+".json"), []byte(pin), 0o600); err != nil {
 			t.Fatal(err)
@@ -111,44 +148,18 @@ func runExample(t *testing.T, leaf string, r exampleRun) string {
 	} {
 		t.Setenv(k, v)
 	}
-	for k, v := range r.env {
-		t.Setenv(k, v)
-	}
+	return home
+}
 
-	var stdin io.Reader = strings.NewReader("")
-	if r.stdin != "" {
-		f, err := os.Open(r.stdin)
-		if err != nil {
-			return fmt.Sprintf("no fixture for the redirected file: %v", err)
-		}
-		defer func() { _ = f.Close() }()
-		stdin = f
-	}
-	fake := exampleFake(world).CollectRefusals()
-	var stdout, stderr bytes.Buffer
-	root := newRootCmd(kernel.Boot{
-		Stdout:       &stdout,
-		Stderr:       &stderr,
+func exampleBoot(home string, stdout, stderr io.Writer, stdin io.Reader) kernel.Boot {
+	return kernel.Boot{
+		Stdout:       stdout,
+		Stderr:       stderr,
 		Stdin:        stdin,
 		ConfigPath:   filepath.Join(home, ".gplay", "config.json"),
 		KeystoreRoot: filepath.Join(home, ".gplay", "accounts"),
 		Keyring:      noKeyring{},
-	})
-	root.SetOut(&stdout)
-	root.SetErr(&stderr)
-	root.SetArgs(args)
-	ctx := context.WithValue(context.Background(), oauth2.HTTPClient, &http.Client{Transport: fake})
-	code := execute(ctx, root, &stderr, nil)
-	if refused := fake.Refusals(); len(refused) > 0 {
-		return refused[0]
 	}
-	if code != 0 {
-		return fmt.Sprintf("exit %d against the example fake; stderr:\n%s", code, stderr.String())
-	}
-	if !slices.Contains(args, "--dry-run") && !slices.Contains(args, "--plan") && !changedPlay(leaf, fake.Calls()) {
-		return "exited 0 but sent no write: the constraints table judged nothing"
-	}
-	return ""
 }
 
 var editLifecycle = regexp.MustCompile(`^(POST /androidpublisher/v3/applications/[^/]+/edits(/[^/]+:commit)?|DELETE /androidpublisher/v3/applications/[^/]+/edits/[^/]+)$`)
@@ -227,6 +238,8 @@ func exampleFake(w exampleWorld) *testkit.Fake {
 			return http.StatusNotFound, `{"error":{"code":404,"message":"Track not found.","status":"NOT_FOUND"}}`, true
 		case c.Method == http.MethodGet && trackPath.MatchString(c.Path):
 			return http.StatusOK, fmt.Sprintf(w.track, path.Base(c.Path)), true
+		case c.Method == http.MethodGet && strings.HasSuffix(c.Path, "/details"):
+			return http.StatusOK, `{"defaultLanguage":"en-US"}`, true
 		case c.Method == http.MethodGet && strings.HasSuffix(c.Path, "/users"):
 			return http.StatusOK, exampleMembers, true
 		case c.Method == http.MethodGet:
