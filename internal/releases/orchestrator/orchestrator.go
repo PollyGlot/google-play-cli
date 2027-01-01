@@ -103,7 +103,7 @@ type Result struct {
 
 	PickedByStatus string `json:"-"`
 
-	ReplacedVersionCodes []int `json:"-"`
+	Displaced Displaced `json:"-"`
 
 	Requires []string `json:"-"`
 
@@ -177,6 +177,11 @@ func Upload(ctx context.Context, hc *http.Client, opts Opts) (*Result, error) {
 			}
 		}
 
+		onTrack, err := releasesOnTrack(ctx, hc, opts.Package, editID, opts.Track)
+		if err != nil {
+			return err
+		}
+
 		codes := make([]int, 0, len(opts.Artifacts))
 		for i, a := range opts.Artifacts {
 			code, err := uploadArtifact(ctx, hc, opts, editID, a, hosted[i])
@@ -206,6 +211,7 @@ func Upload(ctx context.Context, hc *http.Client, opts Opts) (*Result, error) {
 		result.Status = release.Status
 		result.UserFraction = release.UserFraction
 		result.InAppUpdatePriority = release.InAppUpdatePriority
+		result.Displaced = displacedBy(release.Status, onTrack)
 		result.RawTrackResponse = raw
 		return nil
 	})

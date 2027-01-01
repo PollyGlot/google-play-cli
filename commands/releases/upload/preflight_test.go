@@ -69,6 +69,7 @@ func TestRun_skipPreflight_restoresPreCheckBehaviour(t *testing.T) {
 	}
 	wantSequence := []string{
 		"POST /androidpublisher/v3/applications/com.example.app/edits",
+		"GET /androidpublisher/v3/applications/com.example.app/edits/edit-skip/tracks/internal",
 		"POST /upload/androidpublisher/v3/applications/com.example.app/edits/edit-skip/bundles",
 		"PUT /upload/androidpublisher/v3/applications/com.example.app/edits/edit-skip/bundles",
 		"PUT /androidpublisher/v3/applications/com.example.app/edits/edit-skip/tracks/internal",

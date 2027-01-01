@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -77,7 +76,8 @@ func renderPlan(w io.Writer, p *orchestrator.PromotePlan, line string) error {
 		{"source", describeRelease(p.Source)},
 		{"to", p.To},
 		{"becomes", becomes},
-		{"replaced", describeReleases(p.Replaced)},
+		{"superseded", describeReleases(p.Superseded)},
+		{"serving", describeReleases(p.KeepsServing)},
 	}
 	for _, r := range rows {
 		pad := strings.Repeat(" ", 11-len(r[0]))
@@ -107,8 +107,8 @@ func describeReleases(rs []tracks.Release) string {
 	return strings.Join(s, "; ")
 }
 
-func replacesNote(track string) string {
-	return "every release on " + track + " (unread: --plan lists them)"
+func supersedesNote(track string) string {
+	return "unread: --plan names the releases on " + track + " this supersedes, and the one that keeps serving"
 }
 
 func showsUserFraction(status string, userFraction float64) bool {
@@ -148,7 +148,7 @@ func renderTable(w io.Writer, p Payload) error {
 		}
 	}
 	if p.DryRun {
-		if _, err := fmt.Fprintf(w, "replaces:     %s\n", replacesNote(r.Track)); err != nil {
+		if _, err := fmt.Fprintf(w, "supersedes:   %s\n", supersedesNote(r.Track)); err != nil {
 			return err
 		}
 	}
@@ -201,7 +201,7 @@ func renderMarkdown(w io.Writer, p Payload) error {
 		}
 	}
 	if p.DryRun {
-		if _, err := fmt.Fprintf(w, "- **replaces**: %s\n", replacesNote(r.Track)); err != nil {
+		if _, err := fmt.Fprintf(w, "- **supersedes**: %s\n", supersedesNote(r.Track)); err != nil {
 			return err
 		}
 	}
@@ -288,9 +288,7 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 		if result.Status == tracks.StatusInProgress {
 			extra = ", userFraction " + output.Percent(result.UserFraction)
 		}
-		if len(result.ReplacedVersionCodes) > 0 {
-			extra += ", replaced versionCode " + joinCodes(result.ReplacedVersionCodes)
-		}
+		extra += result.DisplacedNote()
 		rc.ConfirmMutation(explicitEditID, "promoted versionCode %d: %s → %s (status %s%s)",
 			result.VersionCode, in.FromTrack, in.ToTrack, result.Status, extra)
 	}
@@ -308,10 +306,16 @@ func NewCommand(boot kernel.Boot) *cobra.Command {
 		Short: "Promote a release from one track to another (no AAB re-upload)",
 		Long: `Copy the release on --from to --to, keeping the same versionCode.
 
-The copy replaces every release already on --to, whatever its status (a
-halted or draft release there is removed): --plan reads both tracks and
-lists the releases it would replace, without changing anything; --dry-run
-reads no track, so it cannot name them. --from and --to must differ.
+A draft, halted or inProgress release already on --to is superseded. The
+completed release there is superseded only by a full rollout: under --staged
+it keeps serving the users the rollout does not reach, and next to a draft it
+keeps serving everyone. gplay sends the promoted release alone, as Google's
+staged rollout guide does; that Google Play keeps the completed release is how
+Fastlane describes it, not something gplay has observed on a live track.
+
+--plan reads both tracks and names the releases in each group, without
+changing anything; --dry-run reads no track, so it cannot name them. --from
+and --to must differ.
 
 Targeting production defaults to a draft release, which reaches no user,
 unless --complete or --staged is supplied (both require --confirm there).
@@ -331,7 +335,7 @@ halted), pass --version-code N or --release-name <name> to pick one.`,
   # Preview promoting one of two coexisting releases
   gplay releases promote --from alpha --to beta --version-code 1042 --dry-run
 
-  # Read both tracks first: which release moves, which releases on beta it replaces
+  # Read both tracks first: which release moves, which releases on beta it supersedes
   gplay releases promote --from alpha --to beta --plan`,
 		Args:          cobra.NoArgs,
 		SilenceUsage:  true,
@@ -365,17 +369,9 @@ halted), pass --version-code N or --release-name <name> to pick one.`,
 	commitflags.Register(cmd, &in.Commit)
 	cmd.Flags().BoolVar(&in.Confirm, "confirm", false, "explicit confirmation required when promoting to production with --complete / --staged")
 	cmd.Flags().BoolVar(&in.DryRun, "dry-run", false, "validate inputs and preview the release payload without any HTTP call")
-	cmd.Flags().BoolVar(&in.Plan, "plan", false, "read both tracks and show the release this copies, the state it lands in, and the releases on --to it replaces, without changing anything (needs an Account)")
+	cmd.Flags().BoolVar(&in.Plan, "plan", false, "read both tracks and show the release this copies, the state it lands in, and the releases on --to it supersedes or that keep serving, without changing anything (needs an Account)")
 	kernel.ExperimentalFlag(cmd, "plan")
 	return cmd
-}
-
-func joinCodes(codes []int) string {
-	s := make([]string, len(codes))
-	for i, c := range codes {
-		s[i] = strconv.Itoa(c)
-	}
-	return strings.Join(s, ", ")
 }
 
 func updatePriority(in Input) *int {

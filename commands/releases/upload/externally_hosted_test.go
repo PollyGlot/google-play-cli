@@ -39,6 +39,7 @@ func TestRun_externallyHostedAlone_insertAddTrackCommit(t *testing.T) {
 	}
 	assertSequence(t, rt, []string{
 		"POST /androidpublisher/v3/applications/com.example.app/edits",
+		"GET /androidpublisher/v3/applications/com.example.app/edits/edit-h/tracks/internal",
 		"POST /androidpublisher/v3/applications/com.example.app/edits/edit-h/apks/externallyHosted",
 		"PUT /androidpublisher/v3/applications/com.example.app/edits/edit-h/tracks/internal",
 		"POST /androidpublisher/v3/applications/com.example.app/edits/edit-h:commit",
@@ -66,6 +67,7 @@ func TestRun_externallyHostedWithAAB_releaseHoldsBothCodes(t *testing.T) {
 	}
 	assertSequence(t, rt, []string{
 		"POST /androidpublisher/v3/applications/com.example.app/edits",
+		"GET /androidpublisher/v3/applications/com.example.app/edits/edit-mix/tracks/internal",
 		"POST /upload/androidpublisher/v3/applications/com.example.app/edits/edit-mix/bundles",
 		"PUT /upload/androidpublisher/v3/applications/com.example.app/edits/edit-mix/bundles",
 		"POST /androidpublisher/v3/applications/com.example.app/edits/edit-mix/apks/externallyHosted",

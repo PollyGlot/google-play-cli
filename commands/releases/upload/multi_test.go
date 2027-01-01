@@ -60,6 +60,7 @@ func TestRun_twoAABs_oneEditTwoUploadsOneTrackUpdateOneCommit(t *testing.T) {
 
 	assertSequence(t, rt, []string{
 		"POST /androidpublisher/v3/applications/com.example.app/edits",
+		"GET /androidpublisher/v3/applications/com.example.app/edits/edit-multi/tracks/internal",
 		"POST /upload/androidpublisher/v3/applications/com.example.app/edits/edit-multi/bundles",
 		"PUT /upload/androidpublisher/v3/applications/com.example.app/edits/edit-multi/bundles",
 		"POST /upload/androidpublisher/v3/applications/com.example.app/edits/edit-multi/bundles",
@@ -113,6 +114,7 @@ func TestRun_retainVersionCodes_appendedWithoutExtraRead(t *testing.T) {
 
 	assertSequence(t, rt, []string{
 		"POST /androidpublisher/v3/applications/com.example.app/edits",
+		"GET /androidpublisher/v3/applications/com.example.app/edits/edit-keep/tracks/internal",
 		"POST /upload/androidpublisher/v3/applications/com.example.app/edits/edit-keep/bundles",
 		"PUT /upload/androidpublisher/v3/applications/com.example.app/edits/edit-keep/bundles",
 		"PUT /androidpublisher/v3/applications/com.example.app/edits/edit-keep/tracks/internal",
@@ -144,6 +146,7 @@ func TestRun_secondUploadFails_discardsEdit_noTrackUpdateNoCommit(t *testing.T) 
 	}
 	assertSequence(t, rt, []string{
 		"POST /androidpublisher/v3/applications/com.example.app/edits",
+		"GET /androidpublisher/v3/applications/com.example.app/edits/edit-half/tracks/internal",
 		"POST /upload/androidpublisher/v3/applications/com.example.app/edits/edit-half/bundles",
 		"PUT /upload/androidpublisher/v3/applications/com.example.app/edits/edit-half/bundles",
 		"POST /upload/androidpublisher/v3/applications/com.example.app/edits/edit-half/bundles",

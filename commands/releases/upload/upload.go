@@ -394,6 +394,7 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 		if len(result.RetainedVersionCodes) > 0 {
 			extra += ", retained " + joinCodes(result.RetainedVersionCodes)
 		}
+		extra += result.DisplacedNote()
 		codes := "versionCode " + strconv.Itoa(result.VersionCode)
 		if len(result.UploadedVersionCodes) > 1 {
 			codes = "versionCodes " + joinCodes(result.UploadedVersionCodes)
@@ -416,7 +417,14 @@ func NewCommand(boot kernel.Boot) *cobra.Command {
 		Long: `Upload an AAB (or a legacy APK) and attach it to a release on the given track.
 
 Performs the full Edit lifecycle in one call:
-  edits.insert → bundles.upload (or apks.upload) per artifact → tracks.update → edits.commit
+  edits.insert → tracks.get → bundles.upload (or apks.upload) per artifact → tracks.update → edits.commit
+
+The confirmation line names the draft, halted or inProgress release the new
+one supersedes on the track, and the completed release that keeps serving when
+the new one is a draft or a staged rollout (--staged). gplay sends the new
+release alone, as Google's staged rollout guide does; that Google Play keeps
+the completed release is how Fastlane describes it, not something gplay has
+observed on a live track.
 
 Pass several artifacts to ship one release made of all of them, such as
 per-ABI APKs or a phone and a Wear bundle: every artifact is uploaded in

@@ -21,7 +21,7 @@ gplay releases upload app/build/outputs/bundle/release/app-release.aab \
 The versionCode is read from the AAB itself. On a testing track the release
 lands as `completed` at 100% of that track's audience. Behind the scenes
 this is one [implicit Edit](/docs/concepts/edits/):
-`edits.insert → bundles.upload → tracks.update → edits.commit`, auto-discarded
+`edits.insert → tracks.get → bundles.upload → tracks.update → edits.commit`, auto-discarded
 if anything fails.
 
 ## 2. Promote a green build
@@ -46,6 +46,16 @@ By default this creates a **draft** release on production: visible in the
 Play Console, shipped to nobody. This is
 [deliberate](/docs/concepts/tracks-and-releases/): reaching real users is
 always an explicit step.
+
+The release already serving production stays in service: a draft reaches
+nobody, and a staged rollout (`--staged`) reaches only its share of users. Only
+a full rollout supersedes it. A draft, halted or in-progress release on the
+destination is superseded in every case. `--plan` names both groups before you
+send anything:
+
+```sh
+gplay releases promote --from beta --to production --staged 0.05 --plan
+```
 
 ## 4. Stage, ramp, complete
 

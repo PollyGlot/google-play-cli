@@ -75,7 +75,7 @@ func TestPromote_countryTargetingFollowsTheFraction(t *testing.T) {
 	}
 }
 
-func TestPromote_reportsTheDestinationReleasesItReplaced(t *testing.T) {
+func TestPromote_reportsTheDestinationReleasesItSupersedes(t *testing.T) {
 	rt := newPromoteFake(promoteAPI{
 		editID:             "edit-replace",
 		sourceTrackGetResp: betaSource,
@@ -88,8 +88,8 @@ func TestPromote_reportsTheDestinationReleasesItReplaced(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Promote: %v", err)
 	}
-	if want := []int{140, 141}; !slices.Equal(result.ReplacedVersionCodes, want) {
-		t.Errorf("ReplacedVersionCodes = %v, want %v", result.ReplacedVersionCodes, want)
+	if got, want := result.DisplacedNote(), ", superseded versionCode 140, 141"; got != want {
+		t.Errorf("DisplacedNote() = %q, want %q", got, want)
 	}
 	if body := string(trackUpdateReq(rt)); strings.Contains(body, `"140"`) || strings.Contains(body, `"141"`) {
 		t.Errorf("tracks.update body = %s, want the promoted release alone", body)

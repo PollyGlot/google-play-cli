@@ -20,7 +20,8 @@ const (
 		"source:     2.5.0 [versionCodes 150], completed\n" +
 		"to:         production\n" +
 		"becomes:    draft\n" +
-		"replaced:   2.4.0 [versionCodes 140], halted; 2.4.1 [versionCodes 141], draft\n"
+		"superseded: 2.4.0 [versionCodes 140], halted; 2.4.1 [versionCodes 141], draft\n" +
+		"serving:    none\n"
 )
 
 func TestRun_sameTrack_exit2BeforeAnyHTTP(t *testing.T) {
@@ -47,7 +48,7 @@ func TestRun_planWithDryRun_exit2BeforeAnyHTTP(t *testing.T) {
 	}
 }
 
-func TestRun_plan_namesTheReplacedHaltedAndDraftReleases(t *testing.T) {
+func TestRun_plan_namesTheSupersededHaltedAndDraftReleases(t *testing.T) {
 	rt := newPromoteFake(promoteAPI{
 		editID:             "edit-plan",
 		sourceTrackGetResp: betaSource,
@@ -96,7 +97,7 @@ func TestRun_plan_namesTheReplacedHaltedAndDraftReleases(t *testing.T) {
 	}
 }
 
-func TestRun_replacedReleasesAppearOnTheConfirmationLine(t *testing.T) {
+func TestRun_supersededReleasesAppearOnTheConfirmationLine(t *testing.T) {
 	rt := newPromoteFake(promoteAPI{
 		editID:             "edit-live",
 		sourceTrackGetResp: betaSource,
@@ -109,8 +110,8 @@ func TestRun_replacedReleasesAppearOnTheConfirmationLine(t *testing.T) {
 	if _, err := promote.Run(rc, promote.Input{Package: "com.example.app", FromTrack: "beta", ToTrack: "production"}); err != nil {
 		t.Fatalf("Run: %v", err)
 	}
-	if !strings.Contains(stderr.String(), "replaced versionCode 140, 141") {
-		t.Errorf("stderr = %q, want the replaced versionCodes on the ✓ line", stderr.String())
+	if !strings.Contains(stderr.String(), "superseded versionCode 140, 141") {
+		t.Errorf("stderr = %q, want the superseded versionCodes on the ✓ line", stderr.String())
 	}
 }
 
@@ -170,7 +171,60 @@ func TestRun_dryRun_jsonCarriesDryRunRequiresAndTheRequestedVersionCode(t *testi
 	if err := output.Render(&table, output.FormatTable, payload.Renderers()); err != nil {
 		t.Fatalf("table render: %v", err)
 	}
-	if !strings.Contains(table.String(), "replaces:     every release on production") {
-		t.Errorf("table = %q, want the replaces line", table.String())
+	if !strings.Contains(table.String(), "supersedes:   unread: --plan names the releases on production") {
+		t.Errorf("table = %q, want the supersedes line", table.String())
+	}
+}
+
+const productionCompletedAndRolling = `{"track":"production","releases":[{"name":"2.3.0","status":"completed","versionCodes":["130"]},{"name":"2.4.0","status":"inProgress","versionCodes":["140"],"userFraction":0.1}]}`
+
+func TestRun_plan_saysTheCompletedReleaseKeepsServingUnlessTheRolloutIsFull(t *testing.T) {
+	cases := []struct {
+		name        string
+		in          promote.Input
+		wantServing string
+		wantTable   string
+	}{
+		{"staged", promote.Input{StagedFraction: 0.05, StagedFractionSet: true}, "2.3.0", "superseded: 2.4.0 [versionCodes 140], inProgress\nserving:    2.3.0 [versionCodes 130], completed\n"},
+		{"draft", promote.Input{}, "2.3.0", "superseded: 2.4.0 [versionCodes 140], inProgress\nserving:    2.3.0 [versionCodes 130], completed\n"},
+		{"complete", promote.Input{Complete: true}, "", "superseded: 2.3.0 [versionCodes 130], completed; 2.4.0 [versionCodes 140], inProgress\nserving:    none\n"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			rt := newPromoteFake(promoteAPI{
+				editID: "edit-plan", sourceTrackGetResp: betaSource, destTrack: "production", destTrackGetResp: productionCompletedAndRolling,
+			})
+			rc, _ := newRC(t, rt)
+			tc.in.Package, tc.in.FromTrack, tc.in.ToTrack, tc.in.Plan = "com.example.app", "beta", "production", true
+			payload, err := promote.Run(rc, tc.in)
+			if err != nil {
+				t.Fatal(err)
+			}
+			var table, js bytes.Buffer
+			if err := output.Render(&table, output.FormatTable, payload.Renderers()); err != nil {
+				t.Fatal(err)
+			}
+			if !strings.HasSuffix(table.String(), tc.wantTable) {
+				t.Errorf("table =\n%s\nwant it to end with\n%s", table.String(), tc.wantTable)
+			}
+			if err := output.Render(&js, output.FormatJSON, payload.Renderers()); err != nil {
+				t.Fatal(err)
+			}
+			var got struct {
+				Replaced     []struct{ Name string } `json:"replaced"`
+				Superseded   []struct{ Name string } `json:"superseded"`
+				KeepsServing []struct{ Name string } `json:"keepsServing"`
+			}
+			if err := json.Unmarshal(js.Bytes(), &got); err != nil {
+				t.Fatal(err)
+			}
+			serving := ""
+			if len(got.KeepsServing) == 1 {
+				serving = got.KeepsServing[0].Name
+			}
+			if serving != tc.wantServing || len(got.Replaced) != 2 || len(got.Superseded)+len(got.KeepsServing) != 2 {
+				t.Errorf("plan JSON = %s, want %q serving, both releases under replaced and each in one group", js.String(), tc.wantServing)
+			}
+		})
 	}
 }
