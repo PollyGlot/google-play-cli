@@ -69,7 +69,7 @@ or the workaround.
 
 | supply option | gplay | Notes |
 | --- | --- | --- |
-| `track_promote_to` | `gplay releases promote --from <track> --to <track>` | Promotes the latest release on `--from`, same versionCode, no re-upload. |
+| `track_promote_to` | `gplay releases promote --from <track> --to <track>` | Promotes the release on `--from` (name it with `--version-code` when there are several), same versionCode, no re-upload. |
 | `track_promote_release_status` | `--draft`, `--complete` or `--staged <fraction>` on `releases promote` | supply defaults to `completed`; gplay defaults to `draft` when `--to production`, `completed` elsewhere. |
 | `track_promote_force` | No equivalent | supply promotes a version code the source track no longer returns, without checking it. `releases promote` only copies a release that is on `--from`: promote an older build from the Play Console. |
 

@@ -82,8 +82,21 @@ func TestRunComplete_plan_namesTheSupersededReleaseWithoutWriting(t *testing.T) 
 	}
 }
 
+func TestRunHalt_severalReleases_namesTheOneItPicked(t *testing.T) {
+	for _, plan := range []bool{false, true} {
+		rt := newStateFake(stateAPI{editID: "edit-pick", trackGetResp: productionCompletedAndInProgress})
+		stderr := confirmStderr(t, rt, func(rc *kernel.RunContext) error {
+			_, err := rollout.RunHalt(rc, rollout.Input{Package: "com.example.app", Track: "production", Plan: plan})
+			return err
+		})
+		if want := `picked 142 (versionCode 142), the only one with status inProgress`; !strings.Contains(stderr, want) {
+			t.Errorf("plan=%v: stderr = %q, want %q", plan, stderr, want)
+		}
+	}
+}
+
 func TestRunComplete_plan_ambiguousTrackFailsLikeTheLivePath(t *testing.T) {
-	rt := newStateFake(stateAPI{editID: "edit-plan", trackGetResp: productionCompletedAndInProgress})
+	rt := newStateFake(stateAPI{editID: "edit-plan", trackGetResp: strings.Replace(productionCompletedAndInProgress, "halted", "inProgress", 1)})
 	_, err := rollout.RunComplete(newRC(t, rt), rollout.Input{Package: "com.example.app", Track: "production", Plan: true})
 	assertExit(t, err, 60)
 	for _, c := range apiCalls(rt) {

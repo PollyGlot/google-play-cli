@@ -306,7 +306,7 @@ func NewCommand(boot kernel.Boot) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "promote",
 		Short: "Promote a release from one track to another (no AAB re-upload)",
-		Long: `Copy the latest release on --from to --to, keeping the same versionCode.
+		Long: `Copy the release on --from to --to, keeping the same versionCode.
 
 The copy replaces every release already on --to, whatever its status (a
 halted or draft release there is removed): --plan reads both tracks and

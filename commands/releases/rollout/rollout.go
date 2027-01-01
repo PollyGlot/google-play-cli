@@ -24,6 +24,7 @@ type Input struct {
 	Track             string
 	VersionCode       int
 	ReleaseName       string
+	SelectorSet       bool
 	StagedFraction    float64
 	StagedFractionSet bool
 	KeepEditOnFailure bool
@@ -107,15 +108,18 @@ func renderPlan(w io.Writer, p *orchestrator.TransitionPlan, line string) error 
 }
 
 func describeRelease(r tracks.Release) string {
-	name := r.Name
-	if name == "" {
-		name = "(unnamed)"
-	}
-	s := fmt.Sprintf("%s [versionCodes %s], %s", name, strings.Join(r.VersionCodes, ", "), r.Status)
+	s := fmt.Sprintf("%s [versionCodes %s], %s", nameOr(r.Name), strings.Join(r.VersionCodes, ", "), r.Status)
 	if showsUserFraction(r.UserFraction) {
 		s += fmt.Sprintf(", userFraction %v", r.UserFraction)
 	}
 	return s
+}
+
+func nameOr(name string) string {
+	if name == "" {
+		return "(unnamed)"
+	}
+	return name
 }
 
 func describeReleases(rs []tracks.Release) string {
@@ -215,6 +219,7 @@ func runState(rc *kernel.RunContext, in Input, userFraction float64, action stri
 		Track:             in.Track,
 		VersionCode:       in.VersionCode,
 		ReleaseName:       in.ReleaseName,
+		SelectorSet:       in.SelectorSet,
 		UserFraction:      userFraction,
 		KeepEditOnFailure: in.KeepEditOnFailure,
 		ExplicitEditID:    explicitEditID,
@@ -225,6 +230,10 @@ func runState(rc *kernel.RunContext, in Input, userFraction float64, action stri
 	})
 	if err != nil {
 		return nil, err
+	}
+	if result.PickedByStatus != "" {
+		rc.Notef("track %q holds several releases: picked %s (versionCode %d), the only one with status %s; pass --version-code or --release-name to pick another",
+			in.Track, nameOr(result.ReleaseName), result.VersionCode, result.PickedByStatus)
 	}
 	if in.Plan {
 		rc.Notef("plan only: nothing was sent; run again without --plan to apply")
@@ -268,6 +277,10 @@ func bindCommonFlags(cmd *cobra.Command, in *Input, outputFlag *string) {
 	kernel.ExperimentalFlag(cmd, "plan")
 }
 
+func selectorSet(cmd *cobra.Command) bool {
+	return cmd.Flags().Changed("version-code") || cmd.Flags().Changed("release-name")
+}
+
 func newStateCommand(boot kernel.Boot, use, short, long string, run func(*kernel.RunContext, Input) (output.Renderable, error)) *cobra.Command {
 	var (
 		outputFlag string
@@ -284,6 +297,7 @@ func newStateCommand(boot kernel.Boot, use, short, long string, run func(*kernel
 			b := boot
 			b.Stdout = cmd.OutOrStdout()
 			b.Stderr = cmd.ErrOrStderr()
+			in.SelectorSet = selectorSet(cmd)
 			return kernel.Run(b, kernel.FromCobra(cmd, outputFlag), func(rc *kernel.RunContext) (output.Renderable, error) {
 				return run(rc, in)
 			})
@@ -300,14 +314,15 @@ func NewRolloutCommand(boot kernel.Boot) *cobra.Command {
 	)
 	cmd := &cobra.Command{
 		Use:   "rollout",
-		Short: "Set the staged-rollout fraction on the latest release of a track",
-		Long: `Set the staged-rollout fraction (--staged) on the latest release of --track.
+		Short: "Set the staged-rollout fraction on a release of a track",
+		Long: `Set the staged-rollout fraction (--staged) on a release of --track.
 Status becomes inProgress if it wasn't already.
 
-Targets the latest release on the track; when two releases coexist (e.g.
-inProgress + halted) pass --version-code N or --release-name <name> to pick
-one, otherwise the command refuses rather than guess. --plan reads the
-track and shows that choice without changing anything.`,
+Targets the only release on the track. When several coexist, as in a staged
+rollout next to the completed release it has not replaced yet, it targets the
+only inProgress one, or the only draft when none is inProgress. Anything else
+is refused (exit 60): pass --version-code N or --release-name <name> to pick
+one. --plan reads the track and shows that choice without changing anything.`,
 		Example: `  # Widen the production rollout to 20% of users
   gplay releases rollout --track production --staged 0.2 --confirm
 
@@ -323,6 +338,7 @@ track and shows that choice without changing anything.`,
 			b := boot
 			b.Stdout = cmd.OutOrStdout()
 			b.Stderr = cmd.ErrOrStderr()
+			in.SelectorSet = selectorSet(cmd)
 			in.StagedFractionSet = cmd.Flags().Changed("staged")
 			return kernel.Run(b, kernel.FromCobra(cmd, outputFlag), func(rc *kernel.RunContext) (output.Renderable, error) {
 				return RunRollout(rc, in)

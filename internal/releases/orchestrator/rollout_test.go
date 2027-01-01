@@ -203,7 +203,7 @@ func TestState_ambiguousTrack_returnsExit60(t *testing.T) {
 	rt := newPromoteFake(stateAPI{
 		editID: "edit-ambiguous",
 		sourceTrackGetResp: `{"track":"production","releases":[` +
-			`{"name":"500","status":"halted","versionCodes":["500"],"userFraction":0.1},` +
+			`{"name":"500","status":"inProgress","versionCodes":["500"],"userFraction":0.1},` +
 			`{"name":"501","status":"inProgress","versionCodes":["501"],"userFraction":0.5}` +
 			`]}`,
 		updateHandler: func(c testkit.Call) (int, string) {
