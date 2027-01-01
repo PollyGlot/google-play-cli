@@ -402,6 +402,7 @@ experimental flag "releases gate" --changes-not-sent-for-review type=bool defaul
 experimental flag "releases gate" --confirm type=bool default="false"
 experimental flag "releases gate" --crash-threshold type=string default="1.09%"
 experimental flag "releases gate" --dry-run type=bool default="false"
+experimental flag "releases gate" --last-step-date type=string default=""
 experimental flag "releases gate" --max-age-days type=int default="5"
 experimental flag "releases gate" --min-users type=int default="1000"
 experimental flag "releases gate" --output type=string default=""

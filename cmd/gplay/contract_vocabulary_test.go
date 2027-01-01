@@ -85,6 +85,7 @@ var flagVocabulary = map[string]string{
 	"anr-threshold":   "highest healthy user-perceived ANR rate of a vitals health verdict",
 	"min-users":       "fewest distinct users a vitals rate must rest on to count in a verdict",
 	"max-age-days":    "oldest vitals day a healthy verdict may rest on",
+	"last-step-date":  "day of the previous rollout step, which the judged vitals must follow",
 	"steps":           "rollout ladder of userFraction percentages a gated release advances through",
 
 	"include-partial-refunds": "also list quantity-based partial refunds (voided purchases)",

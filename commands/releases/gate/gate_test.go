@@ -696,3 +696,84 @@ func TestRun_staleVitals_holdAHealthyReleaseAndStillHaltADegradedOne(t *testing.
 		t.Errorf("degraded on stale vitals: haltState %q, want applied", doc.HaltState)
 	}
 }
+
+func TestRun_lastStepDate_advancesOnlyOnALaterVitalsDay(t *testing.T) {
+	cases := []struct {
+		name       string
+		date       string
+		play       *play
+		wantExit   int
+		wantAction string
+	}{
+		{"step taken the day before the vitals day", "2026-12-03", healthy(rolling(0.05)), 0, "advance"},
+		{"step taken on the vitals day", "2026-12-04", healthy(rolling(0.05)), 71, "hold"},
+		{"step taken after it", "2026-12-05", healthy(rolling(0.05)), 71, "hold"},
+		{"completing is held too", "2026-12-04", healthy(rolling(0.5)), 71, "hold"},
+		{"degraded halts whatever the date", "2026-12-05", degraded(rolling(0.05)), 70, "halt"},
+		{"the top of a capped ladder is not proven healthy either", "2026-12-04", healthy(rolling(0.9)), 71, "hold"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			in := input("5,20,50,100")
+			if strings.Contains(tc.name, "capped") {
+				in = input("5,20,50")
+			}
+			in.LastStepDate, in.LastStepDateSet = tc.date, true
+			fake, doc, err := run(t, tc.play, in)
+			if exit.For(err) != tc.wantExit || doc.Decision.Action != tc.wantAction {
+				t.Fatalf("exit %d, action %q (%v), want exit %d, action %q", exit.For(err), doc.Decision.Action, err, tc.wantExit, tc.wantAction)
+			}
+			if tc.wantAction == "hold" && len(writes(fake)) != 0 {
+				t.Errorf("writes = %v, want none", writes(fake))
+			}
+			if tc.wantExit == 71 && (!strings.Contains(err.Error(), "2026-12-04") || !strings.Contains(err.Error(), tc.date)) {
+				t.Errorf("err = %v, want the vitals day and the step", err)
+			}
+		})
+	}
+}
+
+func TestRun_lastStepDate_bothRatesMustBeLater(t *testing.T) {
+	p := healthy(rolling(0.05))
+	p.fail = func(c testkit.Call) (int, string, bool) {
+		if c.Method == http.MethodGet && strings.HasSuffix(c.Path, "anrRateMetricSet") {
+			return http.StatusOK, strings.Replace(freshness, `"day":5`, `"day":4`, 1), true
+		}
+		return 0, "", false
+	}
+	in := input("5,20")
+	in.LastStepDate, in.LastStepDateSet = "2026-12-03", true
+	_, doc, err := run(t, p, in)
+	assertExit(t, err, 71)
+	if doc.Decision.Action != "hold" {
+		t.Errorf("action = %q, want hold: the ANR rate was read on the day of the step", doc.Decision.Action)
+	}
+}
+
+func TestRun_secondRunOnTheSameVitalsDayHolds(t *testing.T) {
+	p := healthy(rolling(0.05))
+	_, doc, err := run(t, p, input("5,20,50,100"))
+	assertExit(t, err, 0)
+	if doc.Decision.Action != "advance" {
+		t.Fatalf("first run: action = %q, want advance", doc.Decision.Action)
+	}
+	in := input("5,20,50,100")
+	in.LastStepDate, in.LastStepDateSet = "2026-12-06", true
+	fake, doc, err := run(t, p, in)
+	assertExit(t, err, 71)
+	if doc.Decision.Action != "hold" || doc.Decision.From != 0.2 || len(writes(fake)) != 0 {
+		t.Errorf("second run: %+v, writes %v, want a hold at 0.2 that writes nothing", doc.Decision, writes(fake))
+	}
+}
+
+func TestRun_lastStepDate_malformedExits2BeforeAnyCall(t *testing.T) {
+	for _, date := range []string{"", "yesterday", "2026-13-01", "20/12/2026", "2026-12-20T00:00:00Z"} {
+		in := input("5,20")
+		in.LastStepDate, in.LastStepDateSet = date, true
+		fake, _, err := run(t, healthy(rolling(0.05)), in)
+		assertExit(t, err, 2)
+		if len(fake.Calls()) != 0 {
+			t.Errorf("%q: calls = %v, want none", date, fake.Calls())
+		}
+	}
+}

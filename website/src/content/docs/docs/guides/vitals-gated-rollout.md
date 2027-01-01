@@ -57,9 +57,13 @@ gplay releases gate --track production --steps 1,5,20,50,100 --dry-run
 
 ## The scheduled job
 
-Run the gate **once a day**. Vitals refresh daily, and the gate cannot tell
-whether the day it judged was measured before or after its previous step: run
-it every hour and it climbs the whole ladder on one day of data.
+Run the gate **once a day**: vitals refresh daily. On its own the gate cannot
+tell whether the day it judged was measured before or after its previous step,
+so a retry of the job could take a second step on the same data. The job below
+therefore keeps the date of the last step in the Actions cache and passes it as
+`--last-step-date`: the gate then advances only on vitals of a later day, and
+holds with exit `71` otherwise. Play publishes a day of vitals with a delay, so
+expect each step to take a few days, not one.
 
 ```yaml
 # .github/workflows/play-gate.yml
@@ -82,11 +86,25 @@ jobs:
     steps:
       - uses: PollyGlot/setup-gplay@v1
 
+      - uses: actions/cache/restore@v4
+        with:
+          path: last-step
+          key: play-gate-last-step-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: play-gate-last-step-
+
       - name: Advance, hold or halt the production rollout
+        id: gate
         run: |
+          last_step=1970-01-01
+          if [ -f last-step ]; then read -r last_step < last-step; fi
           status=0
           gplay releases gate --package com.example.myapp --track production \
-            --steps 1,5,20,50,100 --confirm --output json > gate.json || status=$?
+            --steps 1,5,20,50,100 --last-step-date "$last_step" \
+            --confirm --output json > gate.json || status=$?
+          if jq -e '.result.status == "inProgress" or .result.status == "completed" or .error.code == "COMMIT_OUTCOME_UNKNOWN"' gate.json > /dev/null; then
+            TZ=America/Los_Angeles date +%F > last-step
+            echo "stepped=true" >> "$GITHUB_OUTPUT"
+          fi
           jq -r '.decision // empty | "\(.action): \(.reason)"' gate.json
           jq -r '.health.release // empty | "release \(.name) versionCodes \(.versionCodes | join(","))"' gate.json
           halt=$(jq -r '.haltState // empty' gate.json)
@@ -106,6 +124,12 @@ jobs:
             *)  exit "$status" ;;
           esac
 
+      - uses: actions/cache/save@v4
+        if: always() && steps.gate.outputs.stepped == 'true'
+        with:
+          path: last-step
+          key: play-gate-last-step-${{ github.run_id }}-${{ github.run_attempt }}
+
       - name: Keep the gate report
         if: always()
         uses: actions/upload-artifact@v4
@@ -113,6 +137,13 @@ jobs:
           name: gate-report
           path: gate.json
 ```
+
+The date is the day of the step in America/Los_Angeles, the time zone of the
+vitals. It is also written when the answer to the commit was lost, since the
+step may be live. GitHub drops a cache nobody reads for seven days, and a cache
+written on another branch is not visible from the default one: in both cases the
+next run has no date and starts from `1970-01-01`, which holds nothing back. Any other store works,
+as long as the date survives from one run to the next.
 
 `--confirm` is required on production for every live run: a healthy verdict
 puts the release in front of more users. The job fails on `70` so a halt
@@ -172,7 +203,7 @@ halt adds `haltState`, and `error` when the halt failed.
 
 | Exit | Why | What to do |
 |---|---|---|
-| `2` | `--steps` missing, not increasing, or out of `(0, 100]` | fix the ladder |
+| `2` | `--steps` missing, not increasing, or out of `(0, 100]`; `--last-step-date` empty or not `YYYY-MM-DD` | fix the ladder or the date |
 | `3` | production without `--confirm` | add `--confirm` |
 | `4` | `GPLAY_READONLY` is set | run with `--dry-run`, or unset it |
 | `60` | two releases in progress, an explicit Edit pinned with `gplay edits begin` (refused under `--dry-run` too), or the release changed between the verdict and the write | inspect with `gplay releases list --track production`, commit or discard the pinned Edit, or re-run |
