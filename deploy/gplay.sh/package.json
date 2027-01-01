@@ -7,7 +7,7 @@
     "deploy": "cf deploy --prebuilt"
   },
   "devDependencies": {
-    "cf": "1.0.0",
-    "wrangler": "4.171.1"
+    "cf": "1.4.0",
+    "wrangler": "4.177.0"
   }
 }
