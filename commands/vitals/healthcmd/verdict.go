@@ -24,6 +24,8 @@ const (
 
 const DefaultMinUsers = 1000
 
+const DefaultMaxAgeDays = 5
+
 type gauge struct {
 	SetName  string
 	Metric   string
@@ -47,6 +49,7 @@ type Window struct {
 	Period   string `json:"aggregationPeriod"`
 	Date     string `json:"date"`
 	TimeZone string `json:"timeZone,omitempty"`
+	AgeDays  *int   `json:"ageDays,omitempty"`
 }
 
 type Reading struct {
@@ -57,6 +60,7 @@ type Reading struct {
 	DistinctUsers *float64  `json:"distinctUsers"`
 	Threshold     Threshold `json:"threshold"`
 	Window        Window    `json:"window"`
+	Stale         bool      `json:"stale"`
 	Verdict       Verdict   `json:"verdict"`
 }
 
@@ -72,6 +76,7 @@ type Report struct {
 	Release  ReleaseRef `json:"release"`
 	Verdict  Verdict    `json:"verdict"`
 	MinUsers int        `json:"minDistinctUsers"`
+	MaxAge   int        `json:"maxAgeDays"`
 	Metrics  []Reading  `json:"metrics"`
 }
 
@@ -88,7 +93,7 @@ func ParseThreshold(flag, spec string) (float64, error) {
 	return v, nil
 }
 
-func read(g gauge, threshold Threshold, window Window, tl vitals.Timeline, versionCodes []string, minUsers int) ([]Reading, error) {
+func read(g gauge, threshold Threshold, window Window, tl vitals.Timeline, versionCodes []string, in Input) ([]Reading, error) {
 	byCode := make(map[string]vitals.Row, len(tl.Rows))
 	for _, row := range tl.Rows {
 		byCode[row.Dimensions["versionCode"]] = row
@@ -116,9 +121,11 @@ func read(g gauge, threshold Threshold, window Window, tl vitals.Timeline, versi
 			r.DistinctUsers = &users
 		}
 		switch {
-		case !rateOK || !usersOK || users < float64(minUsers):
+		case !rateOK || !usersOK || users < float64(in.MinUsers):
 		case rate > threshold.Rate:
 			r.Verdict = Degraded
+		case window.AgeDays != nil && *window.AgeDays > in.MaxAgeDays:
+			r.Stale = true
 		default:
 			r.Verdict = Healthy
 		}
@@ -162,16 +169,16 @@ func overall(readings []Reading) Verdict {
 func Outcome(rep Report) error {
 	switch rep.Verdict {
 	case Degraded:
-		return exit.Findingsf("vitals health: release %s on track %s is degraded: %s", releaseLabel(rep.Release), rep.Track, summarize(rep.Metrics, Degraded))
+		return exit.Findingsf("vitals health: release %s on track %s is degraded: %s", releaseLabel(rep.Release), rep.Track, summarize(rep.Metrics, Degraded, rep.MaxAge))
 	case InsufficientData:
 		return exit.InsufficientDataf("vitals health: not enough data yet to judge release %s on track %s: %s; re-run once Play reports more",
-			releaseLabel(rep.Release), rep.Track, summarize(rep.Metrics, InsufficientData))
+			releaseLabel(rep.Release), rep.Track, summarize(rep.Metrics, InsufficientData, rep.MaxAge))
 	case Healthy:
 	}
 	return nil
 }
 
-func summarize(readings []Reading, v Verdict) string {
+func summarize(readings []Reading, v Verdict, maxAge int) string {
 	var parts []string
 	for _, r := range readings {
 		if r.Verdict != v {
@@ -182,6 +189,8 @@ func summarize(readings []Reading, v Verdict) string {
 			parts = append(parts, fmt.Sprintf("%s has no complete DAILY day reported yet for versionCode %s", r.Metric, r.VersionCode))
 		case r.Value == nil || r.DistinctUsers == nil:
 			parts = append(parts, fmt.Sprintf("%s has no data for versionCode %s on %s", r.Metric, r.VersionCode, r.Window.Date))
+		case r.Stale:
+			parts = append(parts, fmt.Sprintf("the last complete day of %s is %s, %d days old, over the limit of %d (versionCode %s)", r.Metric, r.Window.Date, *r.Window.AgeDays, maxAge, r.VersionCode))
 		case v == Degraded:
 			parts = append(parts, fmt.Sprintf("%s %s over the %s threshold (versionCode %s)", r.Metric, percent(*r.Value), percent(r.Threshold.Rate), r.VersionCode))
 		default:

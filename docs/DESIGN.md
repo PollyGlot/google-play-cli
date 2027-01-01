@@ -1366,7 +1366,8 @@ API code.
 
 **Exit 71 is not an error either.** A check command that ran but had too little
 data to decide (today `gplay vitals health`, when Play reports no row for the
-release yet or too few distinct users) exits `71`, with its report on stdout
+release yet, too few distinct users, or healthy rates on a day past
+`--max-age-days`) exits `71`, with its report on stdout
 like `70`. A gate reads it as "hold": neither advance on no evidence nor halt
 on none, and `gplay releases gate` writes nothing and exits `71` too. Build it
 with `exit.InsufficientDataf(…)`

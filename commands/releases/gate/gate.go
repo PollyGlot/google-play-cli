@@ -333,13 +333,14 @@ func NewCommand(boot kernel.Boot) *cobra.Command {
 		Use:   "gate",
 		Short: "Advance, hold or halt the staged rollout on a track from its vitals verdict",
 		Long: `Judge the release in progress on --track exactly as ` + "`gplay vitals health`" + `
-does (same thresholds, same --min-users, same one-day window), then act on the
+does (same thresholds, --min-users and --max-age-days, same one-day window), then act on the
 verdict along the rollout ladder given by --steps:
 
   healthy            advance userFraction to the next step above the live one;
                      a step of 100 completes the rollout
   degraded           halt the release (it keeps its userFraction)
-  insufficient data  hold: nothing is written
+  insufficient data  hold: nothing is written. Healthy rates read on a day more
+                     than --max-age-days old count as insufficient data
 
 --steps lists the ladder as increasing percentages, e.g. 1,5,20,50,100. The
 current step is read from the live userFraction, never stored: a fraction

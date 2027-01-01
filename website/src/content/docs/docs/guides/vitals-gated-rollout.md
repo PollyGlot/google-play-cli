@@ -162,6 +162,10 @@ halt adds `haltState`, and `error` when the halt failed.
   percentage (`0.5%`) stricter or looser than Play's.
 - `--min-users` (default 1000) is how many distinct users a rate must rest on
   before the gate trusts it; below it, the run holds.
+- `--max-age-days` (default 5) is how old the day of vitals may be. If Play
+  stops refreshing them, a healthy reading older than that no longer advances
+  the rollout: the run holds with exit `71` and names the day. A degraded
+  reading still halts.
 - `--steps` accepts fractional percentages (`0.5,2,10,50,100`).
 
 ## When the gate refuses

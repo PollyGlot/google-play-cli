@@ -2,7 +2,9 @@
 
 ## Status
 
-accepted (2026-12-06)
+accepted (2026-12-06), amended 2027-01-01 (a healthy verdict needs a recent
+day, [#1001](https://github.com/PollyGlot/google-play-cli/issues/1001), at the
+end)
 
 ## Context
 
@@ -133,3 +135,24 @@ that lists no versionCode has no reading and is insufficient data), since it com
   match the Console's daily rate for the same version filter, not its 28-day
   overview, but no live comparison has confirmed it yet (#930 compared
   `crashRate` only).
+
+## Amendment (2027-01-01, #1001): a healthy verdict needs a recent day
+
+"The freshest complete day" had no bound on its age. If Play stopped refreshing
+the vitals, `vitals health` went on answering healthy from the same old day, and
+a scheduled `releases gate` went on advancing the rollout on it.
+
+- **`--max-age-days`, default 5, on both commands.** The age is the number of
+  calendar days between the day judged and today, in the time zone of the metric
+  set. Google publishes no delay for the DAILY period, only that it lags behind
+  HOURLY, so 5 is a gplay choice: it lets a day or two of usual delay and a few
+  more of a late refresh through.
+- **Past the limit, a rate that would be healthy is insufficient data** (exit
+  `71`), and the message names the day, its age and the limit.
+- **A degraded rate stays degraded.** An old breach backed by enough users is
+  still evidence against the release, and halting reduces exposure.
+- **The age is always shown**: an `AGE` column, `window.ageDays`, `maxAgeDays`,
+  and `stale` on a rate the limit set aside.
+- Without a time zone database (a bare Windows machine), the day is counted at
+  UTC-8. Play's only supported zone is America/Los_Angeles, so this is off by
+  one hour at most.

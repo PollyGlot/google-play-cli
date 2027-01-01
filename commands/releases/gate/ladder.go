@@ -83,5 +83,5 @@ func decide(verdict healthcmd.Verdict, live float64, ladder Ladder) Decision {
 		}
 	case healthcmd.InsufficientData:
 	}
-	return Decision{Action: Hold, From: live, Reason: "insufficient data: too little to advance or halt on"}
+	return Decision{Action: Hold, From: live, Reason: "insufficient data: too little, or too old, to advance or halt on"}
 }
