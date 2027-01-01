@@ -2,7 +2,8 @@
 
 ## Status
 
-accepted (2026-11-09, #740); amended by [ADR-0054](./0054-promote-reads-its-destination.md) (`promote` gains `--plan`)
+accepted (2026-11-09, #740); amended by [ADR-0054](./0054-promote-reads-its-destination.md) (`promote` gains `--plan`), then by
+its 2027-01-01 amendment (`upload` gains it too, [#1093](https://github.com/PollyGlot/google-play-cli/issues/1093))
 
 amended (2026-11-20): implementation decisions moved from code comments
 

@@ -73,11 +73,11 @@ func renderPlan(w io.Writer, p *orchestrator.PromotePlan, line string) error {
 	}
 	rows := [][2]string{
 		{"from", p.From},
-		{"source", describeRelease(p.Source)},
+		{"source", orchestrator.DescribeRelease(p.Source)},
 		{"to", p.To},
 		{"becomes", becomes},
-		{"superseded", describeReleases(p.Superseded)},
-		{"serving", describeReleases(p.KeepsServing)},
+		{"superseded", orchestrator.DescribeReleases(p.Superseded)},
+		{"serving", orchestrator.DescribeReleases(p.KeepsServing)},
 	}
 	for _, r := range rows {
 		pad := strings.Repeat(" ", 11-len(r[0]))
@@ -86,25 +86,6 @@ func renderPlan(w io.Writer, p *orchestrator.PromotePlan, line string) error {
 		}
 	}
 	return nil
-}
-
-func describeRelease(r tracks.Release) string {
-	name := r.Name
-	if name == "" {
-		name = "(unnamed)"
-	}
-	return fmt.Sprintf("%s [versionCodes %s], %s", name, strings.Join(r.VersionCodes, ", "), r.Status)
-}
-
-func describeReleases(rs []tracks.Release) string {
-	if len(rs) == 0 {
-		return "none"
-	}
-	s := make([]string, len(rs))
-	for i, r := range rs {
-		s[i] = describeRelease(r)
-	}
-	return strings.Join(s, "; ")
 }
 
 func supersedesNote(track string) string {

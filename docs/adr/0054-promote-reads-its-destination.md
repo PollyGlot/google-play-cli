@@ -93,3 +93,19 @@ the new one is a draft or a partial rollout. gplay has not observed either on a
 live track, and the help says so. This replaces the last Consequences bullet on
 the destination: gplay still reports what it sends, and now names what the
 sources above say Play does with the rest.
+
+### `releases upload --plan` (#1093)
+
+`upload` gains `--plan` on ADR-0052's terms: online, read-only, inside the
+pinned explicit Edit or a discarded read-only Edit, no `--confirm`, exclusive
+with `--dry-run`, experimental.
+
+- It runs every check the live run makes before it uploads: the artifact
+  preflight, the `--mapping` file, the release notes. A plan that passes does
+  not fail later on a local file.
+- It reports the release as it would be sent (`release`), and the two groups
+  above (`superseded`, `keepsServing`), from the function the live run uses.
+- A versionCode comes from the manifest. One that cannot be read is left out
+  rather than shown as 0; Google assigns an externally hosted APK's.
+- A track that does not exist is an error (exit `30`) with the `tracks create`
+  hint, as for `promote --plan`: the live run would end there too.

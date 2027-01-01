@@ -57,6 +57,9 @@ send anything:
 gplay releases promote --from beta --to production --staged 0.05 --plan
 ```
 
+`releases upload --plan` answers the same question for a new build: it checks
+the artifact, reads the track and uploads nothing.
+
 ## 4. Stage, ramp, complete
 
 ```sh

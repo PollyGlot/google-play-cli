@@ -479,8 +479,8 @@ on the `✓` line what that does to the releases already there, in one wording: 
 draft, halted or `inProgress` release is **superseded**; a `completed` one is
 superseded by a full rollout, and otherwise **keeps serving** the users the new
 release does not reach. That Play keeps it is documented by Fastlane, not
-observed by gplay on a live track. `promote --plan` names both groups before
-anything is sent (ADR-0054). A 404 on `upload`'s read is not an error: the
+observed by gplay on a live track. `--plan` names both groups before
+anything is sent, on `upload` after the local artifact checks (ADR-0054). A 404 on `upload`'s read is not an error: the
 `tracks.update` that follows decides. `promote --from` equal to `--to` is exit 2. The
 source's `countryTargeting` carries over when the copy is a staged rollout
 on a production track, following the fraction as above. The `--dry-run` of these verbs stays offline

@@ -47,6 +47,7 @@ type Input struct {
 	Commit            commitflags.Flags
 	Confirm           bool
 	DryRun            bool
+	Plan              bool
 	SkipPreflight     bool
 	StrictPreflight   bool
 	DeviceTierConfig  string
@@ -119,11 +120,49 @@ type Payload struct {
 }
 
 func (p Payload) Renderers() output.Renderers {
+	if plan := p.Result.Upload; plan != nil {
+		return output.Renderers{
+			Table:    func(w io.Writer) error { return renderPlan(w, plan, "%s:%s%s\n") },
+			JSON:     func(w io.Writer) error { return output.WriteJSON(w, planJSON{Plan: true, UploadPlan: plan}) },
+			Markdown: func(w io.Writer) error { return renderPlan(w, plan, "- **%[1]s**: %[3]s\n") },
+		}
+	}
 	return output.Renderers{
 		Table:    func(w io.Writer) error { return renderTable(w, p) },
 		JSON:     func(w io.Writer) error { return renderJSON(w, p) },
 		Markdown: func(w io.Writer) error { return renderMarkdown(w, p) },
 	}
+}
+
+type planJSON struct {
+	Plan bool `json:"plan"`
+	*orchestrator.UploadPlan
+}
+
+func renderPlan(w io.Writer, p *orchestrator.UploadPlan, line string) error {
+	release := orchestrator.DescribeRelease(p.Release)
+	if len(p.Release.VersionCodes) == 0 {
+		release = "versionCode unknown, " + p.Release.Status
+		if p.Release.Name != "" {
+			release = p.Release.Name + " [versionCode unknown], " + p.Release.Status
+		}
+	}
+	if showsUserFraction(p.Release.Status, p.Release.UserFraction) {
+		release += fmt.Sprintf(", userFraction %v", p.Release.UserFraction)
+	}
+	rows := [][2]string{
+		{"track", p.Track},
+		{"release", release},
+		{"superseded", orchestrator.DescribeReleases(p.Superseded)},
+		{"serving", orchestrator.DescribeReleases(p.KeepsServing)},
+	}
+	for _, r := range rows {
+		pad := strings.Repeat(" ", 11-len(r[0]))
+		if _, err := fmt.Fprintf(w, line, r[0], pad, r[1]); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (p Payload) multi() bool {
@@ -273,6 +312,9 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 	if err != nil {
 		return nil, err
 	}
+	if in.Plan && in.DryRun {
+		return nil, exit.Usagef("--plan and --dry-run are mutually exclusive: --dry-run stays offline, --plan reads the live track")
+	}
 	hosted := strings.TrimSpace(in.ExternallyHosted) != ""
 	if in.ExternallyHosted != "" && !hosted {
 		return nil, exit.Usagef("--externally-hosted must name a JSON file")
@@ -320,6 +362,7 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 		KeepEditOnFailure:  in.KeepEditOnFailure,
 		Confirm:            in.Confirm,
 		DryRun:             in.DryRun,
+		Plan:               in.Plan,
 	}
 	if hosted {
 		opts.Artifacts = append(slices.Clip(artifacts), orchestrator.Artifact{Path: in.ExternallyHosted, Format: orchestrator.FormatExternallyHosted})
@@ -346,7 +389,7 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 		if err := artifact.Verify(rc.Stderr, a.Path, artifact.Expect{
 			Kinds:   []artifact.Kind{preflightKind(a.Format)},
 			Package: pkg,
-		}, artifact.Options{Skip: in.SkipPreflight, Report: in.DryRun, Policy: policy}); err != nil {
+		}, artifact.Options{Skip: in.SkipPreflight, Report: in.DryRun || in.Plan, Policy: policy}); err != nil {
 			return nil, err
 		}
 	}
@@ -377,11 +420,17 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 		}
 	}
 	opts.ExplicitEditID = explicitEditID
-	opts.Commit = in.Commit.For(rc, explicitEditID)
+	if !in.Plan {
+		opts.Commit = in.Commit.For(rc, explicitEditID)
+	}
 
 	result, err := orchestrator.Upload(rc.Ctx, httpClient, opts)
 	if err != nil {
 		return nil, trackhint.Classify(in.Track, hintVersionCodeUsed(pkg, in.Track, err))
+	}
+	if in.Plan {
+		rc.Notef("plan only: nothing was sent; run again without --plan to apply")
+		return Payload{Result: result}, nil
 	}
 	if !in.DryRun {
 		extra := ""
@@ -499,6 +548,11 @@ release goes out without release notes.
 --dry-run prints the versionCode the artifact's manifest declares, per
 artifact when there are several, and 0 when it cannot be read.
 
+--plan runs the same local checks, then reads the live track: it shows the
+release this would create, the releases it would supersede and the completed one
+that keeps serving. It uploads nothing and writes nothing, needs no --confirm,
+and shows no versionCode for an artifact whose manifest cannot be read.
+
 The new release is named after its versionCode. Pass --release-name to
 name it yourself (a versionName such as 2.4.1, say): it is the name the
 Play Console shows and the one --release-name matches on releases promote,
@@ -543,6 +597,9 @@ signs the APK.`,
 
   # Preview the release payload without any HTTP call
   gplay releases upload app-release.aab --track production --dry-run --output json
+
+  # See what a 10% rollout would supersede on the live track, without uploading
+  gplay releases upload app-release.aab --track production --staged 0.1 --plan
 
   # Release an APK served from your own host (Managed Play private app)
   gplay releases upload --externally-hosted externally-hosted-apk.json --track internal`,
@@ -590,6 +647,8 @@ signs the APK.`,
 	cmd.Flags().StringVar(&in.DeviceTierConfig, "device-tier-config", "", "device tier config id, or LATEST, applied to every uploaded bundle (AAB only)")
 	cmd.Flags().IntSliceVar(&in.RetainVersionCodes, "retain-version-code", nil, "versionCode already uploaded that the new release keeps serving, passed to Google unchecked (repeatable)")
 	cmd.Flags().StringVar(&in.ExternallyHosted, "externally-hosted", "", "ExternallyHostedApk JSON file registering an APK served from your own host, added to the release (Managed Play private apps only)")
+	cmd.Flags().BoolVar(&in.Plan, "plan", false, "check the artifact, read the live track and show the release this creates and the releases it supersedes or that keep serving, without uploading anything (needs an Account)")
+	kernel.ExperimentalFlag(cmd, "plan")
 	return kernel.ExperimentalFlag(cmd, "externally-hosted")
 }
 

@@ -208,8 +208,8 @@ GPLAY_READONLY=1 gplay releases rollout --track beta --staged 0.10 --output json
 Four guardrails keep an agent from doing damage:
 
 - `GPLAY_READONLY=1` refuses every command that changes Play state.
-- `--dry-run` validates the inputs and previews the change. On `promote` and
-  `rollout`, `--plan` (`[experimental]`) reads the live track and shows the
+- `--dry-run` validates the inputs and previews the change. On `upload`,
+  `promote` and `rollout`, `--plan` (`[experimental]`) reads the live track and shows the
   release it targets and the state it ends in.
 - A command that reaches real users on `production` needs `--confirm`.
 - `gplay schema` (`[experimental]`) describes the API surface offline.
