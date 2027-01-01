@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"golang.org/x/oauth2"
 
@@ -128,9 +129,13 @@ func newRC(t *testing.T, fake *testkit.Fake) (*kernel.RunContext, *bytes.Buffer)
 	return rc, &stdout
 }
 
+func onDay(day int) func() time.Time {
+	return func() time.Time { return time.Date(2026, time.December, day, 18, 0, 0, 0, time.UTC) }
+}
+
 func input(steps string) gate.Input {
 	return gate.Input{
-		Health:  healthcmd.Input{Package: pkg, Track: "production", MinUsers: healthcmd.DefaultMinUsers},
+		Health:  healthcmd.Input{Package: pkg, Track: "production", MinUsers: healthcmd.DefaultMinUsers, MaxAgeDays: healthcmd.DefaultMaxAgeDays, Now: onDay(6)},
 		Steps:   strings.Split(steps, ","),
 		Confirm: true,
 	}
@@ -672,5 +677,22 @@ func TestRender_table_printsTheVerdictTheDecisionAndTheTransition(t *testing.T) 
 		if !strings.Contains(table.String(), want) {
 			t.Errorf("table missing %q:\n%s", want, table.String())
 		}
+	}
+}
+
+func TestRun_staleVitals_holdAHealthyReleaseAndStillHaltADegradedOne(t *testing.T) {
+	in := input("1,5,20,50,100")
+	in.Health.Now = onDay(20)
+
+	fake, doc, err := run(t, healthy(rolling(0.05)), in)
+	assertExit(t, err, 71)
+	if doc.Decision.Action != "hold" || len(writes(fake)) != 0 {
+		t.Errorf("healthy on stale vitals: action %q, writes %v, want a hold that writes nothing", doc.Decision.Action, writes(fake))
+	}
+
+	_, doc, err = run(t, degraded(rolling(0.05)), in)
+	assertExit(t, err, 70)
+	if doc.HaltState != "applied" {
+		t.Errorf("degraded on stale vitals: haltState %q, want applied", doc.HaltState)
 	}
 }

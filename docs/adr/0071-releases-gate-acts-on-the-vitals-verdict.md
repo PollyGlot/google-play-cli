@@ -3,7 +3,9 @@
 ## Status
 
 accepted (2026-12-06), amended 2026-12-22 (a failed halt reports its verdict,
-[#1041](https://github.com/PollyGlot/google-play-cli/issues/1041))
+[#1041](https://github.com/PollyGlot/google-play-cli/issues/1041)) and
+2027-01-01 (the age of the vitals is bounded,
+[#1001](https://github.com/PollyGlot/google-play-cli/issues/1001))
 
 ## Context
 
@@ -38,7 +40,8 @@ pinned Edit, and a change made between the verdict and the write.
 ### The evaluation is `vitals health`'s
 
 The command calls `healthcmd.Evaluate` and binds the same flags
-(`--track`, `--crash-threshold`, `--anr-threshold`, `--min-users`) through
+(`--track`, `--crash-threshold`, `--anr-threshold`, `--min-users`,
+`--max-age-days`) through
 `healthcmd.BindFlags`, so the verdict cannot drift from `vitals health`. The
 writes go through the orchestrator's `Rollout`, `Complete` and `Halt`, the
 code behind `releases rollout`, `complete` and `halt`, targeting the judged
@@ -68,6 +71,11 @@ after its previous step: Play reports no time for a fraction change, and the
 PRD forbids local state. A run therefore moves at most one step, and the
 schedule sets the pace. The guide schedules it daily, the rate vitals refresh
 at; an hourly schedule would climb the whole ladder on one day of data.
+
+The day judged cannot be arbitrarily old: past `--max-age-days` (default 5) a
+healthy verdict becomes insufficient data and the gate holds, while a degraded
+one still halts ([ADR-0070](./0070-vitals-health-verdict-and-exit-71.md),
+amendment of 2027-01-01).
 
 A run on unchanged data and an unchanged fraction writes nothing: a hold
 writes nothing by definition, a release the gate halted or completed is no

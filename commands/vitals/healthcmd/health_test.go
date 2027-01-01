@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strings"
 	"testing"
+	"time"
 
 	"golang.org/x/oauth2"
 
@@ -102,8 +103,12 @@ func newRC(t *testing.T, fake *testkit.Fake, format output.Format) (*kernel.RunC
 	return rc, &stdout, &stderr
 }
 
+func onDay(day int) func() time.Time {
+	return func() time.Time { return time.Date(2026, time.December, day, 18, 0, 0, 0, time.UTC) }
+}
+
 func input() Input {
-	return Input{Package: pkg, Track: "production", MinUsers: DefaultMinUsers}
+	return Input{Package: pkg, Track: "production", MinUsers: DefaultMinUsers, MaxAgeDays: DefaultMaxAgeDays, Now: onDay(6)}
 }
 
 func reportFrom(t *testing.T, r output.Renderable, err error, stdout *bytes.Buffer) Report {
@@ -162,8 +167,8 @@ func TestRun_healthy_exitsZeroWithMetricsWindowAndPlayThresholds(t *testing.T) {
 		if m.Threshold != (Threshold{Rate: w.threshold, Source: SourcePlay}) {
 			t.Errorf("%s threshold = %+v, want Play's %v", m.Metric, m.Threshold, w.threshold)
 		}
-		if m.Window != (Window{Period: "DAILY", Date: "2026-12-04", TimeZone: "America/Los_Angeles"}) {
-			t.Errorf("%s window = %+v, want the freshest complete day 2026-12-04", m.Metric, m.Window)
+		if w := m.Window; w.Period != "DAILY" || w.Date != "2026-12-04" || w.TimeZone != "America/Los_Angeles" || w.AgeDays == nil || *w.AgeDays != 2 {
+			t.Errorf("%s window = %+v, want the freshest complete day 2026-12-04, two days old", m.Metric, w)
 		}
 	}
 }
@@ -524,6 +529,54 @@ func TestRun_tableShowsVerdictThresholdsAndSource(t *testing.T) {
 	for _, want := range []string{"production", "1.4.0", "degraded", "METRIC", "VERSION_CODE", "THRESHOLD", "userPerceivedAnrRate", "0.9%", "0.47% (play)", "1.09% (play)", "2026-12-04", "12000"} {
 		if !strings.Contains(table, want) {
 			t.Errorf("table missing %q:\n%s", want, table)
+		}
+	}
+}
+
+func TestRun_vitalsPastTheAgeLimit(t *testing.T) {
+	breach := healthy()
+	breach.crash = rows("userPerceivedCrashRate", row{"140", "0.03", "12000"})
+	cases := []struct {
+		name     string
+		world    world
+		now      func() time.Time
+		maxAge   int
+		wantExit int
+		wantAge  int
+		stale    bool
+	}{
+		{"healthy at the limit", healthy(), onDay(9), 5, 0, 5, false},
+		{"healthy one day past it", healthy(), onDay(10), 5, 71, 6, true},
+		{"healthy within a longer limit", healthy(), onDay(10), 6, 0, 6, false},
+		{"degraded stays degraded", breach, onDay(30), 5, 70, 26, false},
+		{"still the previous day in California", healthy(), func() time.Time { return time.Date(2026, time.December, 10, 7, 0, 0, 0, time.UTC) }, 5, 0, 5, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			rc, stdout, _ := newRC(t, tc.world.fake(), output.FormatJSON)
+			in := input()
+			in.Now, in.MaxAgeDays = tc.now, tc.maxAge
+			r, err := Run(rc, in)
+			if exit.For(err) != tc.wantExit {
+				t.Fatalf("exit = %d (%v), want %d", exit.For(err), err, tc.wantExit)
+			}
+			rep := reportFrom(t, r, err, stdout)
+			if got := rep.Metrics[0]; got.Window.AgeDays == nil || *got.Window.AgeDays != tc.wantAge || got.Stale != tc.stale || rep.MaxAge != tc.maxAge {
+				t.Errorf("first reading = %+v, limit %d, want age %d, stale %v, limit %d", got, rep.MaxAge, tc.wantAge, tc.stale, tc.maxAge)
+			}
+			if tc.stale && (!strings.Contains(err.Error(), "2026-12-04") || !strings.Contains(err.Error(), "limit of 5")) {
+				t.Errorf("err = %v, want the day and the limit", err)
+			}
+		})
+	}
+}
+
+func TestAgeInDays_withoutTheZoneDatabaseEntryCountsInPacificTime(t *testing.T) {
+	day := time.Date(2026, time.December, 4, 0, 0, 0, 0, time.UTC)
+	now := time.Date(2026, time.December, 10, 7, 0, 0, 0, time.UTC)
+	for _, zone := range []string{"America/Los_Angeles", "", "No/Such_Zone"} {
+		if got := ageInDays(day, now, zone); got != 5 {
+			t.Errorf("ageInDays in %q = %d, want 5", zone, got)
 		}
 	}
 }

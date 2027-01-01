@@ -232,7 +232,7 @@ _Avoid_: androidvitals
 The unit the Reporting API exposes per vital: named metrics queryable across dimensions over a timeline.
 
 **Health verdict**:
-The judgement `vitals health` passes on the release in progress on a track: healthy, degraded (a user-perceived crash or ANR rate above its threshold) or insufficient data (no data yet, or too few distinct users).
+The judgement `vitals health` passes on the release in progress on a track: healthy, degraded (a user-perceived crash or ANR rate above its threshold) or insufficient data (no data yet, too few distinct users, or healthy rates read on too old a day).
 _Avoid_: score, gate (the gate is the action taken on a verdict)
 
 **Gate**:

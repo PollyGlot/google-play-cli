@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -24,6 +25,8 @@ type Input struct {
 	Track      string
 	Thresholds map[string]string
 	MinUsers   int
+	MaxAgeDays int
+	Now        func() time.Time
 }
 
 type noReleaseInProgressError struct {
@@ -56,6 +59,24 @@ func (e *severalReleasesInProgressError) Error() string {
 
 func (e *severalReleasesInProgressError) ExitCode() int { return 60 }
 
+func (in Input) now() time.Time {
+	if in.Now == nil {
+		return time.Now()
+	}
+	return in.Now()
+}
+
+const pacificStandard = -8 * 60 * 60
+
+func ageInDays(day, now time.Time, zone string) int {
+	loc, err := time.LoadLocation(zone)
+	if err != nil || zone == "" {
+		loc = time.FixedZone("PST", pacificStandard)
+	}
+	y, m, d := now.In(loc).Date()
+	return int(time.Date(y, m, d, 0, 0, 0, 0, time.UTC).Sub(day) / (24 * time.Hour))
+}
+
 func nameOr(name string) string {
 	if name == "" {
 		return "(unnamed)"
@@ -71,6 +92,12 @@ var columns = []output.Column[Reading]{
 	{Key: "metric", Header: "METRIC", Value: func(r Reading) string { return r.Metric }},
 	{Key: "versionCode", Header: "VERSION_CODE", Value: func(r Reading) string { return r.VersionCode }},
 	{Key: "date", Header: "DATE", Value: func(r Reading) string { return r.Window.Date }},
+	{Key: "age", Header: "AGE", Value: func(r Reading) string {
+		if r.Window.AgeDays == nil {
+			return "-"
+		}
+		return strconv.Itoa(*r.Window.AgeDays) + "d"
+	}},
 	{Key: "distinctUsers", Header: "DISTINCT_USERS", Value: func(r Reading) string { return count(r.DistinctUsers) }},
 	{Key: "value", Header: "VALUE", Value: func(r Reading) string {
 		if r.Value == nil {
@@ -142,6 +169,9 @@ func Validate(in Input) error {
 	if in.MinUsers < 0 {
 		return exit.Usagef("invalid --min-users %d (want 0 or more)", in.MinUsers)
 	}
+	if in.MaxAgeDays < 1 {
+		return exit.Usagef("invalid --max-age-days %d (want 1 or more)", in.MaxAgeDays)
+	}
 	return nil
 }
 
@@ -174,9 +204,10 @@ func Evaluate(rc *kernel.RunContext, in Input) (Report, error) {
 		Track:    in.Track,
 		Release:  ReleaseRef{Name: release.Name, VersionCodes: release.VersionCodes, UserFraction: release.UserFraction},
 		MinUsers: in.MinUsers,
+		MaxAge:   in.MaxAgeDays,
 	}
 	for i, g := range gauges {
-		readings, err := measure(rc, reporting, pkg, g, thresholds[i], release.VersionCodes, in.MinUsers)
+		readings, err := measure(rc, reporting, pkg, g, thresholds[i], release.VersionCodes, in)
 		if err != nil {
 			return Report{}, err
 		}
@@ -235,7 +266,7 @@ func releaseInProgress(rc *kernel.RunContext, pkg, track string) (tracks.Release
 	}
 }
 
-func measure(rc *kernel.RunContext, hc *http.Client, pkg string, g gauge, threshold Threshold, versionCodes []string, minUsers int) ([]Reading, error) {
+func measure(rc *kernel.RunContext, hc *http.Client, pkg string, g gauge, threshold Threshold, versionCodes []string, in Input) ([]Reading, error) {
 	set, ok := vitals.MetricSetByName(g.SetName)
 	if !ok {
 		return nil, fmt.Errorf("vitals health: unknown metric set %q", g.SetName)
@@ -256,7 +287,7 @@ func measure(rc *kernel.RunContext, hc *http.Client, pkg string, g gauge, thresh
 		}
 	}
 	if end.IsZero() {
-		return read(g, threshold, Window{Period: vitalscmd.DefaultPeriod}, vitals.Timeline{}, versionCodes, minUsers)
+		return read(g, threshold, Window{Period: vitalscmd.DefaultPeriod}, vitals.Timeline{}, versionCodes, in)
 	}
 	end = time.Date(end.Year(), end.Month(), end.Day(), 0, 0, 0, 0, time.UTC)
 	day := 24 * time.Hour
@@ -264,7 +295,9 @@ func measure(rc *kernel.RunContext, hc *http.Client, pkg string, g gauge, thresh
 	if err != nil {
 		return nil, err
 	}
-	window := Window{Period: vitalscmd.DefaultPeriod, Date: end.Add(-day).Format(time.DateOnly), TimeZone: zone}
+	judged := end.Add(-day)
+	age := ageInDays(judged, in.now(), zone)
+	window := Window{Period: vitalscmd.DefaultPeriod, Date: judged.Format(time.DateOnly), TimeZone: zone, AgeDays: &age}
 	resp, err := vitals.Query(rc.Ctx, hc, set, pkg, body)
 	if err != nil {
 		return nil, err
@@ -273,7 +306,7 @@ func measure(rc *kernel.RunContext, hc *http.Client, pkg string, g gauge, thresh
 	if err != nil {
 		return nil, err
 	}
-	return read(g, threshold, window, tl, versionCodes, minUsers)
+	return read(g, threshold, window, tl, versionCodes, in)
 }
 
 func NewCommand(boot kernel.Boot) *cobra.Command {
@@ -304,7 +337,10 @@ came from (play or flag).
 
 A versionCode's rate is degraded when it is above its threshold, and
 insufficient data when Play reports no row for that versionCode yet or fewer
-than --min-users distinct users. The release is degraded if any rate is;
+than --min-users distinct users. A rate that would be healthy is insufficient
+data too when its day is more than --max-age-days old (default ` + strconv.Itoa(DefaultMaxAgeDays) + `): if Play stops
+refreshing the vitals, an old day proves nothing about the release today. A
+degraded rate stays degraded whatever its age. The release is degraded if any rate is;
 otherwise insufficient data if any rate is; otherwise healthy.
 
 Exit codes, so a CI step can branch on the verdict: 0 healthy, 70 degraded,
@@ -341,6 +377,7 @@ func BindFlags(cmd *cobra.Command, in *Input) func(*cobra.Command) {
 		thresholds[g.Flag] = cmd.Flags().String(g.Flag, percent(g.PlayRate), "highest healthy "+g.Metric+" (Play's bad-behavior threshold by default), as a fraction or a percentage")
 	}
 	cmd.Flags().IntVar(&in.MinUsers, "min-users", DefaultMinUsers, "fewest distinct users a rate must rest on to count; below it the verdict is insufficient data")
+	cmd.Flags().IntVar(&in.MaxAgeDays, "max-age-days", DefaultMaxAgeDays, "oldest vitals day, in days, that a healthy verdict may rest on; past it the verdict is insufficient data")
 	return func(cmd *cobra.Command) {
 		in.Thresholds = map[string]string{}
 		for _, g := range gauges {

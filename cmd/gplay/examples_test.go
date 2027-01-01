@@ -16,6 +16,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"golang.org/x/oauth2"
 
@@ -196,7 +197,10 @@ var exampleWorlds = map[string]exampleWorld{
 	"releases gate": {track: defaultWorld.track, vitals: true},
 }
 
-const exampleFreshness = `{"freshnessInfo":{"freshnesses":[{"aggregationPeriod":"DAILY","latestEndTime":{"year":2026,"month":12,"day":5,"timeZone":{"id":"America/Los_Angeles"}}}]}}`
+func exampleFreshness() string {
+	y, m, d := time.Now().UTC().AddDate(0, 0, -1).Date()
+	return fmt.Sprintf(`{"freshnessInfo":{"freshnesses":[{"aggregationPeriod":"DAILY","latestEndTime":{"year":%d,"month":%d,"day":%d,"timeZone":{"id":"America/Los_Angeles"}}}]}}`, y, m, d)
+}
 
 func exampleVitalsRows(metric string) string {
 	return `{"rows":[{"aggregationPeriod":"DAILY","startTime":{"year":2026,"month":12,"day":4,"timeZone":{"id":"America/Los_Angeles"}},` +
@@ -223,7 +227,7 @@ func exampleFake(w exampleWorld) *testkit.Fake {
 		case strings.Contains(c.Query, "upload_id="), strings.HasPrefix(c.Path, "/upload/"):
 			return http.StatusOK, exampleMedia, true
 		case w.vitals && c.Method == http.MethodGet && strings.HasSuffix(c.Path, "MetricSet"):
-			return http.StatusOK, exampleFreshness, true
+			return http.StatusOK, exampleFreshness(), true
 		case w.vitals && strings.HasSuffix(c.Path, "crashRateMetricSet:query"):
 			return http.StatusOK, exampleVitalsRows("userPerceivedCrashRate"), true
 		case w.vitals && strings.HasSuffix(c.Path, "anrRateMetricSet:query"):
