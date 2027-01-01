@@ -80,6 +80,8 @@ type Opts struct {
 	Confirm bool
 
 	DryRun bool
+
+	Plan bool
 }
 
 type Result struct {
@@ -110,6 +112,8 @@ type Result struct {
 	Plan *TransitionPlan `json:"-"`
 
 	Promotion *PromotePlan `json:"-"`
+
+	Upload *UploadPlan `json:"-"`
 }
 
 func safetyFlags(reachesProdUsers bool) []string {
@@ -140,41 +144,27 @@ func Upload(ctx context.Context, hc *http.Client, opts Opts) (*Result, error) {
 		return dryRunResult(opts)
 	}
 
-	if requiresConfirm(opts.Track, opts.State) && !opts.Confirm {
+	if requiresConfirm(opts.Track, opts.State) && !opts.Confirm && !opts.Plan {
 		return nil, confirmRequired(opts.State.resolve(opts.Track).Status())
 	}
 
 	if _, err := notes.Load(notes.Opts{Dir: opts.ReleaseNotesDir}); err != nil {
 		return nil, err
 	}
+	if opts.Plan {
+		return planUpload(ctx, hc, opts)
+	}
 
 	result := &Result{Track: opts.Track}
 
 	err = edits.WithEdit(ctx, hc, opts.Package, edits.Options{KeepOnFailure: opts.KeepEditOnFailure, ExplicitEditID: opts.ExplicitEditID, Commit: opts.Commit}, func(editID string) error {
-		var localized []tracks.LocalizedText
-		if opts.ReleaseNotes != "" || opts.ReleaseNotesDir != "" {
-			needLang := opts.ReleaseNotes != "" || hasDefaultTxt(opts.ReleaseNotesDir)
-			loadOpts := notes.Opts{
-				Text: opts.ReleaseNotes,
-				Dir:  opts.ReleaseNotesDir,
-			}
-			if needLang {
-				lang, err := details.GetDefaultLanguage(ctx, hc, opts.Package, editID)
-				if err != nil {
-					return err
-				}
-				result.DefaultLanguage = lang
-				loadOpts.DefaultLanguage = notes.KnownLanguage(lang)
-			}
-			loaded, err := notes.Load(loadOpts)
-			if err != nil {
-				return err
-			}
-			localized = make([]tracks.LocalizedText, 0, len(loaded))
-			for _, n := range loaded {
-				localized = append(localized, tracks.LocalizedText{Language: n.Locale, Text: n.Text})
-				result.Locales = append(result.Locales, n.Locale)
-			}
+		localized, lang, err := uploadNotes(ctx, hc, opts, editID)
+		if err != nil {
+			return err
+		}
+		result.DefaultLanguage = lang
+		for _, n := range localized {
+			result.Locales = append(result.Locales, n.Language)
 		}
 
 		onTrack, err := releasesOnTrack(ctx, hc, opts.Package, editID, opts.Track)
@@ -219,6 +209,28 @@ func Upload(ctx context.Context, hc *http.Client, opts Opts) (*Result, error) {
 		return nil, err
 	}
 	return result, nil
+}
+
+func uploadNotes(ctx context.Context, hc *http.Client, opts Opts, editID string) (localized []tracks.LocalizedText, defaultLanguage string, err error) {
+	if opts.ReleaseNotes == "" && opts.ReleaseNotesDir == "" {
+		return nil, "", nil
+	}
+	loadOpts := notes.Opts{Text: opts.ReleaseNotes, Dir: opts.ReleaseNotesDir}
+	if opts.ReleaseNotes != "" || hasDefaultTxt(opts.ReleaseNotesDir) {
+		if defaultLanguage, err = details.GetDefaultLanguage(ctx, hc, opts.Package, editID); err != nil {
+			return nil, "", err
+		}
+		loadOpts.DefaultLanguage = notes.KnownLanguage(defaultLanguage)
+	}
+	loaded, err := notes.Load(loadOpts)
+	if err != nil {
+		return nil, "", err
+	}
+	localized = make([]tracks.LocalizedText, 0, len(loaded))
+	for _, n := range loaded {
+		localized = append(localized, tracks.LocalizedText{Language: n.Locale, Text: n.Text})
+	}
+	return localized, defaultLanguage, nil
 }
 
 func uploadArtifact(ctx context.Context, hc *http.Client, opts Opts, editID string, a Artifact, hosted json.RawMessage) (int, error) {
@@ -391,13 +403,9 @@ func dryRunResult(opts Opts) (*Result, error) {
 		}
 	}
 
-	planned := make([]int, len(opts.Artifacts))
-	for i, a := range opts.Artifacts {
-		info, err := artifact.Inspect(a.Path)
-		if err != nil {
-			return nil, &dryRunError{msg: err.Error(), cause: err}
-		}
-		planned[i] = info.VersionCode
+	planned, err := declaredVersionCodes(opts.Artifacts)
+	if err != nil {
+		return nil, &dryRunError{msg: err.Error(), cause: err}
 	}
 
 	release := buildRelease(planned, opts)
@@ -413,6 +421,18 @@ func dryRunResult(opts Opts) (*Result, error) {
 		RetainedVersionCodes: opts.RetainVersionCodes,
 		Requires:             safetyFlags(requiresConfirm(opts.Track, opts.State)),
 	}, nil
+}
+
+func declaredVersionCodes(artifacts []Artifact) ([]int, error) {
+	codes := make([]int, len(artifacts))
+	for i, a := range artifacts {
+		info, err := artifact.Inspect(a.Path)
+		if err != nil {
+			return nil, err
+		}
+		codes[i] = info.VersionCode
+	}
+	return codes, nil
 }
 
 func plannedVersionCode(planned []int) int {

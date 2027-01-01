@@ -51,6 +51,25 @@ func (r *Result) DisplacedNote() string {
 	return note
 }
 
+func DescribeRelease(r tracks.Release) string {
+	name := r.Name
+	if name == "" {
+		name = "(unnamed)"
+	}
+	return fmt.Sprintf("%s [versionCodes %s], %s", name, strings.Join(r.VersionCodes, ", "), r.Status)
+}
+
+func DescribeReleases(rs []tracks.Release) string {
+	if len(rs) == 0 {
+		return "none"
+	}
+	s := make([]string, len(rs))
+	for i, r := range rs {
+		s[i] = DescribeRelease(r)
+	}
+	return strings.Join(s, "; ")
+}
+
 func joinVersionCodes(releases []tracks.Release, except ...int) string {
 	var codes []string
 	for _, r := range releases {
