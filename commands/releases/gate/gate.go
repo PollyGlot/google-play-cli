@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -30,6 +31,9 @@ type Input struct {
 	Confirm bool
 	DryRun  bool
 	Commit  commitflags.Flags
+
+	LastStepDate    string
+	LastStepDateSet bool
 }
 
 type HaltState string
@@ -43,6 +47,7 @@ const (
 type Document struct {
 	DryRun    bool                         `json:"dryRun"`
 	Steps     Ladder                       `json:"steps"`
+	LastStep  string                       `json:"lastStepDate,omitempty"`
 	Decision  Decision                     `json:"decision"`
 	HaltState HaltState                    `json:"haltState,omitempty"`
 	Health    healthcmd.Report             `json:"health"`
@@ -164,6 +169,11 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 	if err != nil {
 		return nil, err
 	}
+	if in.LastStepDateSet {
+		if _, err := time.Parse(time.DateOnly, in.LastStepDate); err != nil {
+			return nil, exit.Usagef("invalid --last-step-date %q (want the day of the last step as YYYY-MM-DD)", in.LastStepDate)
+		}
+	}
 	pkg, err := rc.Package(in.Health.Package)
 	if err != nil {
 		return nil, err
@@ -187,7 +197,15 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 		return nil, err
 	}
 	decision := decide(rep.Verdict, rep.Release.UserFraction, ladder)
-	doc := Document{DryRun: in.DryRun, Steps: ladder, Decision: decision, Health: rep, Requires: []string{}}
+	verdictErr := healthcmd.Outcome(rep)
+	if in.LastStepDateSet && verdictErr == nil {
+		if day := earliestDay(rep.Metrics); day <= in.LastStepDate {
+			reason := fmt.Sprintf("the vitals day judged, %s, is not later than the last step, %s", day, in.LastStepDate)
+			decision = Decision{Action: Hold, From: decision.From, Reason: "healthy, but " + reason}
+			verdictErr = exit.InsufficientDataf("%s, so it says nothing about the release since that step; re-run once Play reports a later day", reason)
+		}
+	}
+	doc := Document{DryRun: in.DryRun, Steps: ladder, LastStep: in.LastStepDate, Decision: decision, Health: rep, Requires: []string{}}
 	if in.DryRun && production {
 		doc.Requires = []string{"confirm"}
 	}
@@ -219,7 +237,6 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 	}
 
 	payload := Payload{Doc: doc}
-	verdictErr := healthcmd.Outcome(rep)
 	if verdictErr == nil {
 		return payload, nil
 	}
@@ -227,6 +244,14 @@ func Run(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 		return nil, err
 	}
 	return nil, fmt.Errorf("releases gate: %s: %w", outcomeVerb(decision.Action, in.DryRun), verdictErr)
+}
+
+func earliestDay(readings []healthcmd.Reading) string {
+	day := readings[0].Window.Date
+	for _, r := range readings[1:] {
+		day = min(day, r.Window.Date)
+	}
+	return day
 }
 
 func reportFailedHalt(rc *kernel.RunContext, doc Document, cause error) error {
@@ -333,8 +358,8 @@ func NewCommand(boot kernel.Boot) *cobra.Command {
 		Use:   "gate",
 		Short: "Advance, hold or halt the staged rollout on a track from its vitals verdict",
 		Long: `Judge the release in progress on --track exactly as ` + "`gplay vitals health`" + `
-does (same thresholds, --min-users and --max-age-days, same one-day window), then act on the
-verdict along the rollout ladder given by --steps:
+does (same thresholds, --min-users and --max-age-days, same one-day window),
+then act on the verdict along the rollout ladder given by --steps:
 
   healthy            advance userFraction to the next step above the live one;
                      a step of 100 completes the rollout
@@ -347,9 +372,14 @@ current step is read from the live userFraction, never stored: a fraction
 between two steps advances to the next step above it, and a fraction at or
 above the last step, when that step is below 100, holds. The gate never
 lowers a rollout and completes one only when 100 is on the ladder. Each run
-recomputes from Play and moves at most one step, so schedule it no more often
-than vitals refresh (daily): it cannot tell whether the day it judged was
-measured before or after its previous step.
+recomputes from Play and moves at most one step, but it cannot tell whether the
+day it judged was measured before or after its previous step. Pass that step's
+day as --last-step-date (YYYY-MM-DD, in the time zone of the vitals,
+America/Los_Angeles) and a healthy verdict counts only when both rates were
+read on a later day; otherwise the gate holds and exits 71. A degraded release
+is halted whatever the date. gplay stores nothing: the caller keeps the date.
+Without it, schedule the gate no more often than vitals refresh (daily), and do
+not re-run it on the same day.
 
 On production a live run needs --confirm (exit 3 without it): a healthy
 verdict puts the release in front of more users. --dry-run reads the track
@@ -362,7 +392,8 @@ its own Edit. If the release changes between the verdict and the write
 
 Exit codes, the same as ` + "`gplay vitals health`" + ` so a CI step branches on the
 verdict: 0 healthy (advanced, completed, or held at the top of the ladder),
-70 degraded (halted), 71 insufficient data (held); the report is on stdout in
+70 degraded (halted), 71 insufficient data, or no vitals later than
+--last-step-date (held); the report is on stdout in
 all three. A halt that fails keeps the exit code of its failure (40 for a 5xx)
 and still prints the report and the decision: the JSON haltState is not_applied
 (the halt was not written), or unknown (the commit was sent and may be live, so
@@ -376,6 +407,9 @@ command has already halted or completed.`,
   status=0
   gplay releases gate --track production --steps 1,5,20,50,100 --confirm --output json > gate.json || status=$?
 
+  # Hold unless the vitals were measured after the last step, taken on December 20
+  gplay releases gate --track production --steps 1,5,20,50,100 --last-step-date 2026-12-20 --confirm
+
   # Stricter than Play, and never complete automatically (stop at 50%)
   gplay releases gate --track production --steps 1,5,20,50 --crash-threshold 0.5% --min-users 5000 --confirm`,
 		Args:          cobra.NoArgs,
@@ -383,6 +417,7 @@ command has already halted or completed.`,
 		SilenceErrors: true,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			collect(cmd)
+			in.LastStepDateSet = cmd.Flags().Changed("last-step-date")
 			return kernel.RunCobra(cmd, boot, outputFlag, func(rc *kernel.RunContext) (output.Renderable, error) {
 				return Run(rc, in)
 			})
@@ -391,6 +426,7 @@ command has already halted or completed.`,
 	output.RegisterFlag(cmd, &outputFlag)
 	collect = healthcmd.BindFlags(cmd, &in.Health)
 	cmd.Flags().StringSliceVar(&in.Steps, "steps", nil, "rollout ladder as increasing percentages, e.g. 1,5,20,50,100 (100 completes the rollout) (required)")
+	cmd.Flags().StringVar(&in.LastStepDate, "last-step-date", "", "day of the last step (YYYY-MM-DD, America/Los_Angeles): advance only on vitals of a later day (default: no such check)")
 	commitflags.Register(cmd, &in.Commit)
 	cmd.Flags().BoolVar(&in.Confirm, "confirm", false, "required for a live run on production (a healthy verdict reaches more users)")
 	cmd.Flags().BoolVar(&in.DryRun, "dry-run", false, "read the track and the vitals and print the decision and its transition, without writing")

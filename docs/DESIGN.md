@@ -467,7 +467,8 @@ live path does (exit 60). Its JSON is gplay-shaped and carries `"plan": true`.
 the release in progress as `vitals health` does, then advances it to the next
 step of `--steps` above its live `userFraction` (a step of 100 completes it),
 halts it, or holds. It moves at most one step per run and stores nothing, so
-its schedule sets the pace. On a production track a live run needs `--confirm`, its
+its schedule sets the pace, unless the caller passes the day of the last step
+as `--last-step-date`: it then advances only on vitals of a later day. On a production track a live run needs `--confirm`, its
 `--dry-run` reads the track and the vitals but writes nothing, and a pinned
 Edit is refused. A halt that fails keeps the exit code of its failure and still
 prints the verdict, with `haltState` `not_applied` or `unknown`

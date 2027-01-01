@@ -5,7 +5,9 @@
 accepted (2026-12-06), amended 2026-12-22 (a failed halt reports its verdict,
 [#1041](https://github.com/PollyGlot/google-play-cli/issues/1041)) and
 2027-01-01 (the age of the vitals is bounded,
-[#1001](https://github.com/PollyGlot/google-play-cli/issues/1001))
+[#1001](https://github.com/PollyGlot/google-play-cli/issues/1001), and the caller
+can date the last step,
+[#1094](https://github.com/PollyGlot/google-play-cli/issues/1094))
 
 ## Context
 
@@ -72,6 +74,17 @@ PRD forbids local state. A run therefore moves at most one step, and the
 schedule sets the pace. The guide schedules it daily, the rate vitals refresh
 at; an hourly schedule would climb the whole ladder on one day of data.
 
+**The caller can close that gap with `--last-step-date`** (added 2027-01-01).
+Given the day of the last step, a healthy verdict counts only when every rate
+was read on a later day, one that began after the step: at the top of a capped
+ladder too, where there is nothing left to advance. A CI
+retry or an hourly schedule then holds (exit `71`) instead of climbing the
+ladder on one day of data. The date is in the time zone of the vitals, since it
+is compared with their day; a malformed or empty one is exit `2`, so a job that
+lost its date cannot silently run without the check. A degraded release is
+halted whatever the date. gplay still stores nothing: the workflow keeps the
+date, and the guide shows one way to do it. Without the flag nothing changes.
+
 The day judged cannot be arbitrarily old: past `--max-age-days` (default 5) a
 healthy verdict becomes insufficient data and the gate holds, while a degraded
 one still halts ([ADR-0070](./0070-vitals-health-verdict-and-exit-71.md),
@@ -92,7 +105,7 @@ does not do, and it changes the verdict the PRD asked to reuse.
 |---|---|---|
 | healthy: advanced, completed, or held at the top of the ladder | `0` | |
 | degraded: halted (or would halt, under `--dry-run`) | `70` | `FINDINGS_PRESENT` |
-| insufficient data: held, nothing written | `71` | `INSUFFICIENT_DATA` |
+| insufficient data, or no vitals later than `--last-step-date`: held, nothing written | `71` | `INSUFFICIENT_DATA` |
 | no release in progress, including one the gate halted or completed | `30` | |
 | degraded, but the halt failed | that of the failure (`40` for a 5xx) | that of the failure |
 | two releases in progress, a pinned Edit (under `--dry-run` too), or the release changed before the write | `60` | |
@@ -176,7 +189,7 @@ Play Console between the two is never undone.
 
 `--output json` is a gplay-owned document, since the run composes several
 calls ([ADR-0003](./0003-json-passthrough.md) has no single body to mirror):
-`dryRun`, `steps` (as fractions), `decision` (`action`, `fromUserFraction`,
+`dryRun`, `steps` (as fractions), `lastStepDate` when given, `decision` (`action`, `fromUserFraction`,
 `toUserFraction`, `reason`), `health` (the `vitals health` report verbatim),
 `plan` under `--dry-run` or `result` after a write, `requires`, and, for a live
 halt, `haltState`, with `error` when it failed. The table
