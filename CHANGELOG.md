@@ -5,6 +5,17 @@ All notable changes to `gplay` are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.10.0](https://github.com/PollyGlot/google-play-cli/compare/v2.9.1...v2.10.0) (2027-01-01)
+
+
+### Features
+
+* **releases:** bound the age of the vitals a healthy verdict rests on ([#1099](https://github.com/PollyGlot/google-play-cli/issues/1099)) ([6d86200](https://github.com/PollyGlot/google-play-cli/commit/6d86200e2194b53229db6dfb0aae7b343348eaf5))
+* **releases:** hold the gate until the vitals are later than the last step ([#1100](https://github.com/PollyGlot/google-play-cli/issues/1100)) ([a18d076](https://github.com/PollyGlot/google-play-cli/commit/a18d0767bdf2b6bbbe4e1641532026b71ed3e232))
+* **releases:** pick the only release a rollout verb can act on ([#1096](https://github.com/PollyGlot/google-play-cli/issues/1096)) ([284a943](https://github.com/PollyGlot/google-play-cli/commit/284a943fba4a2fe2496f1f15f7af253021046441))
+* **releases:** preview an upload against the live track with upload --plan ([#1098](https://github.com/PollyGlot/google-play-cli/issues/1098)) ([6238a6b](https://github.com/PollyGlot/google-play-cli/commit/6238a6bd43c43eec384da6f0ef6f226dd509db6c))
+* **releases:** say what an upload or a promotion supersedes, and what keeps serving ([#1097](https://github.com/PollyGlot/google-play-cli/issues/1097)) ([5f887d6](https://github.com/PollyGlot/google-play-cli/commit/5f887d6d1ac541bea8b5896dfe61aa9d23f89266))
+
 ## [2.9.1](https://github.com/PollyGlot/google-play-cli/compare/v2.9.0...v2.9.1) (2026-12-22)
 
 
