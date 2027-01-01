@@ -64,6 +64,7 @@ type StateOpts struct {
 
 	VersionCode int
 	ReleaseName string
+	SelectorSet bool
 
 	UserFraction float64
 
@@ -100,11 +101,11 @@ func Rollout(ctx context.Context, hc *http.Client, opts StateOpts) (*Result, err
 }
 
 func Halt(ctx context.Context, hc *http.Client, opts StateOpts) (*Result, error) {
-	return applyState(ctx, hc, opts, moveStatus{to: tracks.StatusHalted})
+	return applyState(ctx, hc, opts, moveStatus{from: tracks.StatusInProgress, to: tracks.StatusHalted})
 }
 
 func Resume(ctx context.Context, hc *http.Client, opts StateOpts) (*Result, error) {
-	return applyState(ctx, hc, opts, moveStatus{to: tracks.StatusInProgress})
+	return applyState(ctx, hc, opts, moveStatus{from: tracks.StatusHalted, to: tracks.StatusInProgress})
 }
 
 func Complete(ctx context.Context, hc *http.Client, opts StateOpts) (*Result, error) {
@@ -131,7 +132,7 @@ func applyState(ctx context.Context, hc *http.Client, opts StateOpts, edit relea
 		if err != nil {
 			return err
 		}
-		idx, err := targetRelease(cur.Releases, opts)
+		idx, byStatus, err := targetRelease(cur.Releases, opts, edit)
 		if err != nil {
 			return err
 		}
@@ -152,6 +153,7 @@ func applyState(ctx context.Context, hc *http.Client, opts StateOpts, edit relea
 
 		result.VersionCode = firstVersionCode(target)
 		result.ReleaseName = target.Name
+		result.PickedByStatus = byStatus
 		result.Status = edit.status()
 		result.UserFraction = edit.resultFraction(target.UserFraction)
 		for _, i := range drop {
@@ -167,13 +169,16 @@ func applyState(ctx context.Context, hc *http.Client, opts StateOpts, edit relea
 }
 
 func planState(ctx context.Context, hc *http.Client, opts StateOpts, edit releaseEdit) (*Result, error) {
-	var plan *TransitionPlan
+	var (
+		plan     *TransitionPlan
+		pickedBy string
+	)
 	read := func(editID string) error {
 		cur, _, err := tracks.Get(ctx, hc, opts.Package, editID, opts.Track)
 		if err != nil {
 			return err
 		}
-		idx, err := targetRelease(cur.Releases, opts)
+		idx, byStatus, err := targetRelease(cur.Releases, opts, edit)
 		if err != nil {
 			return err
 		}
@@ -181,6 +186,7 @@ func planState(ctx context.Context, hc *http.Client, opts StateOpts, edit releas
 		if err := opts.expect(target); err != nil {
 			return err
 		}
+		pickedBy = byStatus
 		drop := superseded(cur.Releases, idx, edit)
 		plan = &TransitionPlan{
 			Track:        opts.Track,
@@ -216,6 +222,8 @@ func planState(ctx context.Context, hc *http.Client, opts StateOpts, edit releas
 		Status:       plan.Status,
 		UserFraction: plan.UserFraction,
 		Plan:         plan,
+
+		PickedByStatus: pickedBy,
 	}
 	result.VersionCode = firstVersionCode(plan.Target)
 	for _, r := range plan.Superseded {
@@ -327,19 +335,43 @@ func dryRunStateResult(opts StateOpts, edit releaseEdit) *Result {
 	}
 }
 
-func targetRelease(releases []tracks.Release, opts StateOpts) (int, error) {
+func targetRelease(releases []tracks.Release, opts StateOpts, edit releaseEdit) (index int, pickedByStatus string, err error) {
 	p := pickRelease(releases, opts.VersionCode, opts.ReleaseName)
 	switch p.outcome {
 	case noReleaseOnTrack, noMatchingRelease:
-		return -1, &ReleaseNotFoundError{
+		return -1, "", &ReleaseNotFoundError{
 			Track:       opts.Track,
 			VersionCode: opts.VersionCode,
 			ReleaseName: opts.ReleaseName,
 			Available:   p.releases,
 		}
 	case severalMatchingReleases:
-		return -1, p.ambiguous(opts.Track)
+		if !p.filtered && !opts.SelectorSet {
+			if i, status, ok := onlyWithStatus(releases, edit.actsOn()); ok {
+				return i, status, nil
+			}
+		}
+		return -1, "", p.ambiguous(opts.Track)
 	case picked:
 	}
-	return p.index, nil
+	return p.index, "", nil
+}
+
+func onlyWithStatus(releases []tracks.Release, statuses []string) (index int, status string, ok bool) {
+	for _, want := range statuses {
+		found := -1
+		for i, r := range releases {
+			if r.Status != want {
+				continue
+			}
+			if found >= 0 {
+				return -1, "", false
+			}
+			found = i
+		}
+		if found >= 0 {
+			return found, want, true
+		}
+	}
+	return -1, "", false
 }

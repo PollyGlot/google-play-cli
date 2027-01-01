@@ -415,11 +415,21 @@ missing locales to the override, or drop it to carry the source's notes over.
 ### Targeting a release
 
 - `releases upload <aab>` → versionCode is read from the AAB; never a flag.
-- `releases promote/rollout/halt/resume/complete --track <X>` → targets the
-  **latest** release on the track. Override with `--version-code N` or
-  `--release-name <name>`. If two releases coexist on the track (e.g.
-  `inProgress` + `halted`) and no flag is passed, refuse with exit code `60`
-  rather than guess.
+- Every other verb targets one release already on the track: the only one
+  there, or the one `--version-code N` or `--release-name <name>` names.
+- When several coexist and no flag is passed, a rollout verb targets the only
+  release whose status it acts on, and names it on stderr
+  ([ADR-0076](./adr/0076-rollout-verbs-pick-the-release-they-act-on.md)):
+
+  | Verb | Target among several |
+  |---|---|
+  | `halt` | the only `inProgress` release |
+  | `resume` | the only `halted` release |
+  | `rollout`, `complete` | the only `inProgress` release, else the only `draft` |
+
+  None or two of them: refuse with exit code `60` rather than guess.
+  `promote --from <X>` has no such status: several releases on the source and
+  no flag is always exit `60`.
 
 ### Rollout state machine
 

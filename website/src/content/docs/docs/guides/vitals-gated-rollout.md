@@ -120,10 +120,9 @@ reaches a human; once fixed, resume the release with
 `gplay releases resume --package com.example.myapp --track production --version-code <versionCode> --confirm`,
 taking the versionCode from the job log or the `gate-report` artifact
 (`.health.release.versionCodes` in `gate.json`), or from
-`gplay releases list --track production`: the
-track usually still holds the previous completed release, and without it the
-command stops on an ambiguous target (exit 60). The next run picks the release
-up from its fraction.
+`gplay releases list --track production`.
+Without `--version-code`, `resume` picks the only halted release and stops with
+exit 60 when there are two. The next run picks the release up from its fraction.
 
 ### When the halt fails
 

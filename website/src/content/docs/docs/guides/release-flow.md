@@ -30,7 +30,7 @@ if anything fails.
 gplay releases promote --from internal --to beta
 ```
 
-Promotion copies the **latest release** on the source track to the target:
+Promotion copies the **release** on the source track to the target:
 same versionCode, no re-upload. Add `--version-code N` (or
 `--release-name <name>`) when the source track holds more than one release;
 if it's ambiguous and you pass nothing, gplay refuses with exit `60` rather
@@ -64,9 +64,14 @@ gplay releases complete --track production --confirm
 ## If metrics go bad
 
 ```sh
-gplay releases halt --track production --version-code 1042                # pause the staged rollout
-gplay releases resume --track production --version-code 1042 --confirm    # continue after the fix
+gplay releases halt --track production                # pause the staged rollout
+gplay releases resume --track production --confirm    # continue after the fix
 ```
+
+During a rollout the track also holds the completed release that still serves
+everyone else. `halt` picks the release in progress and `resume` the halted
+one, and both name it on stderr; pass `--version-code` when two releases share
+that status.
 
 A halted release stays on the track; `resume` picks it up where it stopped.
 Halting never needs `--confirm`, because reducing exposure is always safe.

@@ -14,13 +14,16 @@ func RunHalt(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 
 func NewHaltCommand(boot kernel.Boot) *cobra.Command {
 	cmd := newStateCommand(boot, "halt",
-		"Halt the staged rollout on the latest release of a track",
-		`Set the latest release on --track to status=halted, preserving its
+		"Halt the staged rollout of a track",
+		`Set a release on --track to status=halted, preserving its
 current userFraction so a later `+"`gplay releases resume`"+` picks up where it
 left off.
 
-Targets the latest release on the track; when two releases coexist pass
---version-code N or --release-name <name> to pick one.`,
+Targets the only release on the track. When several coexist, as in a staged
+rollout next to the completed release it has not replaced yet, it targets the
+only inProgress one. Anything else is refused (exit 60), and halting a
+completed release next to a rollout in progress is never implied: pass
+--version-code N or --release-name <name>.`,
 		RunHalt)
 	cmd.Example = `  # Freeze a production rollout that is going wrong (no --confirm: halting reaches no new user)
   gplay releases halt --track production

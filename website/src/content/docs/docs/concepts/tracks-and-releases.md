@@ -61,11 +61,15 @@ and draft releases on the track are left untouched.
 
 - `releases upload <aab>` reads the versionCode **from the AAB**, never a
   flag, so it can't disagree with the artifact.
-- `promote` / `rollout` / `halt` / `resume` / `complete` target the
-  **latest** release on the track. Override with `--version-code N` or
-  `--release-name <name>`. If two releases coexist on the track (e.g. one
-  `inProgress` and one `halted`) and no selector is passed, gplay **refuses
-  with exit `60`** rather than guess.
+- The other verbs target the only release on the track, or the one you name
+  with `--version-code N` or `--release-name <name>`.
+- When several releases coexist, as during a staged rollout, a rollout verb
+  targets the only release it can act on and names it on stderr: `halt` the
+  one `inProgress`, `resume` the one `halted`, `rollout` and `complete` the one
+  `inProgress`, or the one `draft` when nothing is in progress.
+- With none or two of them, gplay **refuses with exit `60`** rather than
+  guess. `promote` refuses whenever the source track holds several releases
+  and you name none.
 
 ## Release notes
 

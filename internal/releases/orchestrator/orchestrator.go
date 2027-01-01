@@ -101,6 +101,8 @@ type Result struct {
 
 	SupersededVersionCodes []int `json:"-"`
 
+	PickedByStatus string `json:"-"`
+
 	ReplacedVersionCodes []int `json:"-"`
 
 	Requires []string `json:"-"`

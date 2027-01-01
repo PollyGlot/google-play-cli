@@ -14,12 +14,13 @@ func RunResume(rc *kernel.RunContext, in Input) (output.Renderable, error) {
 
 func NewResumeCommand(boot kernel.Boot) *cobra.Command {
 	cmd := newStateCommand(boot, "resume",
-		"Resume a halted rollout on the latest release of a track",
-		`Set the latest release on --track back to status=inProgress, continuing
+		"Resume the halted rollout of a track",
+		`Set a halted release on --track back to status=inProgress, continuing
 the rollout at the userFraction it was halted at.
 
-Targets the latest release on the track; when two releases coexist pass
---version-code N or --release-name <name> to pick one.`,
+Targets the only release on the track. When several coexist, it targets the
+only halted one. Anything else is refused (exit 60): pass --version-code N or
+--release-name <name> to pick one.`,
 		RunResume)
 	cmd.Example = `  # Resume a halted production rollout at the fraction it stopped at
   gplay releases resume --track production --confirm

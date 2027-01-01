@@ -17,6 +17,9 @@ func TestReleaseSelection_exitCodesAndMessages(t *testing.T) {
 		two   = `{"track":"beta","releases":[` +
 			`{"name":"v1","status":"halted","versionCodes":["100"],"userFraction":0.1},` +
 			`{"name":"v1","status":"inProgress","versionCodes":["101"],"userFraction":0.2}]}`
+		twoRolling = `{"track":"beta","releases":[` +
+			`{"name":"v1","status":"inProgress","versionCodes":["100"],"userFraction":0.1},` +
+			`{"name":"v2","status":"inProgress","versionCodes":["101"],"userFraction":0.2}]}`
 	)
 	promote := func(vc int, name string, plan bool) func(*http.Client) error {
 		return func(hc *http.Client) error {
@@ -84,8 +87,8 @@ func TestReleaseSelection_exitCodesAndMessages(t *testing.T) {
 			"no release on track beta matches --version-code=999. Available: v1 [versionCodes=100]"},
 		{"halt plan no match", one, halt(999, "", true), 30,
 			"no release on track beta matches --version-code=999. Available: v1 [versionCodes=100]"},
-		{"halt ambiguous", two, halt(0, "", false), 60,
-			"track beta has multiple coexisting releases: pass --version-code or --release-name to pick one. Candidates: v1 [halted, versionCodes=100], v1 [inProgress, versionCodes=101]"},
+		{"halt ambiguous", twoRolling, halt(0, "", false), 60,
+			"track beta has multiple coexisting releases: pass --version-code or --release-name to pick one. Candidates: v1 [inProgress, versionCodes=100], v2 [inProgress, versionCodes=101]"},
 		{"halt ambiguous filtered", two, halt(0, "v1", true), 60,
 			"track beta has multiple coexisting releases: the supplied --version-code/--release-name still matched more than one; tighten by combining both filters or pick a more specific value. Candidates: v1 [halted, versionCodes=100], v1 [inProgress, versionCodes=101]"},
 	}

@@ -66,12 +66,17 @@ func (s ReleaseState) resolve(track string) ReleaseState {
 }
 
 type releaseEdit interface {
+	actsOn() []string
 	status() string
 	apply(release map[string]json.RawMessage) error
 	resultFraction(live float64) float64
 }
 
 type writeState struct{ to ReleaseState }
+
+func (w writeState) actsOn() []string {
+	return []string{tracks.StatusInProgress, tracks.StatusDraft}
+}
 
 func (w writeState) status() string { return w.to.status }
 
@@ -94,7 +99,9 @@ func (w writeState) apply(release map[string]json.RawMessage) error {
 
 func (w writeState) resultFraction(float64) float64 { return w.to.fraction }
 
-type moveStatus struct{ to string }
+type moveStatus struct{ from, to string }
+
+func (m moveStatus) actsOn() []string { return []string{m.from} }
 
 func (m moveStatus) status() string { return m.to }
 
