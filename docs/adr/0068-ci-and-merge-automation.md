@@ -43,9 +43,10 @@ too (the story is in docs/CI_CD.md). The script puts that rule back.
 
 ### Dependabot merges
 
-- **No workflow merges Dependabot PRs.** `dependabot-merge.yml` did until
-  2027-01-01. Its only run failed, because the gplay App installation lacks a
-  permission the token asked for, and it stayed disabled from 2026-11-09. The
+- **No workflow merges Dependabot PRs.** `dependabot-merge.yml` was meant to
+  and never did: its only run failed, because the gplay App installation lacks
+  a permission the token asked for. It was disabled on 2026-11-09 and removed on
+  2027-01-01. The
   maintainer's scheduled task, which already handles their other repositories,
   merges them through `scripts/merge-pr.sh` instead, so the App needs no right
   to edit workflows.
