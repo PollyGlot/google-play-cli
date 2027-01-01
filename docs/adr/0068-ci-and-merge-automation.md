@@ -41,34 +41,14 @@ too (the story is in docs/CI_CD.md). The script puts that rule back.
 - **The draft gate is checked last.** It is the cheapest to clear, so the
   "behind" and "checks red" refusals speak first.
 
-### Dependabot auto-merge (`.github/scripts/dependabot-merge.sh`)
+### Dependabot merges
 
-- **One merge per run.** A merge puts every other PR behind `main`, and
-  `merge-pr.sh` refuses a behind head. Each run merges at most one eligible PR
-  and brings every other eligible PR up to date, so its CI runs now and the
-  next run can merge it. Once a merge happened, every remaining PR is treated
-  as behind, whatever state was read before it.
-- **Eligible means opened by Dependabot, not a draft, and every announced
-  version move keeps its major.** Below 1.0 a minor may break too, but
-  `golang.org/x/*` and most actions here live at `0.x` and every such bump has
-  been merged as is: CI is the gate for those. A major bump, a PR announcing
-  no version, or a red check stays open for the maintainer, and the job
-  summary says which and why.
-- **Every reported check must have succeeded or been skipped, required or
-  not.** `merge-pr.sh` reads the required checks only, and `site.yml` is
-  path-filtered, so it cannot be required: a bump that broke the site or the
-  Worker build would land and then fail every deploy on `main`. This script
-  reads all the checks first and names the failing, cancelled or pending ones
-  in the job summary; checks it cannot read refuse the merge. Human merges keep
-  the required-only gate. The job runs on a schedule, so its own check run sits
-  on `main`, never on the PR it is judging.
-- **The version moves are read from the start of a line.** Dependabot
-  announces each move on a line of its own (`Bumps [x](...) from A to B.` for
-  one update, ``Updates `x` from A to B`` per package of a group); the release
-  notes it quotes below also say "from ... to ...".
-- **The token is the gplay App token, not `GITHUB_TOKEN`.** A branch update
-  pushed with `GITHUB_TOKEN` starts no check run, so the PR would never turn
-  green.
+- **No workflow merges Dependabot PRs.** `dependabot-merge.yml` did until
+  2027-01-01. Its only run failed, because the gplay App installation lacks a
+  permission the token asked for, and it stayed disabled from 2026-11-09. The
+  maintainer's scheduled task, which already handles their other repositories,
+  merges them through `scripts/merge-pr.sh` instead, so the App needs no right
+  to edit workflows.
 
 ### Discovery bot merges
 
