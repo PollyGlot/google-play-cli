@@ -24,6 +24,8 @@ func refuseUploadOn(method, message string) *testkit.Fake {
 			return http.StatusOK, "", true
 		case c.Method == http.MethodPost && strings.HasSuffix(c.Path, "/edits"):
 			return http.StatusOK, `{"id":"edit-used","expiryTimeSeconds":"1700000000"}`, true
+		case c.Method == http.MethodGet && strings.Contains(c.Path, "/tracks/"):
+			return http.StatusOK, `{"releases":[]}`, true
 		case c.Method == http.MethodDelete:
 			return http.StatusNoContent, "", true
 		}

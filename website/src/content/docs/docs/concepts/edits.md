@@ -23,7 +23,7 @@ edits.insert  →  change (upload/patch)  →  edits.commit
 ```
 
 For example, `gplay releases upload` performs
-`edits.insert → bundles.upload → tracks.update → edits.commit` in a single
+`edits.insert → tracks.get → bundles.upload → tracks.update → edits.commit` in a single
 call. You never see the Edit ID unless you ask for it with `--verbose`.
 
 **On any failure after the Edit opens, gplay auto-discards it** before the

@@ -473,10 +473,15 @@ Edit is refused. A halt that fails keeps the exit code of its failure and still
 prints the verdict, with `haltState` `not_applied` or `unknown`
 ([ADR-0071](./adr/0071-releases-gate-acts-on-the-vitals-verdict.md)).
 
-`releases promote` sends `--to` with the promoted release alone, so it
-replaces every release already there; it reads `--to` first and names the
-replaced versionCodes on the `✓` line, and `--plan` lists those releases
-before anything is sent (ADR-0054). `--from` equal to `--to` is exit 2. The
+`releases upload` and `releases promote` send the track with the new release
+alone, as Google's staged rollout guide does. Both read the track first and say
+on the `✓` line what that does to the releases already there, in one wording: a
+draft, halted or `inProgress` release is **superseded**; a `completed` one is
+superseded by a full rollout, and otherwise **keeps serving** the users the new
+release does not reach. That Play keeps it is documented by Fastlane, not
+observed by gplay on a live track. `promote --plan` names both groups before
+anything is sent (ADR-0054). A 404 on `upload`'s read is not an error: the
+`tracks.update` that follows decides. `promote --from` equal to `--to` is exit 2. The
 source's `countryTargeting` carries over when the copy is a staged rollout
 on a production track, following the fraction as above. The `--dry-run` of these verbs stays offline
 and its JSON carries `"dryRun": true`, the ADR-0017 `requires` array and the

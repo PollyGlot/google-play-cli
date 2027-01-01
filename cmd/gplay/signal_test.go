@@ -63,6 +63,9 @@ func TestInterruptHelperProcess(t *testing.T) {
 			return 200, `{"id":"e1"}`, c.Method == http.MethodPost && c.Path == editsPath
 		},
 		func(c testkit.Call) (int, string, bool) {
+			return 200, `{"track":"internal","releases":[]}`, c.Method == http.MethodGet && c.Path == editsPath+"/e1/tracks/internal"
+		},
+		func(c testkit.Call) (int, string, bool) {
 			return 204, "", c.Method == http.MethodDelete && c.Path == editsPath+"/e1"
 		},
 	)

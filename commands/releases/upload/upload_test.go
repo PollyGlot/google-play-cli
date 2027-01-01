@@ -27,6 +27,8 @@ type uploadAPI struct {
 	editID             string
 	versionCode        int
 	trackUpdateRawResp string
+	trackGetResp       string
+	trackGetStatus     int
 	trackUpdateStatus  int
 	versionCodes       []int
 	failArtifact       int
@@ -74,6 +76,14 @@ func newUploadTransport(a uploadAPI) (*testkit.Fake, http.RoundTripper) {
 			return http.StatusOK, fmt.Sprintf(`{"externallyHostedApk":{"packageName":"com.example.app","versionCode":%d}}`, a.hostedVersionCode), true
 		case c.Method == http.MethodPut && (strings.HasSuffix(c.Path, "/bundles") || strings.HasSuffix(c.Path, "/apks")):
 			return http.StatusOK, uploaded(), true
+		case c.Method == http.MethodGet && strings.Contains(c.Path, "/tracks/"):
+			if a.trackGetStatus >= 400 {
+				return a.trackGetStatus, `{"error":{"code":404,"message":"Track not found."}}`, true
+			}
+			if a.trackGetResp == "" {
+				return http.StatusOK, `{"releases":[]}`, true
+			}
+			return http.StatusOK, a.trackGetResp, true
 		case c.Method == http.MethodPut && strings.Contains(c.Path, "/tracks/"):
 			if a.trackUpdateStatus >= 400 {
 				return a.trackUpdateStatus, `{"error":{"code":404,"message":"Track not found."}}`, true
@@ -190,6 +200,7 @@ func TestRun_internalTrack_happyPath_hitsTokenAndAndroidPublisher(t *testing.T) 
 	}
 	wantSequence := []string{
 		"POST /androidpublisher/v3/applications/com.example.app/edits",
+		"GET /androidpublisher/v3/applications/com.example.app/edits/edit-xyz/tracks/internal",
 		"POST /upload/androidpublisher/v3/applications/com.example.app/edits/edit-xyz/bundles",
 		"PUT /upload/androidpublisher/v3/applications/com.example.app/edits/edit-xyz/bundles",
 		"PUT /androidpublisher/v3/applications/com.example.app/edits/edit-xyz/tracks/internal",
@@ -434,6 +445,7 @@ func TestRun_withMapping_uploadsMappingInSameEditAndConfirms(t *testing.T) {
 
 	wantSequence := []string{
 		"POST /androidpublisher/v3/applications/com.example.app/edits",
+		"GET /androidpublisher/v3/applications/com.example.app/edits/edit-xyz/tracks/internal",
 		"POST /upload/androidpublisher/v3/applications/com.example.app/edits/edit-xyz/bundles",
 		"PUT /upload/androidpublisher/v3/applications/com.example.app/edits/edit-xyz/bundles",
 		"POST /upload/androidpublisher/v3/applications/com.example.app/edits/edit-xyz/apks/142/deobfuscationFiles/proguard",
@@ -471,6 +483,7 @@ func TestRun_apkExtension_ridesApksUploadEndpoint(t *testing.T) {
 
 	wantSequence := []string{
 		"POST /androidpublisher/v3/applications/com.example.app/edits",
+		"GET /androidpublisher/v3/applications/com.example.app/edits/edit-apk/tracks/internal",
 		"POST /upload/androidpublisher/v3/applications/com.example.app/edits/edit-apk/apks",
 		"PUT /upload/androidpublisher/v3/applications/com.example.app/edits/edit-apk/apks",
 		"PUT /androidpublisher/v3/applications/com.example.app/edits/edit-apk/tracks/internal",
@@ -555,6 +568,7 @@ func TestRun_apkWithMapping_uploadsMappingAgainstApkVersionCode(t *testing.T) {
 
 	wantSequence := []string{
 		"POST /androidpublisher/v3/applications/com.example.app/edits",
+		"GET /androidpublisher/v3/applications/com.example.app/edits/edit-apk/tracks/internal",
 		"POST /upload/androidpublisher/v3/applications/com.example.app/edits/edit-apk/apks",
 		"PUT /upload/androidpublisher/v3/applications/com.example.app/edits/edit-apk/apks",
 		"POST /upload/androidpublisher/v3/applications/com.example.app/edits/edit-apk/apks/91/deobfuscationFiles/proguard",

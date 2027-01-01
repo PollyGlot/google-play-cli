@@ -2,7 +2,7 @@
 
 ## Status
 
-accepted (2026-11-16, #785), amends [ADR-0052](./0052-release-transition-plan.md) (its Consequences paragraph on `promote`; its Decision stands)
+accepted (2026-11-16, #785), amended 2027-01-01 ([#1046](https://github.com/PollyGlot/google-play-cli/issues/1046), at the end), amends [ADR-0052](./0052-release-transition-plan.md) (its Consequences paragraph on `promote`; its Decision stands)
 
 ## Context
 
@@ -65,3 +65,31 @@ neither `"dryRun": true` nor the ADR-0017 `requires` array, and showed
   it sends, not what Play does with it.
 - `upload --dry-run` carries `requires` too since #836, filled by the same
   rule as its live guard.
+
+## Amendment (2027-01-01, #1046): superseded, or still serving
+
+"Replaces every release on `--to`" described the request, not its effect. Two
+agents read `--plan`, concluded that the release serving production would be
+removed, and gave up on an ordinary 5% rollout. `upload` had the opposite
+problem: it sent the same kind of request and never said that a rollout in
+progress was superseded.
+
+1. **Two groups instead of one list.** A draft, halted or `inProgress` release
+   on the track is *superseded*. A `completed` one is superseded by a full
+   rollout; next to a draft or a staged rollout it *keeps serving* the users the
+   new release does not reach.
+2. **`upload` reads the track too**, inside its Edit and before it sends any
+   artifact, and the `✓` line of both commands uses the same words. The read is
+   informative: on a 404 the upload goes on, since a track that does not exist is
+   refused by the `tracks.update` that follows, with the same hint.
+3. **`promote --plan` JSON gains `superseded` and `keepsServing`.** `replaced`
+   stays and keeps its meaning: every release on `--to` that the request does
+   not list. The table shows the two groups only.
+4. **The request does not change.**
+
+What is known and what is not: Google's staged rollout walkthrough sends the
+new release alone. Fastlane's source says Play keeps the previous releases when
+the new one is a draft or a partial rollout. gplay has not observed either on a
+live track, and the help says so. This replaces the last Consequences bullet on
+the destination: gplay still reports what it sends, and now names what the
+sources above say Play does with the rest.

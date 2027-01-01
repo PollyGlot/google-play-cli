@@ -38,6 +38,7 @@ func TestUpload_externallyHosted_callSequenceAndRelease(t *testing.T) {
 	}
 	want := []string{
 		"POST /androidpublisher/v3/applications/com.example.app/edits",
+		"GET /androidpublisher/v3/applications/com.example.app/edits/edit-h/tracks/internal",
 		"POST /androidpublisher/v3/applications/com.example.app/edits/edit-h/apks/externallyHosted",
 		"PUT /androidpublisher/v3/applications/com.example.app/edits/edit-h/tracks/internal",
 		"POST /androidpublisher/v3/applications/com.example.app/edits/edit-h:commit",

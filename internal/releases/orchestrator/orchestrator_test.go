@@ -23,6 +23,8 @@ type playAPI struct {
 	versionCode        int
 	defaultLanguage    string
 	trackUpdateRawResp string
+	trackGetResp       string
+	trackGetStatus     int
 	versionCodes       []int
 	hostedVersionCode  int
 
@@ -91,6 +93,14 @@ func newPlay(a playAPI) (*testkit.Fake, http.RoundTripper) {
 			return http.StatusOK, "", true
 		case c.Method == http.MethodPut && strings.Contains(c.Path, "/deobfuscationFiles/"):
 			return http.StatusOK, `{"deobfuscationFile":{"symbolType":"proguard"}}`, true
+		case c.Method == http.MethodGet && strings.Contains(c.Path, "/tracks/"):
+			if a.trackGetStatus >= 400 {
+				return a.trackGetStatus, `{"error":{"code":404,"message":"Track not found."}}`, true
+			}
+			if a.trackGetResp == "" {
+				return http.StatusOK, `{"releases":[]}`, true
+			}
+			return http.StatusOK, a.trackGetResp, true
 		case c.Method == http.MethodPut && strings.Contains(c.Path, "/tracks/"):
 			if a.trackHandler != nil {
 				return override(a.trackHandler, c)
@@ -174,6 +184,7 @@ func TestUpload_internalTrack_happyPath_setsCompletedRelease(t *testing.T) {
 
 	wantPaths := []string{
 		"POST /androidpublisher/v3/applications/com.example.app/edits",
+		"GET /androidpublisher/v3/applications/com.example.app/edits/edit-xyz/tracks/internal",
 		"POST /upload/androidpublisher/v3/applications/com.example.app/edits/edit-xyz/bundles",
 		"PUT /upload/androidpublisher/v3/applications/com.example.app/edits/edit-xyz/bundles",
 		"PUT /androidpublisher/v3/applications/com.example.app/edits/edit-xyz/tracks/internal",
@@ -719,6 +730,7 @@ func TestUpload_withMapping_uploadsMappingInSameEdit(t *testing.T) {
 
 	wantPaths := []string{
 		"POST /androidpublisher/v3/applications/com.example.app/edits",
+		"GET /androidpublisher/v3/applications/com.example.app/edits/edit-xyz/tracks/internal",
 		"POST /upload/androidpublisher/v3/applications/com.example.app/edits/edit-xyz/bundles",
 		"PUT /upload/androidpublisher/v3/applications/com.example.app/edits/edit-xyz/bundles",
 		"POST /upload/androidpublisher/v3/applications/com.example.app/edits/edit-xyz/apks/142/deobfuscationFiles/proguard",

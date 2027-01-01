@@ -97,7 +97,7 @@ Of the 166 admin methods (203 total minus the 37 excluded by nature), **136 are 
 | `androidpublisher.edits.testers.patch` | ⚪ | redundant with `androidpublisher.edits.testers.update`: partial write of a single-field resource; `testers set` replaces the whole group list through `update` |
 | `androidpublisher.edits.testers.update` | ✅ | `gplay testers set` |
 | `androidpublisher.edits.tracks.create` | ✅ | `gplay tracks create` |
-| `androidpublisher.edits.tracks.get` | ✅ | `gplay tracks view`, `gplay tracks create`, `gplay releases list`, `gplay releases promote`, `gplay releases rollout`, `gplay vitals health`, `gplay releases gate`; read-before-write: tracks.update replaces the whole releases array; tracks create --if-exists skip reads before creating (ADR-0050) |
+| `androidpublisher.edits.tracks.get` | ✅ | `gplay tracks view`, `gplay tracks create`, `gplay releases list`, `gplay releases upload`, `gplay releases promote`, `gplay releases rollout`, `gplay vitals health`, `gplay releases gate`; read-before-write: tracks.update replaces the whole releases array; tracks create --if-exists skip reads before creating (ADR-0050) |
 | `androidpublisher.edits.tracks.list` | ✅ | `gplay tracks list`, `gplay apps audit`, `gplay releases version-code next` |
 | `androidpublisher.edits.tracks.patch` | ⚪ | redundant with `androidpublisher.edits.tracks.update`: partial write of a track; every release command sends the full track body through `update` |
 | `androidpublisher.edits.tracks.update` | ✅ | `gplay releases upload`, `gplay releases promote`, `gplay releases rollout`, `gplay releases halt`, `gplay releases resume`, `gplay releases complete`, `gplay releases gate`; the single write behind every release-state change (ADR-0002) |

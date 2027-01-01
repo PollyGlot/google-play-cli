@@ -141,6 +141,7 @@ type PromotePlan struct {
 	Status       string           `json:"status"`
 	UserFraction float64          `json:"userFraction,omitempty"`
 	Replaced     []tracks.Release `json:"replaced"`
+	Displaced
 }
 
 type DestinationReadError struct {
@@ -178,9 +179,6 @@ func Promote(ctx context.Context, hc *http.Client, opts PromoteOpts) (*Result, e
 		}
 		source := p.source
 		result.VersionCode = p.versionCode
-		for _, r := range p.replaced {
-			result.ReplacedVersionCodes = append(result.ReplacedVersionCodes, versionCodes(r)...)
-		}
 
 		release := buildPromoteRelease(source, opts)
 		release.ReleaseNotes, result.DefaultLanguage, err = promoteReleaseNotes(ctx, hc, opts, editID, source)
@@ -198,6 +196,7 @@ func Promote(ctx context.Context, hc *http.Client, opts PromoteOpts) (*Result, e
 		result.Status = release.Status
 		result.UserFraction = release.UserFraction
 		result.InAppUpdatePriority = release.InAppUpdatePriority
+		result.Displaced = displacedBy(release.Status, p.onDestination)
 		result.RawTrackResponse = raw
 		return nil
 	})
@@ -208,9 +207,9 @@ func Promote(ctx context.Context, hc *http.Client, opts PromoteOpts) (*Result, e
 }
 
 type promotion struct {
-	source      tracks.Release
-	versionCode int
-	replaced    []tracks.Release
+	source        tracks.Release
+	versionCode   int
+	onDestination []tracks.Release
 }
 
 func readPromotion(ctx context.Context, hc *http.Client, opts PromoteOpts, editID string) (promotion, error) {
@@ -233,7 +232,7 @@ func readPromotion(ctx context.Context, hc *http.Client, opts PromoteOpts, editI
 	if err != nil {
 		return promotion{}, &DestinationReadError{Err: err}
 	}
-	return promotion{source: source, versionCode: versionCode, replaced: dst.Releases}, nil
+	return promotion{source: source, versionCode: versionCode, onDestination: dst.Releases}, nil
 }
 
 func promoteReleaseNotes(ctx context.Context, hc *http.Client, opts PromoteOpts, editID string, source tracks.Release) ([]tracks.LocalizedText, string, error) {
@@ -295,7 +294,8 @@ func planPromote(ctx context.Context, hc *http.Client, opts PromoteOpts) (*Resul
 		Source:       p.source,
 		Status:       release.Status,
 		UserFraction: release.UserFraction,
-		Replaced:     append([]tracks.Release{}, p.replaced...),
+		Replaced:     append([]tracks.Release{}, p.onDestination...),
+		Displaced:    displacedBy(release.Status, p.onDestination),
 	}
 	return &Result{
 		Track:        opts.ToTrack,
